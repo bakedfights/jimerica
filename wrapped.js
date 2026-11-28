@@ -66,7 +66,7 @@
     if(best[0]) grid.append(card('Best day',format(best[0][1]),longDate(best[0][0]))); addListeners(); }
   const billion=SONGS.filter(s=>s[1]>=1e9).length; grid.append(card('Songs over 1B',String(billion),`As of ${liveAsOfLabel()}`));
   if(crossed.length) grid.append(card('Milestones crossed',String(crossed.length),range));
-  else{const nx=msRows()[0]; if(nx){const c=card('Next milestone',short(nx[1]),null);const s=mk('span','wr-sub');s.append(songLink(nx[0][0]),` · est. ${longDate(addDays(UPDATED,nx[2]))}`);c.append(s);grid.append(c);}}
+  else{const nx=msRows()[0]; if(nx){const c=card('Next milestone',short(nx[1]),null);const s=mk('span','wr-sub');s.append(songLink(nx[0][0]),` · est. ${longDate(estMilestoneDate(nx[2]))}`);c.append(s);grid.append(c);}}
   out.push(grid);
   // Top songs
   const top=mk('section','wr-top'); top.id='wr-top'; top.append(mk('h2',null,'Top songs'),mk('p','caption',`Most streams gained, ${range}`));
@@ -90,7 +90,7 @@
   if(typeof MS_RECORDS!=='undefined'){const rec=MS_RECORDS.filter(r=>r.date.startsWith(YEAR)&&(B?!r.song:r.date<first));
     if(rec.length){const rl=mk('ul','wr-mlist');rec.forEach(r=>{const li=mk('li');li.append(r.song?songLink(r.song):mk('span',null,r.artist),r.song?' ':': ',mk('strong',null,'passed '+short(r.mark)),' ',mk('span','wr-date',(r.asOf?'as of ':'')+longDate(r.date)));rl.append(li);});
       ms.append(mk('h3',null,B?`Also in ${YEAR}, as reported`:`Earlier in ${YEAR}, as reported`),rl);const p=mk('p','caption');p.append('Dated by news reports. Sources: ');const a=mk('a',null,'Achievements page');a.href='./achievements.html#milestone-history';p.append(a);ms.append(p);}}
-  const nx=msRows()[0]; if(nx){const p=mk('p','wr-next');p.append('Next up: ',songLink(nx[0][0]),` ${short(nx[1])}, est. ${longDate(addDays(UPDATED,nx[2]))}`);ms.append(p);}
+  const nx=msRows()[0]; if(nx){const p=mk('p','wr-next');p.append('Next up: ',songLink(nx[0][0]),` ${short(nx[1])}, est. ${longDate(estMilestoneDate(nx[2]))}`);ms.append(p);}
   out.push(ms);
   out.push(mk('p','caption wr-src',`Totals are live Spotify play counts as of ${liveAsOfLabel()}. Gains in this window use daily snapshots through ${longDate(UPDATED)}. Source: Spotify`));
   root.replaceChildren(...out);

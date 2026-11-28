@@ -17,6 +17,12 @@ const liveAsOfLabel = () => {
   h = h % 12 || 12;
   return `${date}, ${h}:${m[3]} ${ap} PT`;
 };
+// Calendar date of the live totals (YYYY-MM-DD). Milestone estimates count from this day, not UPDATED (the daily-gain date).
+const liveAsOfDate = () => {
+  if (typeof LIVE_AS_OF === 'undefined' || !LIVE_AS_OF) return UPDATED;
+  const m = String(LIVE_AS_OF).match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : UPDATED;
+};
 const slug = t => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 // WHO in all caps (isaac, Nov 17, 2026). build_history.py already writes WHO into data.js/history.js; this keeps the display right if a daily data.js still carries Spotify's "Who".
 if(typeof SONGS!=='undefined') for(const s of SONGS) if(s&&typeof s[0]==='string') s[0]=s[0].replace(/^Who(?=$| - | \()/,'WHO');

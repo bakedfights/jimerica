@@ -1,6 +1,8 @@
 "use strict";
 // Extra features: search, song detail, trends charts, milestones, share. Reads data.js (+ history.js where present). Uses slug() from app.js.
 const addDays = (iso, n) => { const d = new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); };
+// Estimated date for an unreached milestone: LIVE_AS_OF date + ceil(remaining / daily pace). Not the daily-gain date (UPDATED).
+const estMilestoneDate = days => addDays(typeof liveAsOfDate==='function'?liveAsOfDate():UPDATED, days);
 const short = n => n>=1e9 ? (n/1e9).toFixed(2)+'B' : n>=1e6 ? (n/1e6).toFixed(n>=1e8?0:1)+'M' : n>=1e3 ? Math.round(n/1e3)+'K' : String(n);
 const el = id => document.getElementById(id);
 // Average daily streams over the last up-to-7 snapshot days (history.js); falls back to the latest daily gain.
@@ -84,7 +86,7 @@ function songsPage(){
   const q=el('song-search'); if(!q) return;
   const apply=()=>{const v=q.value.trim().toLowerCase();let n=0;document.querySelectorAll('#song-rows tr').forEach(tr=>{const name=tr.cells[0].querySelector('a.song-link')||tr.cells[0].querySelector('a')||tr.cells[0];const show=!v||name.textContent.toLowerCase().includes(v);tr.hidden=!show;if(show)n++;});el('search-count').textContent=v?`${n} match${n===1?'':'es'}`:'';};
   q.addEventListener('input',apply);
-  const link=()=>{const MS=new Map(msRows().map(r=>[r[0][0],r]));document.querySelectorAll('#song-rows tr').forEach(tr=>{const td=tr.cells[0];const nameEl=td.querySelector('.song-title-text')||td;if(!td.querySelector('a.song-link')){const src=[...nameEl.childNodes].find(n=>n.nodeType===3||(n.nodeType===1&&!n.classList.contains('feature-label')));if(!src)return;const t=src.textContent;const a=node('a',t,'song-link');a.href='./song/'+slug(t)+'.html';src.replaceWith(a);}const a=td.querySelector('a.song-link');if(!a)return;if(!td.querySelector('.ms-badge')){const r=MS.get(a.textContent);if(r){const b=node('span',null,'ms-badge');b.append(node('span','Next Milestone'),' ',node('b',short(r[1])),' ',node('span','≈ '+longDate(addDays(UPDATED,r[2]))));td.append(b);}}if(!td.querySelector('.song-viz')){const viz=node('div',null,'song-viz');const sp=sparkline(a.textContent);const song=typeof SONGS!=='undefined'&&SONGS.find(x=>x[0]===a.textContent);const ring=msRing(song);if(sp)viz.append(sp);if(ring)viz.append(ring);if(viz.childNodes.length)td.append(viz);}if(!td.querySelector('.trend-link')){const v=node('a','View trend →','trend-link');v.href=a.getAttribute('href')+'#song-chart';td.append(v);}});document.querySelectorAll('#song-rows tr').forEach(tr=>['Song','Streams','Total plays','Daily','Change'].forEach((l,i)=>tr.cells[i]&&(tr.cells[i].dataset.label=l)));apply();};
+  const link=()=>{const MS=new Map(msRows().map(r=>[r[0][0],r]));document.querySelectorAll('#song-rows tr').forEach(tr=>{const td=tr.cells[0];const nameEl=td.querySelector('.song-title-text')||td;if(!td.querySelector('a.song-link')){const src=[...nameEl.childNodes].find(n=>n.nodeType===3||(n.nodeType===1&&!n.classList.contains('feature-label')));if(!src)return;const t=src.textContent;const a=node('a',t,'song-link');a.href='./song/'+slug(t)+'.html';src.replaceWith(a);}const a=td.querySelector('a.song-link');if(!a)return;if(!td.querySelector('.ms-badge')){const r=MS.get(a.textContent);if(r){const b=node('span',null,'ms-badge');b.append(node('span','Next Milestone'),' ',node('b',short(r[1])),' ',node('span','≈ '+longDate(estMilestoneDate(r[2]))));td.append(b);}}if(!td.querySelector('.song-viz')){const viz=node('div',null,'song-viz');const sp=sparkline(a.textContent);const song=typeof SONGS!=='undefined'&&SONGS.find(x=>x[0]===a.textContent);const ring=msRing(song);if(sp)viz.append(sp);if(ring)viz.append(ring);if(viz.childNodes.length)td.append(viz);}if(!td.querySelector('.trend-link')){const v=node('a','View trend →','trend-link');v.href=a.getAttribute('href')+'#song-chart';td.append(v);}});document.querySelectorAll('#song-rows tr').forEach(tr=>['Song','Streams','Total plays','Daily','Change'].forEach((l,i)=>tr.cells[i]&&(tr.cells[i].dataset.label=l)));apply();};
   new MutationObserver(link).observe(el('song-rows'),{childList:true}); link();
 }
 
@@ -200,7 +202,7 @@ function songPage(){
     const ring=msRing(s,true); if(ring) hero.append(ring);
   }
   const nm=nextMilestone(s[1]), a7=avg7(s), days=a7.rate>0?Math.ceil((nm-s[1])/a7.rate):null;
-  renderMetrics('song-metrics',[[format(s[1]),'Total streams'],[s[2]==null?'–':signedGain(s[2]),'Daily gain',(()=>{const c=dailyChange(s[0]);return c?`${c.delta>0?'▲ +':c.delta<0?'▼ ':''}${format(c.delta)} vs day before`:'';})(),s[2]==null?'chg-zero':gainClass(s[2])],[share.toFixed(1)+'%','Share of all Jimin streams'],[short(nm),'Next milestone',days?`≈ ${longDate(addDays(UPDATED,days))} (estimate)`:'No daily data']]);
+  renderMetrics('song-metrics',[[format(s[1]),'Total streams'],[s[2]==null?'–':signedGain(s[2]),'Daily gain',(()=>{const c=dailyChange(s[0]);return c?`${c.delta>0?'▲ +':c.delta<0?'▼ ':''}${format(c.delta)} vs day before`:'';})(),s[2]==null?'chg-zero':gainClass(s[2])],[share.toFixed(1)+'%','Share of all Jimin streams'],[short(nm),'Next milestone',days?`≈ ${longDate(estMilestoneDate(days))} (estimate)`:'No daily data']]);
   {const c=dailyChange(s[0]);const sm=document.querySelectorAll('#song-metrics .metric')[1]?.querySelector('small');if(sm&&c)sm.className=c.delta>0?'chg-up':c.delta<0?'chg-down':'chg-zero';}
   const vals=(typeof HIST_SONGS!=='undefined'&&HIST_SONGS[s[0]])||[]; const d=histDaily(vals);
   if(d.some(v=>v!=null)){const sv=svgChart(HIST_DATES.slice(1),d,{kind:'line',title:'Daily streams'});el('song-chart').replaceChildren(sv);interactive(sv,el('song-chart'),HIST_DATES.slice(1),d);el('song-chart-cap').textContent=`Daily streams ${HIST_DATES[1]} to ${HIST_DATES.at(-1)}. Hover or tap a point for the exact figure.`;}
@@ -265,9 +267,9 @@ function milestonesPage(){
   el('ms-rows').replaceChildren(...rows.map(([s,m,d])=>{const tr=node('tr');const a=node('a',s[0]);a.href='./song/'+slug(s[0])+'.html';const td=node('td');td.append(a);
     const pct=Math.min(100,(s[1]-(m-(m<=1e8?1e7:m<=1e9?5e7:1e8)))/(m<=1e8?1e7:m<=1e9?5e7:1e8)*100);
     const prog=node('td',null,'prog');const bar=node('div',null,'pbar');const f=node('span');f.style.width=pct+'%';bar.append(f);prog.append(bar);
-    tr.append(td,node('td',format(s[1]),'gold'),node('td',short(m),'gold'),node('td',format(m-s[1])),node('td',format(d)),node('td','≈ '+longDate(addDays(UPDATED,d))),prog);
+    tr.append(td,node('td',format(s[1]),'gold'),node('td',short(m),'gold'),node('td',format(m-s[1])),node('td',format(d)),node('td','≈ '+longDate(estMilestoneDate(d))),prog);
     ['Song','Current streams','Milestone','Streams to go','Days','Est. date','Progress'].forEach((l,i)=>tr.cells[i].dataset.label=l);return tr;}));
-  const soon=rows[0]; if(soon) renderMetrics('ms-metrics',[[short(soon[1]),'Next milestone to fall',soon[0][0]],['≈ '+longDate(addDays(UPDATED,soon[2])),'Estimated date'],[String(rows.filter(r=>r[2]<=30).length),'Estimated within 30 days']]);
+  const soon=rows[0]; if(soon) renderMetrics('ms-metrics',[[short(soon[1]),'Next milestone to fall',soon[0][0]],['≈ '+longDate(estMilestoneDate(soon[2])),'Estimated date'],[String(rows.filter(r=>r[2]<=30).length),'Estimated within 30 days']]);
 }
 function whoLabels(){ document.querySelectorAll('#who-rows tr').forEach(tr=>['Country','Rank','Move','Peak','Daily streams','Change'].forEach((l,i)=>tr.cells[i]&&(tr.cells[i].dataset.label=l))); }
 songsPage(); songPage(); renderDebutSummary(); trendsPage(); milestonesPage(); whoLabels(); share();
@@ -412,7 +414,7 @@ function glance(){
   if(TOTALS.daily>0) card.append(node('span',`About ${format(Math.round(TOTALS.daily/1440))} streams a minute on ${shortDate(UPDATED)}`,'g-sub g-spm'));
   const items=[card];
   const r=msRows()[0];
-  if(r){const sub=[];const im=typeof coverImg==='function'?coverImg(r[0][0],'cover-sm',28):null;if(im)sub.push(im);sub.push(node('span',r[0][0],'no-tr'),node('span','≈ '+longDate(addDays(UPDATED,r[2]))));const it=item('Next milestone',short(r[1]),'',...sub);
+  if(r){const sub=[];const im=typeof coverImg==='function'?coverImg(r[0][0],'cover-sm',28):null;if(im)sub.push(im);sub.push(node('span',r[0][0],'no-tr'),node('span','≈ '+longDate(estMilestoneDate(r[2]))));const it=item('Next milestone',short(r[1]),'',...sub);
     const m=r[1],cur=r[0][1],days=r[2],step=m<=1e8?1e7:m<=1e9?5e7:1e8,pct=Math.max(0,Math.min(100,(cur-(m-step))/step*100));
     const togo=m-cur, needed=days>0?Math.ceil(togo/days):null;
     it.append(node('span',`${format(togo)} streams to go`,'g-sub g-togo'));
