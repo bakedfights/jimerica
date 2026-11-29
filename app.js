@@ -177,8 +177,8 @@ function renderChart(k, rows, src) {
   const cap = $(k+'-cap'); cap.textContent = `Jimin's solo songs on Spotify's ${k==='us'?'USA':'South Korea'} Daily chart, all-time, as of ${longDate(ACH_CHART_ASOF)}. Source: `;
   const l = node('a','Spotify Charts'); l.href = src; cap.append(l);
   const best = rows.slice().sort((a,b)=>a[3]-b[3]||b[4]-a[4])[0], longest = rows.slice().sort((a,b)=>b[1]-a[1])[0];
-  renderMetrics(k+'-metrics', [['#'+best[3], 'Peak', best[0]], [format(rows.reduce((n,r)=>n+(r[3]===1?r[4]:0),0)), 'Total days at #1'], [format(longest[1]), 'Days charted (longest)', longest[0]], [String(rows.length), 'Solo songs charted']]);
-  $(k+'-rows').replaceChildren(...rows.map(r=>{const tr=node('tr');const name=node('td');const href=songPageUrl(r[0]);if(href){const a=node('a',r[0]);a.href=href;name.append(a);}else name.textContent=r[0];tr.append(name,node('td',r[5]?format(r[5]):'–'),node('td','#'+r[3],r[3]===1?'gold':null),node('td',r[4]?format(r[4]):'–'),node('td',r[2]?format(r[2]):'–'),node('td',format(r[1])));['Song','Total chart streams','Peak','Days at peak','Top 10 days','Days charted'].forEach((l,i)=>tr.cells[i].dataset.label=l);return tr;}));
+  renderMetrics(k+'-metrics', [['#'+best[3], 'Peak', ytSongKey(best[0])], [format(rows.reduce((n,r)=>n+(r[3]===1?r[4]:0),0)), 'Total days at #1'], [format(longest[1]), 'Days charted (longest)', ytSongKey(longest[0])], [String(rows.length), 'Solo songs charted']]);
+  $(k+'-rows').replaceChildren(...rows.map(r=>{const tr=node('tr');const name=node('td');const href=songPageUrl(r[0]);const shown=ytSongKey(r[0]);if(href){const a=node('a',shown);a.href=href;name.append(a);}else name.textContent=shown;tr.append(name,node('td',r[5]?format(r[5]):'–'),node('td','#'+r[3],r[3]===1?'gold':null),node('td',r[4]?format(r[4]):'–'),node('td',r[2]?format(r[2]):'–'),node('td',format(r[1])));['Song','Total chart streams','Peak','Days at peak','Top 10 days','Days charted'].forEach((l,i)=>tr.cells[i].dataset.label=l);return tr;}));
 }
 if (typeof ACH_US !== 'undefined' && $('us-rows')) {
   renderChart('us', ACH_US, ACH_US_SRC); renderChart('kr', ACH_KR, ACH_KR_SRC);

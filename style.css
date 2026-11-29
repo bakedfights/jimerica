@@ -629,8 +629,8 @@ html[data-theme=dark] .daily-cell[style]{background:linear-gradient(90deg,transp
 .wr-hero-num{font-size:clamp(2.6rem,9vw,4.6rem);font-weight:800;letter-spacing:-.04em;line-height:1.1;color:var(--gold);margin:0 0 6px;font-variant-numeric:tabular-nums}
 .wr-hero-cap{margin:0;color:var(--text)}
 .wr-note{font-size:.84rem}
-.wr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:20px 0}@media(max-width:700px){.wr-grid{grid-template-columns:repeat(2,1fr)}.wr-big{font-size:1.35rem}}
-.wr-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px}
+.wr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:20px 0}@media(max-width:700px){.wr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wr-big{font-size:1.35rem}}
+.wr-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .wr-card.gold{border-color:var(--gold);box-shadow:inset 0 3px 0 var(--gold)}
 .wr-label{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
 .wr-big{font-size:1.7rem;letter-spacing:-.03em;color:var(--gold);font-variant-numeric:tabular-nums}
@@ -762,3 +762,9 @@ html.shot .yt-shot{padding:26px 24px 18px;background:var(--bg);border-bottom:0}
 #credits-body .sub h3{margin:16px 0 8px}
 #credits-body td .badge-new{white-space:nowrap}
 @media(max-width:600px){#credits-body td:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 0}}
+
+/* audit 2026-11-29: keep Wrapped rows and the Songs sort pills inside very narrow (320px) screens */
+.segmented{max-width:100%;flex-wrap:wrap}
+@media(max-width:360px){.wr-row{gap:8px;padding:10px}.wr-val{font-size:.85rem}}
+@media(max-width:700px){.wr-big{font-size:min(1.35rem,4.3vw)}}
+@media(max-width:420px){.wr-card{padding:14px}}
