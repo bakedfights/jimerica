@@ -38,7 +38,7 @@
   crossed.sort((a,b)=>(b.date||b.between[1]).localeCompare(a.date||a.between[1])||b.mark-a.mark);
   const best=[...days].sort((a,b)=>b[1]-a[1]).slice(0,3);
   const dayRange=`${shortDate(first)} – ${shortDate(last)}, ${last.slice(0,4)}`;
-  const range=`${shortDate(start)} – ${shortDate(UPDATED)}, ${UPDATED.slice(0,4)}`;
+  const range=`${shortDate(start)} – ${shortDate(typeof liveAsOfDate==='function'?liveAsOfDate():UPDATED)}, ${UPDATED.slice(0,4)}`;
   const mk=(t,c,x)=>node(t,x,c);
   const card=(label,value,sub,cls)=>{const c=mk('div','wr-card'+(cls?' '+cls:''));c.append(mk('span','wr-label',label),mk('strong','wr-big',value));if(sub)c.append(mk('span','wr-sub',sub));return c;};
   const songLink=t=>{const a=mk('a','no-tr',t);a.href=songPageUrl(t)||('./song.html?id='+slug(t));return a;};
@@ -59,7 +59,7 @@
   // and the Best day sits next to an average over the same Nov 3+ days (isaac found Best day < yearly average confusing).
   const addListeners=()=>{if(typeof LISTENERS!=='undefined'&&LISTENERS.length){const L=LISTENERS[LISTENERS.length-1]; const P=LISTENERS.length>1&&LISTENERS[LISTENERS.length-2][0]===addDays(L[0],-1)?LISTENERS[LISTENERS.length-2]:null, dl=P?L[1]-P[1]:null;
     grid.append(card('Monthly listeners',format(L[1]),dl==null?`As of ${longDate(L[0])}`:`${dl>0?'+'+format(dl):dl<0?'−'+format(-dl):'No change'} since ${shortDate(P[0])}`));}};
-  if(B){ grid.append(card(`${YEAR} daily average`,format(Math.round(total/span)),`${shortDate(start)} – ${shortDate(UPDATED)}`)); addListeners(); // keeps the same-range pair below on one row
+  if(B){ grid.append(card(`${YEAR} daily average`,format(Math.round(total/span)),`${shortDate(start)} – ${shortDate(typeof liveAsOfDate==='function'?liveAsOfDate():UPDATED)}`)); addListeners(); // keeps the same-range pair below on one row
     grid.append(card(`Daily average since ${shortDate(first)}`,format(Math.round(dailySum/days.length)),`${shortDate(first)} – ${shortDate(last)}`));
     if(best[0]) grid.append(card(`Best day since ${shortDate(first)}`,format(best[0][1]),longDate(best[0][0]))); }
   else{ grid.append(card('Daily average',format(Math.round(total/days.length)),`${shortDate(first)} – ${shortDate(last)}`));
@@ -92,6 +92,6 @@
       ms.append(mk('h3',null,B?`Also in ${YEAR}, as reported`:`Earlier in ${YEAR}, as reported`),rl);const p=mk('p','caption');p.append('Dated by news reports. Sources: ');const a=mk('a',null,'Achievements page');a.href='./achievements.html#milestone-history';p.append(a);ms.append(p);}}
   const nx=msRows()[0]; if(nx){const p=mk('p','wr-next');p.append('Next up: ',songLink(nx[0][0]),` ${short(nx[1])}, est. ${longDate(estMilestoneDate(nx[2]))}`);ms.append(p);}
   out.push(ms);
-  out.push(mk('p','caption wr-src',`Totals are live Spotify play counts as of ${liveAsOfLabel()}. Gains in this window use daily snapshots through ${longDate(UPDATED)}. Source: Spotify`));
+  out.push(mk('p','caption wr-src',`Totals are live Spotify play counts as of ${liveAsOfLabel()}. Gains in this window use daily snapshots through ${longDate(typeof liveAsOfDate==='function'?liveAsOfDate():UPDATED)}. Source: Spotify`));
   root.replaceChildren(...out);
 })();

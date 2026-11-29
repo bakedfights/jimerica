@@ -209,7 +209,7 @@ function songPage(){
   else el('song-chart-cap').textContent='Not enough history yet for a chart.';
   const shareUrl='https://jimerica.wiki/song/'+slug(s[0])+'.html';
   document.querySelectorAll('#song-detail [data-share]').forEach(b=>b.dataset.shareUrl=shareUrl);
-  el('share-x').dataset.share=`"${s[0]}" by Jimin has ${format(s[1])} streams on Spotify${s[2]?` (+${format(s[2])} on ${longDate(UPDATED)})`:''}. Next: ${short(nm)}${days?` in ~${format(days)} days`:''}. via @JIMERICA`;
+  el('share-x').dataset.share=`"${s[0]}" by Jimin has ${format(s[1])} streams on Spotify${s[2]?` (+${format(s[2])} on ${longDate(liveAsOfDate())})`:''}. Next: ${short(nm)}${days?` in ~${format(days)} days`:''}. via @JIMERICA`;
   songYouTube(s);
   renderSongDebut(s[0]);
 }
@@ -263,7 +263,7 @@ function msRows(){ return SONGS.map(s=>[s,avg7(s)]).filter(([s,a])=>a.rate>0).ma
 function milestonesPage(){
   if(!el('ms-rows')) return;
   const rows=msRows();
-  el('ms-cap').textContent=`Current streams are live Spotify play counts as of ${liveAsOfLabel()}. Projected from each song's average daily streams over the last ${Math.max(...rows.map(r=>r[3].n),1)} days (up to 7) as of ${longDate(UPDATED)}, assuming that pace continues. These are estimates, not predictions or official figures. Songs without a daily figure are left out.`;
+  el('ms-cap').textContent=`Current streams are live Spotify play counts as of ${liveAsOfLabel()}. Projected from each song's average daily streams over the last ${Math.max(...rows.map(r=>r[3].n),1)} days (up to 7) as of ${longDate(liveAsOfDate())}, assuming that pace continues. These are estimates, not predictions or official figures. Songs without a daily figure are left out.`;
   el('ms-rows').replaceChildren(...rows.map(([s,m,d])=>{const tr=node('tr');const a=node('a',s[0]);a.href='./song/'+slug(s[0])+'.html';const td=node('td');td.append(a);
     const pct=Math.min(100,(s[1]-(m-(m<=1e8?1e7:m<=1e9?5e7:1e8)))/(m<=1e8?1e7:m<=1e9?5e7:1e8)*100);
     const prog=node('td',null,'prog');const bar=node('div',null,'pbar');const f=node('span');f.style.width=pct+'%';bar.append(f);prog.append(bar);
@@ -411,7 +411,7 @@ function glance(){
   const goalLine=node('span',`Today's goal (${shortDate(todayPT)}): ${format(TOTALS.daily+1)}+ streams to beat ${shortDate(UPDATED)}`,'g-sub g-goal');
   card.append(goalLine);
   // Streams per minute (Nov 17, 2026 b): yesterday's all-songs total spread over the 1,440 minutes of that day.
-  if(TOTALS.daily>0) card.append(node('span',`About ${format(Math.round(TOTALS.daily/1440))} streams a minute on ${shortDate(UPDATED)}`,'g-sub g-spm'));
+  if(TOTALS.daily>0) card.append(node('span',`About ${format(Math.round(TOTALS.daily/1440))} streams a minute on ${shortDate(liveAsOfDate())}`,'g-sub g-spm'));
   const items=[card];
   const r=msRows()[0];
   if(r){const sub=[];const im=typeof coverImg==='function'?coverImg(r[0][0],'cover-sm',28):null;if(im)sub.push(im);sub.push(node('span',r[0][0],'no-tr'),node('span','≈ '+longDate(estMilestoneDate(r[2]))));const it=item('Next milestone',short(r[1]),'',...sub);

@@ -870,9 +870,9 @@ ES_PAT.push(
  [/^Monthly listeners, (.+) to (.+)$/,m=>`Oyentes mensuales, del ${m[1]} al ${m[2]}`]);
 Object.assign(KO_BLOCK,{
  st1:"<strong>숫자의 출처.</strong> JIMERICA의 모든 스트리밍 수치는 Spotify에서 가져옵니다. 곡별 Spotify 누적 재생수와 \"WHO\"의 Spotify 국가별 일간 차트입니다. 다른 앱의 재생은 포함되지 않습니다.",
- st2:"<strong>매일 업데이트.</strong> 사이트는 매일 아침(태평양 시간) 한 번 갱신됩니다. Spotify 하루치 스트리밍이 끝나야 하므로, 갱신할 때마다 전날 수치를 보여 줍니다.",
+ st2:"<strong>매일 업데이트.</strong> 사이트는 Spotify의 일일 갱신 이후, 매일 한 번(태평양 시간) 업데이트됩니다. 사이트의 날짜는 그 갱신일을 사용합니다.",
  st3:"<strong>일일 증가.</strong> 곡의 일일 증가는 하루 동안 늘어난 스트리밍 수, 즉 그날 누적에서 전날 누적을 뺀 값입니다. 개요 페이지에서 일일 증가가 큰 곡 순위와 전날보다 늘었는지 줄었는지를 볼 수 있습니다.",
- st4:"<strong>\"기준 데이터\"와 \"데이터 업데이트\".</strong> 곡별 총 스트리밍은 각 수치와 함께 표시된 시각 기준의 Spotify 실시간 재생수입니다. 일일 증가의 \"기준\" 날짜는 그 증가가 해당하는 날입니다. 각 페이지 상단 배지의 \"데이터 업데이트\"는 사이트를 마지막으로 갱신한 날입니다.",
+ st4:"<strong>\"기준 데이터\"와 \"데이터 업데이트\".</strong> 곡별 총 스트리밍은 각 수치와 함께 표시된 시각 기준의 Spotify 실시간 재생수입니다. \"기준 데이터\"와 \"데이터 업데이트\"는 모두 사이트를 마지막으로 갱신한 태평양 시간 날짜입니다.",
  st5:"<strong>월간 리스너.</strong> 지민의 Spotify 아티스트 프로필에 표시되는, 최근 28일 동안 지민의 음악을 들은 사람 수입니다. 누적 합계가 아니라 이동 집계이므로 줄어들 수도 있습니다.",
  st6:"Spotify 이용약관을 지켜 주세요. 봇, 가짜 계정, 유료 스트리밍은 걸러지며 아티스트에게 해가 될 수 있습니다.",
  sm1:"<strong>마일스톤은 곡이 곧 넘어설 누적 스트리밍의 기준 숫자</strong>입니다(예: 1억, 5억, 10억). 곡이 커질수록 단위도 커집니다. 1억까지는 1천만 단위, 10억까지는 5천만 단위, 그 이후는 1억 단위입니다.",
@@ -880,9 +880,9 @@ Object.assign(KO_BLOCK,{
  sm3:"<strong>어디서 보나요.</strong> 개요 페이지의 <a href=\"./#milestones\">다음 마일스톤</a> 표에서 가장 가까운 마일스톤을, 각 곡 페이지에서 그 곡의 다음 마일스톤을 볼 수 있습니다."});
 Object.assign(ES_BLOCK,{
  st1:"<strong>De dónde salen las cifras.</strong> Todas las reproducciones de JIMERICA vienen de Spotify: el contador total de cada canción y las listas diarias por país de Spotify para \"WHO\". No se cuentan otras aplicaciones.",
- st2:"<strong>Se actualiza cada día.</strong> El sitio se actualiza una vez cada mañana, hora del Pacífico. Cada actualización muestra las cifras del día anterior, porque primero tiene que terminar un día completo de reproducciones en Spotify.",
+ st2:"<strong>Se actualiza cada día.</strong> El sitio se actualiza una vez al día, hora del Pacífico, después de la actualización diaria de Spotify. Las fechas del sitio usan ese día de actualización.",
  st3:"<strong>Ganancias diarias.</strong> La ganancia diaria de una canción es cuántas reproducciones sumó en un día: su total de ese día menos su total del día anterior. El Resumen ordena las mayores ganancias diarias y muestra si cada canción subió o bajó respecto al día anterior.",
- st4:"<strong>\"Datos a\" y \"Datos actualizados\".</strong> Los totales de cada canción son los contadores en directo de Spotify a la hora indicada junto a esas cifras. \"Datos a\" en los aumentos diarios es el día al que corresponden esos aumentos. \"Datos actualizados\", la etiqueta en la parte superior de cada página, es el día en que se actualizó el sitio por última vez.",
+ st4:"<strong>\"Datos a\" y \"Datos actualizados\".</strong> Los totales de cada canción son los contadores en directo de Spotify a la hora indicada junto a esas cifras. Tanto \"Datos a\" como \"Datos actualizados\" usan la fecha del Pacífico en que se actualizó el sitio por última vez.",
  st5:"<strong>Oyentes mensuales.</strong> El número de personas que escucharon a Jimin en Spotify en los últimos 28 días, tal como aparece en su perfil de artista de Spotify. Es un recuento móvil, no un total acumulado, así que también puede bajar.",
  st6:"Respeta las condiciones de uso de Spotify. Los bots, las cuentas falsas y las reproducciones pagadas se filtran y pueden perjudicar al artista.",
  sm1:"<strong>Un hito es una cifra redonda de reproducciones totales</strong> que una canción está a punto de superar, como 100M, 500M o 1B. Los saltos crecen con la canción: cada 10M hasta 100M, cada 50M hasta 1B y luego cada 100M.",
