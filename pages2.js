@@ -157,9 +157,50 @@ function calPage(){
     box.append(month);
   }
 }
+function icsEscape(s){ return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
+function icsFold(line){
+  const bytes=new TextEncoder().encode(line);
+  if(bytes.length<=75) return line;
+  let out='', start=0;
+  while(start<bytes.length){
+    const cap=start===0?75:74;
+    let end=Math.min(start+cap, bytes.length);
+    while(end>start && end<bytes.length && (bytes[end]&0xc0)===0x80) end--;
+    out += (start===0?'':'\r\n ')+new TextDecoder().decode(bytes.slice(start,end));
+    start=end;
+  }
+  return out;
+}
+function calIcs(){
+  const ev=typeof calEvents==='function'?calEvents():CAL;
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+  const lang=document.documentElement.lang==='ko'||document.documentElement.lang==='es'?document.documentElement.lang:'en';
+  const tr=s=>{
+    if(lang==='ko'&&typeof translateStr==='function') return translateStr(s);
+    if(lang==='es'&&typeof translateEs==='function') return translateEs(s);
+    return s;
+  };
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//JIMERICA//Jimin Calendar//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+icsEscape(tr('Jimin calendar'))];
+  ev.forEach(e=>{
+    const [md,year,kind,label,src]=e;
+    const dt=String(year)+String(md).replace('-','');
+    const slug=(kind+'-'+year+'-'+md+'-'+String(label)).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    const desc=[tr(kind)+' · '+year, src||'', 'https://jimerica.wiki/calendar.html'].filter(Boolean).join('\n');
+    lines.push('BEGIN:VEVENT','UID:jimerica-'+slug+'@jimerica.wiki','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+dt,'RRULE:FREQ=YEARLY','SUMMARY:'+icsEscape(tr(label)),'DESCRIPTION:'+icsEscape(desc),'URL:'+(src||'https://jimerica.wiki/calendar.html'),'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  return lines.map(icsFold).join('\r\n')+'\r\n';
+}
+function downloadCalIcs(){
+  const blob=new Blob([calIcs()],{type:'text/calendar;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='jimin-calendar.ics';
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
 discPage(); calPage();
 const _calSel=document.getElementById('lang-select');
 if(_calSel&&document.getElementById('cal-months')) _calSel.addEventListener('change',()=>setTimeout(calPage,0));
+const _icsBtn=document.getElementById('cal-ics');
+if(_icsBtn) _icsBtn.addEventListener('click',downloadCalIcs);
 
 
 function ytRecords(){

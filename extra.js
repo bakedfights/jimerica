@@ -34,6 +34,19 @@ function svgChart(labels, values, {kind='bar', title='', fmt=format}={}) {
 }
 // daily gains derived from consecutive snapshot totals
 function histDaily(vals){ return vals.slice(1).map((v,i)=>v!=null&&vals[i]!=null?v-vals[i]:null); }
+// Biggest daily gain in the available history (snapshots start Nov 2, so the first daily is Nov 3).
+function songBestDay(title){
+  if(typeof HIST_SONGS==='undefined'||!HIST_SONGS[title]||typeof HIST_DATES==='undefined') return null;
+  const d=histDaily(HIST_SONGS[title]), dates=HIST_DATES.slice(1);
+  let gain=null, date=null;
+  d.forEach((v,i)=>{ if(v==null) return; if(gain==null||v>gain){gain=v;date=dates[i];} });
+  return date==null?null:{gain,date};
+}
+function songRanks(s){
+  const byStreams=SONGS.slice().sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  const withDaily=SONGS.filter(x=>x[2]!=null).slice().sort((a,b)=>b[2]-a[2]||b[1]-a[1]||a[0].localeCompare(b[0]));
+  return {streams:byStreams.indexOf(s)+1, daily:s[2]==null?null:withDaily.indexOf(s)+1, total:SONGS.length};
+}
 
 function sparkline(title){
   if(typeof HIST_SONGS==='undefined'||!HIST_SONGS[title]) return null;
@@ -193,8 +206,15 @@ function songPage(){
   if(!s){el('song-detail').replaceChildren(node('p','Song not found. ','caption'));const a=node('a','Browse all songs →');a.href='./songs.html';el('song-detail').append(a);return;}
   document.title=s[0]+' · JIMERICA'; el('song-title').textContent=s[0];
   {const cu='https://jimerica.wiki/song/'+id+'.html'; let c=document.querySelector('link[rel=canonical]'); if(!c){c=document.createElement('link');c.rel='canonical';document.head.append(c);} c.href=cu; let ou=document.querySelector('meta[property="og:url"]'); if(!ou){ou=document.createElement('meta');ou.setAttribute('property','og:url');document.head.append(ou);} ou.setAttribute('content',cu); const md=document.querySelector('meta[name=description]'); if(md) md.content=`${typeof displayTitle==='function'?displayTitle(s[0]):s[0]} by Jimin: ${s[1].toLocaleString('en-US')} Spotify streams as of ${liveAsOfLabel()}. Daily gains and next milestone on JIMERICA.`;} // SEO: canonical and og:url = this song's static share page (song/<slug>.html)
-  const rank=SONGS.slice().sort((a,b)=>b[1]-a[1]).indexOf(s)+1, share=s[1]/TOTALS.streams*100;
-  el('song-sub').textContent=`${s[3]?'Featured':'Solo'} song · #${rank} of ${SONGS.length} by total streams · data as of ${liveAsOfLabel()}`;
+  const ranks=songRanks(s), share=s[1]/TOTALS.streams*100;
+  el('song-sub').textContent=`${s[3]?'Featured':'Solo'} song · data as of ${liveAsOfLabel()}`;
+  const chips=el('song-ranks');
+  if(chips){
+    chips.hidden=false;
+    chips.replaceChildren();
+    chips.append(node('span',`#${ranks.streams} of ${ranks.total} by total streams`,'rank-chip'));
+    if(ranks.daily!=null) chips.append(node('span',`#${ranks.daily} by daily gain`,'rank-chip'));
+  }
   const hero=el('song-hero');
   if(hero&&!hero.querySelector('.cover-lg')){
     const im=typeof coverImg==='function'?coverImg(s[0],'cover-lg',200):null;
@@ -204,6 +224,8 @@ function songPage(){
   const nm=nextMilestone(s[1]), a7=avg7(s), days=a7.rate>0?Math.ceil((nm-s[1])/a7.rate):null;
   renderMetrics('song-metrics',[[format(s[1]),'Total streams'],[s[2]==null?'–':signedGain(s[2]),'Daily gain',(()=>{const c=dailyChange(s[0]);return c?`${c.delta>0?'▲ +':c.delta<0?'▼ ':''}${format(c.delta)} vs day before`:'';})(),s[2]==null?'chg-zero':gainClass(s[2])],[share.toFixed(1)+'%','Share of all Jimin streams'],[short(nm),'Next milestone',days?`≈ ${longDate(estMilestoneDate(days))} (estimate)`:'No daily data']]);
   {const c=dailyChange(s[0]);const sm=document.querySelectorAll('#song-metrics .metric')[1]?.querySelector('small');if(sm&&c)sm.className=c.delta>0?'chg-up':c.delta<0?'chg-down':'chg-zero';}
+  {const best=songBestDay(s[0]), line=el('song-best');
+    if(line){ if(best){ line.hidden=false; line.textContent=`Best day: ${signedGain(best.gain)} on ${longDate(best.date)}`; } else { line.hidden=true; line.textContent=''; } }}
   const vals=(typeof HIST_SONGS!=='undefined'&&HIST_SONGS[s[0]])||[]; const d=histDaily(vals);
   if(d.some(v=>v!=null)){const sv=svgChart(HIST_DATES.slice(1),d,{kind:'line',title:'Daily streams'});el('song-chart').replaceChildren(sv);interactive(sv,el('song-chart'),HIST_DATES.slice(1),d);el('song-chart-cap').textContent=`Daily streams ${HIST_DATES[1]} to ${HIST_DATES.at(-1)}. Hover or tap a point for the exact figure.`;}
   else el('song-chart-cap').textContent='Not enough history yet for a chart.';
