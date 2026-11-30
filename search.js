@@ -1,5 +1,6 @@
 "use strict";
 // Site-wide search: songs, discography, calendar events, achievement rows. Index from search-index.js.
+// Korean/Spanish search terms live in search-i18n.js and are fetched on first focus or typing in the box.
 (function(){
   const box=document.getElementById('site-search');
   const list=document.getElementById('site-search-results');
@@ -11,16 +12,30 @@
     const map={Song:'Song',Album:'Album',Single:'Single','Featured release':'Featured release',Calendar:'Calendar',Achievement:'Achievement'};
     return map[k]||k;
   };
+  const SEARCH_JS=(document.currentScript&&document.currentScript.src)||'/search.js';
+  const termsReady=()=>typeof SEARCH_I18N==='object'||(typeof KO==='object'&&typeof ES==='object');
+  const loadTerms=()=>window.__searchI18nP||(window.__searchI18nP=new Promise((ok,no)=>{
+    if(termsReady()){ok();return;}
+    const s=document.createElement('script');
+    s.src=SEARCH_JS.replace(/search\.js/,'search-i18n.js');
+    s.onload=ok;s.onerror=()=>{window.__searchI18nP=null;no();};
+    document.head.append(s);
+  }));
   const hay=it=>{
     const parts=[it.t,it.kind,it.ko||'',it.es||''];
-    try{ if(typeof KO==='object'&&KO[it.t]) parts.push(KO[it.t]); if(typeof ES==='object'&&ES[it.t]) parts.push(ES[it.t]); }catch{}
+    try{
+      if(typeof KO==='object'&&KO[it.t]) parts.push(KO[it.t]);
+      if(typeof ES==='object'&&ES[it.t]) parts.push(ES[it.t]);
+      const tr=typeof SEARCH_I18N==='object'&&SEARCH_I18N[it.t];
+      if(tr){ if(tr.ko) parts.push(tr.ko); if(tr.es) parts.push(tr.es); }
+    }catch{}
     return parts.join(' ').toLowerCase();
   };
   const close=()=>{open=false;list.hidden=true;box.setAttribute('aria-expanded','false');box.removeAttribute('aria-activedescendant');active=-1;};
   const paint=()=>{
     list.querySelectorAll('[role=option]').forEach((el,i)=>el.classList.toggle('is-active',i===active));
     const cur=list.querySelector('.is-active');
-    if(cur){box.setAttribute('aria-activedescendant',cur.id);cur.scrollIntoView({block:'nearest'});}
+    if(cur){box.setAttribute('aria-activedescendant',cur.id);if(typeof cur.scrollIntoView==='function')cur.scrollIntoView({block:'nearest'});}
     else box.removeAttribute('aria-activedescendant');
   };
   const show=q=>{
@@ -41,8 +56,12 @@
     });
     open=true; list.hidden=false; box.setAttribute('aria-expanded','true'); active=items.length?0:-1; paint();
   };
-  box.addEventListener('input',()=>show(box.value));
-  box.addEventListener('focus',()=>{if(box.value.trim()) show(box.value);});
+  const showReady=()=>{
+    if(!box.value.trim()||termsReady()){show(box.value);return;}
+    loadTerms().then(()=>show(box.value)).catch(()=>show(box.value));
+  };
+  box.addEventListener('input',showReady);
+  box.addEventListener('focus',()=>{loadTerms().catch(()=>{}); if(box.value.trim()) showReady();});
   box.addEventListener('keydown',e=>{
     if(e.key==='Escape'){close();box.blur();return;}
     if(!open||!items.length) return;
