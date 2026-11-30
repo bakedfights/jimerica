@@ -34,13 +34,46 @@ function svgChart(labels, values, {kind='bar', title='', fmt=format}={}) {
 }
 // daily gains derived from consecutive snapshot totals
 function histDaily(vals){ return vals.slice(1).map((v,i)=>v!=null&&vals[i]!=null?v-vals[i]:null); }
-// Biggest daily gain in the available history (snapshots start Nov 2, so the first daily is Nov 3).
-function songBestDay(title){
-  if(typeof HIST_SONGS==='undefined'||!HIST_SONGS[title]||typeof HIST_DATES==='undefined') return null;
-  const d=histDaily(HIST_SONGS[title]), dates=HIST_DATES.slice(1);
-  let gain=null, date=null;
-  d.forEach((v,i)=>{ if(v==null) return; if(gain==null||v>gain){gain=v;date=dates[i];} });
-  return date==null?null:{gain,date};
+// PT calendar date of the site refresh (LIVE_AS_OF / REFRESHED), else today in America/Los_Angeles.
+function songBestAsOf(){
+  if(typeof liveAsOfDate==='function'){ const d=liveAsOfDate(); if(d) return d; }
+  return new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
+}
+// Kind of "best day" window for a PT calendar date: month in 2026, year from 2027.
+function songBestPeriod(iso){
+  const year=+iso.slice(0,4);
+  if(year>=2027) return {kind:'year', key:iso.slice(0,4)};
+  return {kind:'month', key:iso.slice(0,7)};
+}
+// Biggest single-day gain in the current period. Counts a gain only when the previous
+// snapshot is the immediately previous calendar day (a skipped refresh is never one "day").
+// In 2026 the window is the current calendar month; from Jan 1, 2027 it is the current year.
+// asOf (YYYY-MM-DD, a PT calendar date) is for tests; the page uses the refresh date.
+// If that period has no eligible day (first-day refresh skipped), keep the previous period.
+function songBestDay(title, asOf, hist){
+  const dates=(hist&&hist.dates)||(typeof HIST_DATES!=='undefined'?HIST_DATES:null);
+  const songs=(hist&&hist.songs)||(typeof HIST_SONGS!=='undefined'?HIST_SONGS:null);
+  if(!dates||!songs||!songs[title]) return null;
+  const vals=songs[title], gains=[];
+  for(let i=1;i<dates.length;i++){
+    if(vals[i]==null||vals[i-1]==null) continue;
+    if(dates[i-1]!==addDays(dates[i],-1)) continue;
+    gains.push({gain:vals[i]-vals[i-1], date:dates[i]});
+  }
+  if(!gains.length) return null;
+  const ref=asOf||songBestAsOf();
+  const inPeriod=(date,p)=>p.kind==='year'?date.slice(0,4)===p.key:date.slice(0,7)===p.key;
+  let p=songBestPeriod(ref);
+  let pool=gains.filter(g=>inPeriod(g.date,p));
+  if(!pool.length){
+    const prev=gains.filter(g=>g.date<=ref).at(-1);
+    if(!prev) return null;
+    p=songBestPeriod(prev.date);
+    pool=gains.filter(g=>inPeriod(g.date,p));
+  }
+  let best=null;
+  for(const g of pool){ if(!best||g.gain>best.gain) best=g; }
+  return best?{gain:best.gain, date:best.date, period:p.kind}:null;
 }
 function songRanks(s){
   const byStreams=SONGS.slice().sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
@@ -225,7 +258,7 @@ function songPage(){
   renderMetrics('song-metrics',[[format(s[1]),'Total streams'],[s[2]==null?'–':signedGain(s[2]),'Daily gain',(()=>{const c=dailyChange(s[0]);return c?`${c.delta>0?'▲ +':c.delta<0?'▼ ':''}${format(c.delta)} vs day before`:'';})(),s[2]==null?'chg-zero':gainClass(s[2])],[share.toFixed(1)+'%','Share of all Jimin streams'],[short(nm),'Next milestone',days?`≈ ${longDate(estMilestoneDate(days))} (estimate)`:'No daily data']]);
   {const c=dailyChange(s[0]);const sm=document.querySelectorAll('#song-metrics .metric')[1]?.querySelector('small');if(sm&&c)sm.className=c.delta>0?'chg-up':c.delta<0?'chg-down':'chg-zero';}
   {const best=songBestDay(s[0]), line=el('song-best');
-    if(line){ if(best){ line.hidden=false; line.textContent=`Best day: ${signedGain(best.gain)} on ${longDate(best.date)}`; } else { line.hidden=true; line.textContent=''; } }}
+    if(line){ if(best){ line.hidden=false; const kind=best.period==='year'?'Best day of the year':'Best day of the month'; line.textContent=`${kind}: ${signedGain(best.gain)} on ${longDate(best.date)}`; } else { line.hidden=true; line.textContent=''; } }}
   const vals=(typeof HIST_SONGS!=='undefined'&&HIST_SONGS[s[0]])||[]; const d=histDaily(vals);
   if(d.some(v=>v!=null)){const sv=svgChart(HIST_DATES.slice(1),d,{kind:'line',title:'Daily streams'});el('song-chart').replaceChildren(sv);interactive(sv,el('song-chart'),HIST_DATES.slice(1),d);el('song-chart-cap').textContent=`Daily streams ${HIST_DATES[1]} to ${HIST_DATES.at(-1)}. Hover or tap a point for the exact figure.`;}
   else el('song-chart-cap').textContent='Not enough history yet for a chart.';
