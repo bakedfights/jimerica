@@ -209,7 +209,7 @@ function heads(t){
 function render(){ const t=S[L()]; heads(t); hero(t); mvs(t); list(t); notes(t); }
 document.querySelectorAll('[data-yt-sort]').forEach(b=>b.addEventListener('click',()=>{sort=b.dataset.ytSort; list(S[L()]);}));
 document.querySelectorAll('[data-yt-type]').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.ytType; list(S[L()]);}));
-{const h=document.querySelector('.site-header'); if(h&&!document.querySelector('.upd-badge')){const b=mk('div','upd-badge'); const [y,m,d]=YT_UPDATED.split('-').map(Number); b.textContent='Data updated '+MONL_EN[m-1]+' '+d+', '+y; h.append(b);}} // YouTube reading date, not the Spotify date
+{const h=document.querySelector('.site-header'); if(h&&!document.querySelector('.upd-badge')){const b=mk('div','upd-badge'); const [y,m,d]=YT_UPDATED.split('-').map(Number); b.textContent='Data updated '+MONL_EN[m-1]+' '+d+', '+y; const nx=mk('span','upd-next','Next update about 12-1 PM PT'); b.append(nx); h.append(b);}} // YouTube reading date, not the Spotify date
 render();
 new MutationObserver(render).observe(doc,{attributes:true,attributeFilter:['lang']});
 window.JIMYT={render,shots:['yt-hero','yt-mv','yt-top']};
