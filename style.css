@@ -76,6 +76,8 @@ footer strong{font-size:1.1rem}
 .chg-up{color:#3fb950!important;font-weight:600}.chg-down{color:#f85149!important;font-weight:600}.chg-zero{color:var(--muted)}
 #song-rows td:nth-child(4),#songs th:nth-child(4){text-align:right;white-space:nowrap}
 .bar-right{display:flex;gap:10px;align-items:baseline}.bar-right small{font-size:.78rem}
+#top .bar-right{flex-shrink:0}
+@media (max-width:600px){#top .bar-right{width:100%;justify-content:flex-end;flex-wrap:wrap}}
 @media(max-width:600px){.cards-sm .daily-cell[style]{background:none}}
 /* fix: crisp title, opaque sticky bar */
 h1{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--text)}

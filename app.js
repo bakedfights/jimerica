@@ -3,7 +3,6 @@ const COUNTRY_NAMES = {"Global":"🌍 Global","US":"🇺🇸 United States","TH"
 const format = n => n.toLocaleString('en-US');
 const signedGain = n => (n>0?'+':'') + format(n);
 const gainClass = n => n>0?'chg-up':n<0?'chg-down':'chg-zero';
-const billions = n => (n / 1e9).toFixed(2) + 'B';
 // Parse at noon as a calendar date: no UTC-midnight shift to the previous PT day.
 const longDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'});
 // LIVE_AS_OF is "YYYY-MM-DD HH:MM PT". Displayed dates use this calendar day (else REFRESHED), not UPDATED.
@@ -143,7 +142,7 @@ function init() {
   document.getElementById('top-bars').replaceChildren(...top.map(s=>{
     const bar=node('div',null,'bar');
     const label=node('div',null,'bar-label');
-    const r=node('span',null,'bar-right');r.append(node('strong',billions(s[1])),changeNode('small',s[0],false));const name=node('span',null,'bar-name');const im=typeof coverImg==='function'?coverImg(s[0],'cover-sm',32):null;if(im)name.append(im);name.append(document.createTextNode(s[0]));label.append(name,r);
+    const r=node('span',null,'bar-right');r.append(node('strong',format(s[1])),changeNode('small',s[0],false));const name=node('span',null,'bar-name');const im=typeof coverImg==='function'?coverImg(s[0],'cover-sm',32):null;if(im)name.append(im);name.append(document.createTextNode(s[0]));label.append(name,r);
     const track=node('div',null,'bar-track');
     track.setAttribute('aria-hidden','true');
     const fill=node('div',null,'bar-fill');
