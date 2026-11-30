@@ -66,6 +66,7 @@ function sparkle(){
   const g=document.querySelectorAll('#glance .g-item')[1], r=typeof msRows==='function'&&msRows()[0];
   if(g&&r&&by.has(r[0][0])) decorate(g,by.get(r[0][0]),true);
   document.querySelectorAll('#ms-rows tr').forEach(tr=>{const n=tr.cells[0]&&tr.cells[0].textContent.trim();if(by.has(n)) decorate(tr,by.get(n),false);});
+  document.querySelectorAll('#today-change .today-ms').forEach(el=>{const n=el.querySelector('a')&&el.querySelector('a').textContent.trim();if(n&&by.has(n)) decorate(el,by.get(n),true);});
   window.__sparkled=true;
 }
 window.JIM1116={sparkle:el=>{el.classList.add('sparkle');for(let i=0;i<3;i++)el.append(mk('span','sp-star sp-'+i,'✦'));}}; // preview helper only
