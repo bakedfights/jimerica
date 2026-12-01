@@ -146,6 +146,8 @@ function debutRecord(title){
   return null;
 }
 function chartCountriesAsof(){
+  // Display the PT refresh/post date, same convention as other site "as of" labels.
+  if (typeof liveAsOfDate==='function' && liveAsOfDate()) return longDate(liveAsOfDate());
   return (typeof CHART_COUNTRIES_ASOF==='undefined'||!CHART_COUNTRIES_ASOF)?'':longDate(CHART_COUNTRIES_ASOF);
 }
 function debutCountryLabel(code){

@@ -58,7 +58,7 @@
           const sm=el('small'); sm.append(lk);
           stats.append(metric(format(st.lead[1]),'Most streamed track',null,sm));
           if(st.rows.length>1) stats.append(metric(format(st.total),'Tracks combined',st.rows.length+' tracks'));
-          if(st.peaks) stats.append(metric(st.peaks,'Spotify daily chart peak','Spotify Charts, as of '+longDate(ACH_CHART_ASOF)));
+          if(st.peaks) stats.append(metric(st.peaks,'Spotify daily chart peak','Spotify Charts, as of '+longDate(typeof liveAsOfDate==='function'?liveAsOfDate():ACH_CHART_ASOF)));
         } else stats.append(metric(format(st.lead[1]),'Total streams'));
       }
       if(stats.children.length) body.append(stats);

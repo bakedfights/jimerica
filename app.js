@@ -173,7 +173,7 @@ function init() {
   if ($('source-description')) document.getElementById('source-description').textContent=`Song totals are live Spotify play counts as of ${liveAsOfLabel()}. Daily streams are the change in each track's play count between one daily snapshot and the next, for ${longDate(liveAsOfDate())}. Country charts are dated ${whoAsOfDate()}. Source: Spotify.`;
 }
 function renderChart(k, rows, src) {
-  const cap = $(k+'-cap'); cap.textContent = `Jimin's solo songs on Spotify's ${k==='us'?'USA':'South Korea'} Daily chart, all-time, as of ${longDate(ACH_CHART_ASOF)}. Source: `;
+  const cap = $(k+'-cap'); cap.textContent = `Jimin's solo songs on Spotify's ${k==='us'?'USA':'South Korea'} Daily chart, all-time, as of ${longDate(liveAsOfDate())}. Source: `;
   const l = node('a','Spotify Charts'); l.href = src; cap.append(l);
   const best = rows.slice().sort((a,b)=>a[3]-b[3]||b[4]-a[4])[0], longest = rows.slice().sort((a,b)=>b[1]-a[1])[0];
   renderMetrics(k+'-metrics', [['#'+best[3], 'Peak', ytSongKey(best[0])], [format(rows.reduce((n,r)=>n+(r[3]===1?r[4]:0),0)), 'Total days at #1'], [format(longest[1]), 'Days charted (longest)', ytSongKey(longest[0])], [String(rows.length), 'Solo songs charted']]);
