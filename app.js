@@ -179,8 +179,24 @@ function renderChart(k, rows, src) {
   renderMetrics(k+'-metrics', [['#'+best[3], 'Peak', ytSongKey(best[0])], [format(rows.reduce((n,r)=>n+(r[3]===1?r[4]:0),0)), 'Total days at #1'], [format(longest[1]), 'Days charted (longest)', ytSongKey(longest[0])], [String(rows.length), 'Solo songs charted']]);
   $(k+'-rows').replaceChildren(...rows.map(r=>{const tr=node('tr');const name=node('td');const href=songPageUrl(r[0]);const shown=ytSongKey(r[0]);if(href){const a=node('a',shown);a.href=href;name.append(a);}else name.textContent=shown;tr.append(name,node('td',r[5]?format(r[5]):'–'),node('td','#'+r[3],r[3]===1?'gold':null),node('td',r[4]?format(r[4]):'–'),node('td',r[2]?format(r[2]):'–'),node('td',format(r[1])));['Song','Total chart streams','Peak','Days at peak','Top 10 days','Days charted'].forEach((l,i)=>tr.cells[i].dataset.label=l);return tr;}));
 }
+function renderUsKpopLead() {
+  const el = $('us-kpop-lead');
+  if (!el) return;
+  const rec = (typeof ACH_US_KPOP_LEAD !== 'undefined') ? ACH_US_KPOP_LEAD : null;
+  if (!rec || !rec.days || !rec.streams) { el.hidden = true; el.replaceChildren(); return; }
+  const asof = longDate(liveAsOfDate());
+  let text = `WHO is the longest-charting K-pop song on Spotify's USA Daily chart and has the most Daily chart streams of any K-pop song (${format(rec.days)} days, ${format(rec.streams)} streams`;
+  if (rec.weeks && rec.weeklyStreams) text += `; Weekly also: ${format(rec.weeks)} weeks, ${format(rec.weeklyStreams)}`;
+  text += `), as of ${asof}. Source: `;
+  el.hidden = false;
+  el.textContent = text;
+  const l = node('a','Spotify Charts');
+  l.href = (typeof ACH_US_SRC !== 'undefined' && ACH_US_SRC) ? ACH_US_SRC : 'https://charts.spotify.com/charts/view/regional-us-daily/latest';
+  el.append(l);
+}
 if (typeof ACH_US !== 'undefined' && $('us-rows')) {
   renderChart('us', ACH_US, ACH_US_SRC); renderChart('kr', ACH_KR, ACH_KR_SRC);
+  renderUsKpopLead();
   $('brand-metrics').replaceChildren(...ACH_BRAND.map(b=>{const m=node('div',null,'metric');m.append(node('strong','#'+b[1]),node('span',b[0]));const sm=node('small','Index '+format(b[2])+' · ');const a=node('a','source');a.href=b[3];sm.append(a);m.append(sm);return m;}));
   $('brand-note').append(document.createTextNode(ACH_BRAND_NOTE[0]+' '));const a=node('a','Source');a.href=ACH_BRAND_NOTE[1];$('brand-note').append(a);
 }
