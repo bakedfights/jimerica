@@ -219,5 +219,5 @@ const SONGS = [
     false
   ]
 ];
-const WHO_DATE = "2026-12-01";
-const WHO = [["KR", 8, "down 1", 1, 57775, -1143], ["BY", 12, "down 9", 1, 3445, -2828]];
+const WHO_DATE = "2026-12-02";
+const WHO = [["BY", 3, "up 9", 1, 7419, 3974], ["KR", 6, "up 2", 1, 60696, 2921], ["SG", 10, "re", 1, 24523, null], ["CR", 43, "re", 1, 12809, null], ["CL", 46, "re", 1, 63438, null], ["UY", 48, "re", 10, 6483, null], ["PY", 51, "re", 1, 7625, null], ["TW", 68, "re", 1, 18891, null], ["JP", 76, "re", 1, 80622, null]];
