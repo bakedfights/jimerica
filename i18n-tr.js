@@ -62,7 +62,7 @@ const KO={
 // 404
 "Page not found":"페이지를 찾을 수 없습니다","That page doesn’t exist (or moved).":"없는 페이지이거나 이동된 페이지입니다.","Go to Overview":"개요로 가기","Go to Spotify":"스포티파이로 가기","Browse songs":"곡 둘러보기","Show more":"더 보기","Back to top":"맨 위로","M Countdown":"엠카운트다운","Music Bank":"뮤직뱅크","Seoul Music Awards":"서울가요대상","Melon Music Awards":"멜론뮤직어워드","Golden Disc Awards":"골든디스크어워즈","Circle Chart Music Awards":"써클차트 뮤직어워즈","Melon":"멜론","Instagram":"인스타그램","TikTok":"틱톡","Instagram @j.m ↗":"인스타그램 @j.m ↗","TikTok @jimin ↗":"틱톡 @jimin ↗","X @bts_bighit ↗":"X @bts_bighit ↗","Instagram · @j.m":"인스타그램 · @j.m","TikTok · @jimin":"틱톡 · @jimin","X · @bts_bighit":"X · @bts_bighit","Jimin on X":"지민 X","New X post":"새 X 게시물"
 };
-const KO_BLOCK={g1:"<strong>Spotify 계정에 로그인한 상태로 들으세요.</strong> 무료와 프리미엄 모두 집계되며, 프리미엄은 원하는 곡을 자유롭게 고를 수 있습니다.",g2:"<strong>곡을 끝까지 들으세요.</strong> 약 30초가 지나면 재생으로 집계되지만, 끝까지 듣는 것이 가장 자연스러운 응원입니다.",g3:"<strong>볼륨을 켜고 앱을 활성 상태로 두세요.</strong> 음소거 재생은 집계되지 않을 수 있습니다.",g4:"<strong>다른 곡과 섞어 들으세요.</strong> 한 곡만 반복하기보다 다른 아티스트 곡과 섞은 플레이리스트를 만드세요.",g5:"<strong>저장하고 팔로우하세요.</strong> 곡에 좋아요를 누르고, 앨범을 저장하고, 아티스트 프로필을 팔로우하세요.",g6:"<strong>링크를 공유하세요.</strong> 친구에게 Spotify 링크를 보내세요. 새로운 리스너가 가장 큰 힘이 됩니다.",gtip:"Spotify 이용약관을 지켜 주세요. 봇, 가짜 계정, 유료 스트리밍은 걸러지며 아티스트에게 해가 될 수 있습니다. 곡과 마일스톤 페이지에서 다음 마일스톤이 가까운 곡을 확인하세요.",
+const KO_BLOCK={g1:"<strong>Spotify 계정에 로그인한 상태로 들으세요.</strong> 무료와 프리미엄 모두 집계되며, 프리미엄은 원하는 곡을 자유롭게 고를 수 있습니다.",g2:"<strong>곡을 끝까지 들으세요.</strong> 약 30초가 지나면 재생으로 집계되지만, 끝까지 듣는 것이 가장 자연스러운 응원입니다.",g3:"<strong>오프라인 재생도 집계됩니다.</strong> 다운로드한 곡을 들을 때는, 그 재생이 집계되도록 적어도 30일에 한 번은 인터넷에 연결하세요.",g4:"<strong>다른 곡과 섞어 들으세요.</strong> 한 곡만 반복하기보다 다른 아티스트 곡과 섞은 플레이리스트를 만드세요.",g5:"<strong>저장하고 팔로우하세요.</strong> 플러스 버튼을 누르면 곡과 앨범이 내 라이브러리에 저장되어 다시 듣기 쉽습니다. 아티스트 프로필을 팔로우하면 Release Radar와 What's New 같은 곳에서 새 음악을 만날 수 있습니다.",g6:"<strong>링크를 공유하세요.</strong> 친구에게 Spotify 링크를 보내세요. 새로운 리스너가 가장 큰 힘이 됩니다.",gtip:"Spotify 이용약관을 지켜 주세요. 봇, 가짜 계정, 유료 스트리밍은 걸러지며 아티스트에게 해가 될 수 있습니다. 곡과 마일스톤 페이지에서 다음 마일스톤이 가까운 곡을 확인하세요.",
 bio1:"박지민(지민)은 1995년 10월 13일 부산에서 태어난 대한민국의 가수, 작사·작곡가, 댄서입니다. 부산예술고등학교에서 현대무용을 전공했고, 2012년 오디션에 합격해 빅히트 엔터테인먼트에 들어간 뒤 2014년 한국예술고등학교를 졸업했습니다.",
 bio2:"2013년 BTS 멤버로 데뷔했습니다. BTS 이름으로 솔로곡 \"Lie\"(2016), \"Serendipity\"(2017), \"Filter\"(2020)를 발표했고, 첫 공식 솔로곡 \"Promise\"는 2018년 12월 30일에 공개되었습니다.",
 bio3:"첫 솔로 앨범 FACE는 2023년 3월 24일 발매되었고, 수록곡 \"Like Crazy\"는 한국 솔로 가수 최초로 빌보드 핫100 1위에 올랐습니다. 두 번째 앨범 MUSE는 2024년 7월 19일 타이틀곡 \"WHO\"와 함께 발매되었습니다.",
@@ -597,9 +597,9 @@ const ES={
 const ES_BLOCK={
   "g1": "<strong>Usa una cuenta de Spotify y mantén la sesión iniciada.</strong> Las reproducciones de las cuentas gratuitas y Premium cuentan; Premium te permite elegir canciones libremente.",
   "g2": "<strong>Escucha la canción completa.</strong> Una reproducción cuenta después de unos 30 segundos, pero escucharla hasta el final es la forma natural de apoyarlo.",
-  "g3": "<strong>Sube el volumen y mantén la aplicación activa.</strong> Las reproducciones silenciadas o sin sonido podrían no contar.",
+  "g3": "<strong>Las reproducciones sin conexión también cuentan.</strong> Si escuchas descargas, conéctate a internet al menos una vez cada 30 días para que esas reproducciones se contabilicen.",
   "g4": "<strong>Intercala otras canciones.</strong> Crea listas que combinen canciones de Jimin con las de otros artistas en lugar de repetir una sola canción sin parar.",
-  "g5": "<strong>Guarda su música y síguelo.</strong> Dale a me gusta a sus canciones, guarda los álbumes y sigue su perfil de artista.",
+  "g5": "<strong>Guarda su música y síguelo.</strong> Pulsa el botón de más para guardar canciones y álbumes en Tu biblioteca y tenerlos a mano. Sigue su perfil de artista para recibir música nueva en sitios como Release Radar y Novedades.",
   "g6": "<strong>Comparte enlaces.</strong> Envía enlaces de Spotify a tus amigos; los nuevos oyentes son quienes más marcan la diferencia.",
   "gtip": "Respeta las condiciones de uso de Spotify: nada de bots, cuentas falsas ni reproducciones pagadas. Estas se filtran y pueden perjudicar al artista. Consulta las páginas de Canciones e Hitos para ver qué canciones están cerca de su próximo hito.",
   "bio1": "Park Ji-min (박지민), conocido como Jimin, es un cantante, compositor y bailarín surcoreano, nacido el 13 de octubre de 1995 en Busan. Estudió danza contemporánea en Busan High School of Arts, se incorporó a Big Hit Entertainment tras superar las audiciones en 2012 y se graduó en Korean Arts High School en 2014.",
@@ -846,14 +846,20 @@ ES_PAT.push(
 // Nov 17, 2026 features: Monthly listeners card (extra.js listenersCard + listeners.js) and the Start here page (start.html). See FANSITE.md.
 Object.assign(KO,{"Page":"페이지","Monthly listeners":"월간 리스너","The chart builds as a new reading is added each day.":"매일 새 기록이 추가되며 차트가 만들어집니다.",
  "Start here":"처음 오셨나요","Start here · Archive of Jimin's Achievements | JIMERICA":"처음 오셨나요 · 지민 업적 아카이브 | JIMERICA",
- "New to JIMERICA? Here is how the stats work and how to support Jimin on Spotify.":"JIMERICA가 처음이신가요? 통계를 읽는 방법과 Spotify에서 지민을 응원하는 방법을 소개합니다.",
+ "New to JIMERICA? How Spotify counts streams, how to read this site, and simple ways to support Jimin.":"JIMERICA가 처음이신가요? Spotify 스트리밍 집계 방식, 사이트 보는 법, 지민을 응원하는 간단한 방법을 소개합니다.",
  "How the stats work":"통계 보는 법","What milestones are":"마일스톤이란","Streaming tips":"스트리밍 팁","Where to go next":"다음으로 볼 곳",
- "Today's numbers, daily gains and milestones":"오늘의 수치, 일일 증가, 마일스톤","Every song with its total and daily streams":"모든 곡의 총 스트리밍과 일일 스트리밍","Albums, singles and features":"앨범, 싱글, 피처링","Jimin's artist profile":"지민 아티스트 프로필","Spotify profile":"Spotify 프로필"});
+ "How Spotify counts streams":"Spotify 스트리밍 집계 방식","Reading the site":"사이트 보는 법","Where to find Jimin's music":"지민 음악 찾는 곳","Helping country charts":"국가 차트 응원","Glossary":"용어 설명",
+ "Today's numbers, daily gains and milestones":"오늘의 수치, 일일 증가, 마일스톤","Every song with its total and daily streams":"모든 곡의 총 스트리밍과 일일 스트리밍","Albums, singles and features":"앨범, 싱글, 피처링","Jimin's artist profile":"지민 아티스트 프로필","Spotify profile":"Spotify 프로필",
+ "Daily country charts for WHO":"WHO의 국가별 일간 차트","Official music videos and official audio":"공식 뮤직비디오와 공식 오디오","WHO charts":"WHO 차트",
+ "Artist profile":"아티스트 프로필","Artist page":"아티스트 페이지","BANGTANTV (official BTS channel)":"BANGTANTV (BTS 공식 채널)","JIMERICA YouTube":"JIMERICA 유튜브","Official MVs and official audio on this site":"이 사이트의 공식 뮤직비디오와 공식 오디오","More platforms":"다른 플랫폼","Apple Music, YouTube Music, Melon and others":"Apple Music, YouTube Music, Melon 등"});
 Object.assign(ES,{"Page":"Página","Monthly listeners":"Oyentes mensuales","The chart builds as a new reading is added each day.":"El gráfico crece con un nuevo registro cada día.",
  "Start here":"Empieza aquí","Start here · Archive of Jimin's Achievements | JIMERICA":"Empieza aquí · Archivo de logros de Jimin | JIMERICA",
- "New to JIMERICA? Here is how the stats work and how to support Jimin on Spotify.":"¿Eres nuevo en JIMERICA? Así funcionan las estadísticas y así puedes apoyar a Jimin en Spotify.",
+ "New to JIMERICA? How Spotify counts streams, how to read this site, and simple ways to support Jimin.":"¿Eres nuevo en JIMERICA? Cómo cuenta Spotify las reproducciones, cómo leer este sitio y formas sencillas de apoyar a Jimin.",
  "How the stats work":"Cómo funcionan las estadísticas","What milestones are":"Qué son los hitos","Streaming tips":"Consejos para reproducir","Where to go next":"Adónde ir ahora",
- "Today's numbers, daily gains and milestones":"Las cifras de hoy, las ganancias diarias y los hitos","Every song with its total and daily streams":"Cada canción con sus reproducciones totales y diarias","Albums, singles and features":"Álbumes, sencillos y colaboraciones","Jimin's artist profile":"Perfil de artista de Jimin","Spotify profile":"Perfil de Spotify"});
+ "How Spotify counts streams":"Cómo cuenta Spotify las reproducciones","Reading the site":"Cómo leer el sitio","Where to find Jimin's music":"Dónde escuchar a Jimin","Helping country charts":"Ayudar en las listas por país","Glossary":"Glosario",
+ "Today's numbers, daily gains and milestones":"Las cifras de hoy, las ganancias diarias y los hitos","Every song with its total and daily streams":"Cada canción con sus reproducciones totales y diarias","Albums, singles and features":"Álbumes, sencillos y colaboraciones","Jimin's artist profile":"Perfil de artista de Jimin","Spotify profile":"Perfil de Spotify",
+ "Daily country charts for WHO":"Listas diarias por país de WHO","Official music videos and official audio":"Videoclips y audios oficiales","WHO charts":"Listas de WHO",
+ "Artist profile":"Perfil de artista","Artist page":"Página de artista","BANGTANTV (official BTS channel)":"BANGTANTV (canal oficial de BTS)","JIMERICA YouTube":"YouTube de JIMERICA","Official MVs and official audio on this site":"Videoclips y audios oficiales en este sitio","More platforms":"Más plataformas","Apple Music, YouTube Music, Melon and others":"Apple Music, YouTube Music, Melon y otras"});
 PAT.push(
  [/^vs (.+)$/,m=>`${m[1]} 대비`],
  [/^As of (.+)$/,m=>`${m[1]} 기준`],
@@ -865,22 +871,42 @@ ES_PAT.push(
  [/^(.+) – (.+) · Source: Spotify$/,m=>`${m[1]} – ${m[2]} · Fuente: Spotify`],
  [/^Monthly listeners, (.+) to (.+)$/,m=>`Oyentes mensuales, del ${m[1]} al ${m[2]}`]);
 Object.assign(KO_BLOCK,{
- st1:"<strong>숫자의 출처.</strong> JIMERICA의 모든 스트리밍 수치는 Spotify에서 가져옵니다. 곡별 Spotify 누적 재생수와 \"WHO\"의 Spotify 국가별 일간 차트입니다. 다른 앱의 재생은 포함되지 않습니다.",
- st2:"<strong>매일 업데이트.</strong> 사이트는 Spotify의 일일 갱신 이후, 매일 한 번(태평양 시간) 업데이트됩니다. 사이트의 날짜는 그 갱신일을 사용합니다.",
- st3:"<strong>일일 증가.</strong> 곡의 일일 증가는 하루 동안 늘어난 스트리밍 수, 즉 그날 누적에서 전날 누적을 뺀 값입니다. 스포티파이 페이지에서 일일 증가가 큰 곡 순위와 전날보다 늘었는지 줄었는지를 볼 수 있습니다.",
+ sc1:"<strong>30초 규칙.</strong> Spotify는 리스너가 곡을 최소 30초 이상 재생하면 스트리밍으로 집계합니다. 그보다 짧은 재생은 집계되지 않습니다.",
+ sc2:"<strong>다운로드한 음악.</strong> 다운로드했거나 오프라인으로 들은 재생은 리스너가 다시 온라인 상태가 될 때 집계됩니다. 적어도 30일에 한 번은 온라인 상태가 되어야 합니다.",
+ sc3:"<strong>JIMERICA가 보여주는 수치.</strong> 이 사이트의 모든 스트리밍 총합은 Spotify의 공개 재생수입니다. 다른 앱의 재생은 포함되지 않습니다. 출처: Spotify.",
+ st1:"<strong>페이지 구성.</strong> 스포티파이 페이지에는 총 스트리밍, 일일 증가, 마일스톤, WHO의 국가 차트가 있습니다. 유튜브 페이지에는 공식 뮤직비디오와 공식 오디오 조회수가 있습니다. 다른 앱의 재생은 집계되지 않습니다.",
+ st2:"<strong>숫자 갱신 시각.</strong> 사이트는 Spotify의 일일 재생수 갱신 이후, 매일 한 번(태평양 시간) 업데이트되며 보통 오후 12-1시(PT)입니다. 사이트의 날짜는 그 갱신일을 사용합니다.",
+ st3:"<strong>일일 증가.</strong> 곡의 일일 증가는 하루 동안 늘어난 스트리밍 수, 즉 그날 누적에서 전날 누적을 뺀 값입니다. 초록색 ▲와 빨간색 ▼ 표시는 그 일일 증가가 전날보다 늘었는지 줄었는지를 보여 줍니다.",
  st4:"<strong>\"기준 데이터\"와 \"데이터 업데이트\".</strong> 곡별 총 스트리밍은 각 수치와 함께 표시된 시각 기준의 Spotify 실시간 재생수입니다. \"기준 데이터\"와 \"데이터 업데이트\"는 모두 사이트를 마지막으로 갱신한 태평양 시간 날짜입니다.",
  st5:"<strong>월간 리스너.</strong> 지민의 Spotify 아티스트 프로필에 표시되는, 최근 28일 동안 지민의 음악을 들은 사람 수입니다. 누적 합계가 아니라 이동 집계이므로 줄어들 수도 있습니다.",
  st6:"Spotify 이용약관을 지켜 주세요. 봇, 가짜 계정, 유료 스트리밍은 걸러지며 아티스트에게 해가 될 수 있습니다.",
+ fm0:"공식 아티스트 페이지와 채널입니다. 다른 플랫폼의 앨범 링크는 소개 페이지에 있습니다.",
+ cc1:"<strong>국가마다 차트가 따로 있습니다.</strong> JIMERICA는 Spotify의 국가별 일간 차트에서 WHO를 추적합니다. 여러 나라의 리스너가 들으면 WHO가 여러 국가 차트에 오르는 데 도움이 됩니다. 스트리밍은 들은 그 나라의 차트에 반영되며, 모든 나라에 한 번에 반영되지는 않습니다.",
+ cc2:"<strong>모든 스트리밍이 차트에 들어가는 것은 아닙니다.</strong> Spotify는 실제 청취를 반영하도록 차트를 집계하기 때문에, 차트의 스트리밍 수가 앱의 총 재생수와 다를 수 있습니다. 출처: Spotify.",
+ cc3:"<strong>다시 듣기 쉽도록 곡을 저장하세요.</strong> 플러스 버튼을 누르면 내 라이브러리에 저장됩니다. 저장 자체가 스트리밍은 아니고, 공개된 국가 차트 규칙도 아니지만, 곡을 다시 재생하기 쉽게 해 줍니다.",
+ gl1:"<strong>PJMs.</strong> 지민 팬을 부르는 흔한 표현으로, 이름 Park Jimin에서 왔습니다.",
+ gl2:"<strong>MV.</strong> 뮤직비디오를 뜻합니다. 이 사이트의 유튜브 페이지는 공식 채널의 공식 뮤직비디오, 공식 가사 영상, 공식 오디오를 집계합니다.",
+ gl3:"<strong>솔로와 총 스트리밍.</strong> 솔로 스트리밍은 지민의 본인 곡 재생수입니다. 총 스트리밍에는 피처링으로 참여한 곡도 포함됩니다. 스포티파이 페이지에서 둘 다 볼 수 있습니다.",
  sm1:"<strong>마일스톤은 곡이 곧 넘어설 누적 스트리밍의 기준 숫자</strong>입니다(예: 1억, 5억, 10억). 곡이 커질수록 단위도 커집니다. 1억까지는 1천만 단위, 10억까지는 5천만 단위, 그 이후는 1억 단위입니다.",
  sm2:"<strong>날짜는 예상치입니다.</strong> 예상 날짜는 곡이 최근 7일 평균 일일 스트리밍을 유지한다고 가정해 계산합니다. 예측이나 공식 수치가 아니며, 스트리밍이 늘거나 줄면 바뀝니다.",
  sm3:"<strong>어디서 보나요.</strong> 스포티파이 페이지의 <a href=\"./#milestones\">다음 마일스톤</a> 표에서 가장 가까운 마일스톤을, 각 곡 페이지에서 그 곡의 다음 마일스톤을 볼 수 있습니다."});
 Object.assign(ES_BLOCK,{
- st1:"<strong>De dónde salen las cifras.</strong> Todas las reproducciones de JIMERICA vienen de Spotify: el contador total de cada canción y las listas diarias por país de Spotify para \"WHO\". No se cuentan otras aplicaciones.",
- st2:"<strong>Se actualiza cada día.</strong> El sitio se actualiza una vez al día, hora del Pacífico, después de la actualización diaria de Spotify. Las fechas del sitio usan ese día de actualización.",
- st3:"<strong>Ganancias diarias.</strong> La ganancia diaria de una canción es cuántas reproducciones sumó en un día: su total de ese día menos su total del día anterior. La página de Spotify ordena las mayores ganancias diarias y muestra si cada canción subió o bajó respecto al día anterior.",
+ sc1:"<strong>La regla de los 30 segundos.</strong> Spotify cuenta una reproducción cuando alguien escucha una canción durante al menos 30 segundos. Las escuchas más cortas no cuentan.",
+ sc2:"<strong>Música descargada.</strong> Las reproducciones descargadas o sin conexión se cuentan cuando la persona vuelve a estar en línea, algo que debe hacer al menos una vez cada 30 días.",
+ sc3:"<strong>Lo que muestra JIMERICA.</strong> Todos los totales de este sitio salen de los contadores públicos de Spotify. No se incluyen otras aplicaciones. Fuente: Spotify.",
+ st1:"<strong>Las páginas.</strong> La página de Spotify tiene totales, ganancias diarias, hitos y las listas por país de WHO. La página de YouTube tiene las vistas de los videoclips y audios oficiales. No se cuentan otras aplicaciones.",
+ st2:"<strong>Cuándo se actualizan las cifras.</strong> El sitio se actualiza una vez al día, hora del Pacífico, después de la actualización diaria de los contadores de Spotify, normalmente entre las 12 y la 1 PM PT. Las fechas del sitio usan ese día de actualización.",
+ st3:"<strong>Ganancias diarias.</strong> La ganancia diaria de una canción es cuántas reproducciones sumó en un día: su total de ese día menos su total del día anterior. Los marcadores verdes ▲ y rojos ▼ indican si esa ganancia diaria subió o bajó respecto al día anterior.",
  st4:"<strong>\"Datos a\" y \"Datos actualizados\".</strong> Los totales de cada canción son los contadores en directo de Spotify a la hora indicada junto a esas cifras. Tanto \"Datos a\" como \"Datos actualizados\" usan la fecha del Pacífico en que se actualizó el sitio por última vez.",
  st5:"<strong>Oyentes mensuales.</strong> El número de personas que escucharon a Jimin en Spotify en los últimos 28 días, tal como aparece en su perfil de artista de Spotify. Es un recuento móvil, no un total acumulado, así que también puede bajar.",
  st6:"Respeta las condiciones de uso de Spotify. Los bots, las cuentas falsas y las reproducciones pagadas se filtran y pueden perjudicar al artista.",
+ fm0:"Páginas y canales oficiales del artista. Los enlaces de álbumes en otras plataformas están en la página Acerca de.",
+ cc1:"<strong>Cada país tiene su propia lista.</strong> JIMERICA sigue a WHO en las listas diarias por país de Spotify. Las reproducciones de oyentes en muchos países pueden ayudar a que WHO aparezca en muchas de esas listas. Una reproducción cuenta para la lista del país donde se escuchó, no para todos los países a la vez.",
+ cc2:"<strong>No toda reproducción entra en las listas.</strong> Spotify usa una fórmula para que las listas reflejen una escucha genuina, así que el recuento de una lista puede diferir del total en la app. Fuente: Spotify.",
+ cc3:"<strong>Guarda la canción para volver a ponerla con facilidad.</strong> Al pulsar el botón de más, se guarda en Tu biblioteca. Guardar no es una reproducción ni una regla publicada de las listas por país, pero deja la canción a mano para escucharla de nuevo.",
+ gl1:"<strong>PJMs.</strong> El nombre habitual de los fans de Jimin, a partir de su nombre Park Jimin.",
+ gl2:"<strong>MV.</strong> Abreviatura de videoclip (music video). La página de YouTube de este sitio cuenta videoclips oficiales, videos con letra oficiales y audios oficiales de canales oficiales.",
+ gl3:"<strong>Reproducciones en solitario y totales.</strong> Las reproducciones en solitario son las de las canciones propias de Jimin. El total también incluye las canciones en las que participa como artista invitado. La página de Spotify muestra ambas cifras.",
  sm1:"<strong>Un hito es una cifra redonda de reproducciones totales</strong> que una canción está a punto de superar, como 100M, 500M o 1B. Los saltos crecen con la canción: cada 10M hasta 100M, cada 50M hasta 1B y luego cada 100M.",
  sm2:"<strong>Las fechas son estimaciones.</strong> Cada fecha estimada supone que la canción mantiene su promedio de reproducciones diarias de los últimos 7 días. No son predicciones ni cifras oficiales, y cambian cuando las reproducciones suben o bajan.",
  sm3:"<strong>Dónde verlos.</strong> La tabla de <a href=\"./#milestones\">Siguientes hitos</a> de la página de Spotify muestra los más cercanos, y cada página de canción muestra su próximo hito."});
