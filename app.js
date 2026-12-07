@@ -66,6 +66,9 @@ function dailyChange(title) {
   if (typeof HIST_SONGS === 'undefined') return null;
   const i = HIST_DATES.indexOf(UPDATED), v = HIST_SONGS[title];
   if (i < 2 || !v || [v[i], v[i-1], v[i-2]].some(x => x == null)) return null;
+  // Dec 7, 2026: only compare single calendar days. If either step spans a gap (missing snapshots), omit the comparison.
+  const gapD = (a, b) => Math.round((new Date(b+'T12:00:00') - new Date(a+'T12:00:00')) / 86400000);
+  if (gapD(HIST_DATES[i-1], HIST_DATES[i]) !== 1 || gapD(HIST_DATES[i-2], HIST_DATES[i-1]) !== 1) return null;
   const today = v[i]-v[i-1], prev = v[i-1]-v[i-2];
   return {delta: today-prev, pct: prev > 0 ? (today-prev)/prev*100 : null};
 }

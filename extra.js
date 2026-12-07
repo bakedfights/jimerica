@@ -6,7 +6,20 @@ const estMilestoneDate = days => addDays(typeof liveAsOfDate==='function'?liveAs
 const short = n => n>=1e9 ? (n/1e9).toFixed(2)+'B' : n>=1e6 ? (n/1e6).toFixed(n>=1e8?0:1)+'M' : n>=1e3 ? Math.round(n/1e3)+'K' : String(n);
 const el = id => document.getElementById(id);
 // Average daily streams over the last up-to-7 snapshot days (history.js); falls back to the latest daily gain.
-function avg7(s){ const v=(typeof HIST_SONGS!=='undefined'&&HIST_SONGS[s[0]])||[]; const d=histDaily(v).filter(x=>x!=null&&x>=0).slice(-7); return d.length?{rate:Math.round(d.reduce((a,b)=>a+b,0)/d.length),n:d.length}:{rate:s[2],n:s[2]>0?1:0}; }
+// Dec 7, 2026: pace = streams gained over the last 7 CALENDAR days / 7 (history.js snapshots), so a multi-day gap between
+// snapshots (e.g. Dec 3 -> Dec 6) is spread over the days it covers instead of counting as one day. Falls back to the per-day
+// snapshot steps (each divided by the days it covers) when the snapshot from exactly 7 days earlier is missing.
+function avg7(s){
+  const dates=(typeof HIST_DATES!=='undefined'&&HIST_DATES)||[]; const v=(typeof HIST_SONGS!=='undefined'&&HIST_SONGS[s[0]])||[];
+  if(dates.length&&v.length===dates.length){
+    const last=dates.length-1, j=dates.indexOf(addDays(dates[last],-7));
+    if(j>=0&&v[last]!=null&&v[j]!=null&&v[last]>=v[j]) return {rate:Math.round((v[last]-v[j])/7+1e-9),n:7};
+  }
+  const steps=histDailySteps(v,dates).filter(x=>x.perDay!=null&&x.perDay>=0); const pick=[]; let cov=0;
+  for(let k=steps.length-1;k>=0&&cov<7;k--){pick.push(steps[k]);cov+=steps[k].gap;}
+  if(pick.length){const g=pick.reduce((a,x)=>a+x.delta,0), c=pick.reduce((a,x)=>a+x.gap,0); return {rate:Math.round(g/c+1e-9),n:c};}
+  return {rate:s[2],n:s[2]>0?1:0};
+}
 function interactive(svg,wrap,labels,values){ // hover/tap tooltip on line points
   const tip=document.createElement('div');tip.className='chart-tip';tip.hidden=true;wrap.append(tip);
   svg.querySelectorAll('circle.dotc').forEach((c,i)=>{const idx=values.map((v,j)=>v==null?null:j).filter(j=>j!=null)[i];
@@ -32,8 +45,12 @@ function svgChart(labels, values, {kind='bar', title='', fmt=format}={}) {
   else{const pts=values.map((v,i)=>v==null?null:[x(i),y(v)]).filter(Boolean);add('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'linec'});pts.forEach(p=>add('circle',{cx:p[0],cy:p[1],r:4,class:'dotc'}));}
   return svg;
 }
-// daily gains derived from consecutive snapshot totals
-function histDaily(vals){ return vals.slice(1).map((v,i)=>v!=null&&vals[i]!=null?v-vals[i]:null); }
+// daily gains derived from consecutive snapshot totals. Each step carries the calendar days it covers (gap).
+// Dec 7, 2026: daily charts use the PER-DAY average of each step, so a multi-day gap is not drawn as a fake spike.
+function snapshotGapDays(dates,i){ if(!dates||!dates[i]||!dates[i-1]) return 1; return Math.max(1,Math.round((new Date(dates[i]+'T12:00:00')-new Date(dates[i-1]+'T12:00:00'))/86400000)); }
+function histDailySteps(vals,dates){ dates=dates||(typeof HIST_DATES!=='undefined'?HIST_DATES:null); return vals.slice(1).map((v,i)=>{const gap=snapshotGapDays(dates,i+1);const delta=v!=null&&vals[i]!=null?v-vals[i]:null;return {gap,delta,perDay:delta==null?null:delta/gap};}); }
+function histDaily(vals,dates){ return histDailySteps(vals,dates).map(x=>x.perDay==null?null:Math.round(x.perDay)); }
+function histGapNote(dates){ dates=dates||(typeof HIST_DATES!=='undefined'?HIST_DATES:[]); const g=[]; for(let i=1;i<dates.length;i++){const k=snapshotGapDays(dates,i); if(k>1) g.push(`${dates[i-1]} to ${dates[i]} (${k} days)`);} return g.length?` No snapshot for some days (${g.join('; ')}); those points show the average per day across the gap.`:''; }
 // PT calendar date of the site refresh (LIVE_AS_OF / REFRESHED), else today in America/Los_Angeles.
 function songBestAsOf(){
   if(typeof liveAsOfDate==='function'){ const d=liveAsOfDate(); if(d) return d; }
@@ -262,7 +279,7 @@ function songPage(){
   {const best=songBestDay(s[0]), line=el('song-best');
     if(line){ if(best){ line.hidden=false; const kind=best.period==='year'?'Best day of the year':'Best day of the month'; line.textContent=`${kind}: ${signedGain(best.gain)} on ${longDate(best.date)}`; } else { line.hidden=true; line.textContent=''; } }}
   const vals=(typeof HIST_SONGS!=='undefined'&&HIST_SONGS[s[0]])||[]; const d=histDaily(vals);
-  if(d.some(v=>v!=null)){const sv=svgChart(HIST_DATES.slice(1),d,{kind:'line',title:'Daily streams'});el('song-chart').replaceChildren(sv);interactive(sv,el('song-chart'),HIST_DATES.slice(1),d);el('song-chart-cap').textContent=`Daily streams ${HIST_DATES[1]} to ${HIST_DATES.at(-1)}. Hover or tap a point for the exact figure.`;}
+  if(d.some(v=>v!=null)){const sv=svgChart(HIST_DATES.slice(1),d,{kind:'line',title:'Daily streams'});el('song-chart').replaceChildren(sv);interactive(sv,el('song-chart'),HIST_DATES.slice(1),d);el('song-chart-cap').textContent=`Daily streams ${HIST_DATES[1]} to ${HIST_DATES.at(-1)}. Hover or tap a point for the exact figure.${histGapNote()}`;}
   else el('song-chart-cap').textContent='Not enough history yet for a chart.';
   const shareUrl='https://jimerica.wiki/song/'+slug(s[0])+'.html';
   document.querySelectorAll('#song-detail [data-share]').forEach(b=>b.dataset.shareUrl=shareUrl);
@@ -309,7 +326,7 @@ function trendsPage(){
   const daily=histDaily(sum);
   el('trend-total').replaceChildren(svgChart(HIST_DATES.slice(1),daily,{title:'All songs daily streams'}));
   el('trend-cum').replaceChildren(svgChart(HIST_DATES,sum,{kind:'line',title:'All-time total streams',fmt:format}));
-  el('trend-cap').textContent=`${HIST_DATES.length} daily snapshots, ${HIST_DATES[0]} to ${HIST_DATES.at(-1)}. Daily = change in total play counts since the previous snapshot. History grows by one point each day.`;
+  el('trend-cap').textContent=`${HIST_DATES.length} daily snapshots, ${HIST_DATES[0]} to ${HIST_DATES.at(-1)}. Daily = change in total play counts since the previous snapshot. History grows by one point each day.${histGapNote()}`;
   const top=SONGS.slice().sort((a,b)=>b[1]-a[1]).slice(0,6);
   el('trend-songs').replaceChildren(...top.map(s=>{const c=node('div',null,'metric chart-card');const h=node('a',s[0]);h.href='./song/'+slug(s[0])+'.html';c.append(h);c.append(svgChart(HIST_DATES.slice(1),histDaily(HIST_SONGS[s[0]]||[]),{title:s[0]+' daily streams'}));return c;}));
   if(typeof WHO_HIST!=='undefined'){const tot=WHO_HIST_DATES.map((_,i)=>Object.values(WHO_HIST).reduce((n,v)=>n+(v[i]??0),0));const cnt=WHO_HIST_DATES.map((_,i)=>Object.values(WHO_HIST).filter(v=>v[i]!=null).length);
