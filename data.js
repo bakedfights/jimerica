@@ -4,220 +4,220 @@
 // SONGS: [title, total streams, daily gain or null, is feature]
 // WHO: [country code, rank, movement, peak or null, daily streams, daily change or null]
 const UPDATED = "2026-12-08";
-const LIVE_AS_OF = "2026-12-08 15:44 PT";
-const REFRESHED = "2026-12-08";
+const LIVE_AS_OF = "2026-12-09 13:15 PT";
+const REFRESHED = "2026-12-09";
 const TOTALS = {
-  "streams": 8813333741,
+  "streams": 8815797361,
   "daily": 2468664,
   "tracks": 34,
-  "solo": 8139241428,
-  "feat": 674092313
+  "solo": 8141564432,
+  "feat": 674232929
 };
 const SONGS = [
   [
     "WHO",
-    2607076794,
+    2607962399,
     865199,
     false
   ],
   [
     "Like Crazy",
-    1497331023,
+    1497535529,
     197878,
     false
   ],
   [
     "Set Me Free Pt.2",
-    499350920,
+    499503787,
     158824,
     false
   ],
   [
     "Be Mine",
-    426230855,
+    426437248,
     206294,
     false
   ],
   [
     "Like Crazy (English Version)",
-    409786163,
+    409843975,
     63111,
     false
   ],
   [
     "Closer Than This",
-    345633515,
+    345722724,
     86082,
     false
   ],
   [
     "With you",
-    332839998,
+    332894335,
     51475,
     false
   ],
   [
     "Smeraldo Garden Marching Band (feat. Loco)",
-    286138929,
+    286210022,
     71707,
     false
   ],
   [
     "VIBE (feat. Jimin of BTS)",
-    284316017,
+    284373675,
     57968,
     true
   ],
   [
     "Angel Pt. 1 (feat. Kodak Black, NLE Choppa, Jimin of BTS, JVKE & Muni Long)",
-    251722838,
+    251761888,
     35764,
     true
   ],
   [
     "Face-off",
-    175131163,
+    175179097,
     53339,
     false
   ],
   [
     "Alone",
-    161514830,
+    161562163,
     52682,
     false
   ],
   [
     "Promise",
-    159738071,
+    159827583,
     90578,
     false
   ],
   [
     "Slow Dance (feat. Sofia Carson)",
-    158915976,
+    158989847,
     83864,
     false
   ],
   [
     "Rebirth (Intro)",
-    150299495,
+    150360694,
     62206,
     false
   ],
   [
     "Angel Pt. 2 (feat. Jimin of BTS & JVKE feat. Charlie Puth & Muni Long)",
-    138053458,
+    138097366,
     40810,
     true
   ],
   [
     "Interlude : Showtime",
-    131485012,
+    131530058,
     43889,
     false
   ],
   [
     "Interlude : Dive",
-    129292935,
+    129312379,
     20696,
     false
   ],
   [
     "WHO - Rock Remix",
-    83162755,
+    83204865,
     41513,
     false
   ],
   [
     "WHO - Acoustic Remix",
-    79346178,
+    79382047,
     36746,
     false
   ],
   [
     "WHO - Shibuyakei Remix",
-    64188204,
+    64205413,
     18863,
     false
   ],
   [
     "WHO - Instrumental",
-    62960801,
+    62976370,
     16717,
     false
   ],
   [
     "WHO - Funky Remix",
-    61675242,
+    61691730,
     18210,
     false
   ],
   [
     "WHO - Beautiful Mind Remix",
-    61426941,
+    61442914,
     18110,
     false
   ],
   [
     "Angel Pt. 1 (feat. Jimin of BTS, JVKE & Muni Long) - Trailer Version",
-    55971055,
+    55977922,
     6787,
     false
   ],
   [
     "Christmas Love",
-    51897724,
+    51937805,
     42472,
     false
   ],
   [
     "Like Crazy (Deep House Remix)",
-    38471413,
+    38478193,
     7150,
     false
   ],
   [
     "Like Crazy (UK Garage Remix)",
-    36597893,
+    36604276,
     6549,
     false
   ],
   [
     "Like Crazy (Instrumental)",
-    27008447,
+    27013700,
     5240,
     false
   ],
   [
     "With you - Instrumental",
-    22082895,
+    22084711,
     1648,
     false
   ],
   [
     "Angel Pt. 2 - Acoustic Version",
-    8412936,
+    8415840,
     2660,
     false
   ],
   [
     "Angel (feat. Muni Long, JVKE, NLE Choppa) (Anniversary Edition)",
-    5840331,
+    5841815,
     1498,
     false
   ],
   [
     "Angel Pt. 1 (feat. Jimin of BTS, JVKE & Muni Long) - Sped Up",
-    5100682,
+    5101564,
     828,
     false
   ],
   [
     "Angel Pt. 2 - Sped Up",
-    4332252,
+    4333427,
     1307,
     false
   ]
 ];
-const WHO_DATE = "2026-12-06";
-const WHO = [["BY", 3, "same", 1, 8712, 1107], ["SG", 5, "up 3", 1, 23445, 1895], ["VE", 5, "up 1", 1, 23332, 1312], ["KR", 8, "down 2", 1, 58764, -1369], ["CL", 27, "up 12", 1, 68228, 3043], ["CR", 34, "up 25", 1, 13244, 969], ["TW", 89, "down 5", 1, 17995, -389], ["JP", 92, "down 12", 1, 80330, -4588], ["PY", 97, "down 60", 1, 5740, -6030], ["TH", 129, "re", 1, 41677, null], ["KZ", 143, "re", 1, 5300, null]];
+const WHO_DATE = "2026-12-08";
+const WHO = [["BY", 3, "same", 1, 7751, 1594], ["SG", 5, "up 3", 1, 26283, 1448], ["VE", 6, "up 2", 1, 23225, 3600], ["KR", 8, "up 2", 1, 56613, 5465], ["PY", 23, "up 33", 1, 10025, 1233], ["CL", 30, "up 3", 1, 66466, -2662], ["CR", 65, "down 37", 1, 10911, -2778], ["JP", 71, "down 4", 1, 80434, -889], ["KZ", 79, "up 1", 1, 7285, 487], ["TW", 105, "down 31", 1, 16938, -1736], ["TH", 139, "up 2", 1, 41846, 157], ["CZ", 185, "re", 1, 11938, null]];
