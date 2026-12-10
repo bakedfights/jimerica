@@ -3,219 +3,219 @@
 // LIVE_AS_OF is the Pacific date and time the displayed song totals were read from Spotify's live play counts.
 // SONGS: [title, total streams, daily gain or null, is feature]
 // WHO: [country code, rank, movement, peak or null, daily streams, daily change or null]
-const UPDATED = "2026-12-08";
-const LIVE_AS_OF = "2026-12-09 13:15 PT";
-const REFRESHED = "2026-12-09";
+const UPDATED = "2026-12-09";
+const LIVE_AS_OF = "2026-12-10 13:10 PT";
+const REFRESHED = "2026-12-10";
 const TOTALS = {
-  "streams": 8815797361,
-  "daily": 2468664,
+  "streams": 8818300953,
+  "daily": 2463620,
   "tracks": 34,
-  "solo": 8141564432,
-  "feat": 674232929
+  "solo": 8143929666,
+  "feat": 674371287
 };
 const SONGS = [
   [
     "WHO",
-    2607962399,
-    865199,
+    2608874768,
+    885605,
     false
   ],
   [
     "Like Crazy",
-    1497535529,
-    197878,
+    1497737363,
+    204506,
     false
   ],
   [
     "Set Me Free Pt.2",
-    499503787,
-    158824,
+    499661322,
+    152867,
     false
   ],
   [
     "Be Mine",
-    426437248,
-    206294,
+    426647953,
+    206393,
     false
   ],
   [
     "Like Crazy (English Version)",
-    409843975,
-    63111,
+    409903719,
+    57812,
     false
   ],
   [
     "Closer Than This",
-    345722724,
-    86082,
+    345812697,
+    89209,
     false
   ],
   [
     "With you",
-    332894335,
-    51475,
+    332949150,
+    54337,
     false
   ],
   [
     "Smeraldo Garden Marching Band (feat. Loco)",
-    286210022,
-    71707,
+    286278883,
+    71093,
     false
   ],
   [
     "VIBE (feat. Jimin of BTS)",
-    284373675,
-    57968,
+    284429338,
+    57658,
     true
   ],
   [
     "Angel Pt. 1 (feat. Kodak Black, NLE Choppa, Jimin of BTS, JVKE & Muni Long)",
-    251761888,
-    35764,
+    251800569,
+    39050,
     true
   ],
   [
     "Face-off",
-    175179097,
-    53339,
+    175227982,
+    47934,
     false
   ],
   [
     "Alone",
-    161562163,
-    52682,
+    161608642,
+    47333,
     false
   ],
   [
     "Promise",
-    159827583,
-    90578,
+    159919650,
+    89512,
     false
   ],
   [
     "Slow Dance (feat. Sofia Carson)",
-    158989847,
-    83864,
+    159064093,
+    73871,
     false
   ],
   [
     "Rebirth (Intro)",
-    150360694,
-    62206,
+    150421510,
+    61199,
     false
   ],
   [
     "Angel Pt. 2 (feat. Jimin of BTS & JVKE feat. Charlie Puth & Muni Long)",
-    138097366,
-    40810,
+    138141380,
+    43908,
     true
   ],
   [
     "Interlude : Showtime",
-    131530058,
-    43889,
+    131572009,
+    45046,
     false
   ],
   [
     "Interlude : Dive",
-    129312379,
-    20696,
+    129330755,
+    19444,
     false
   ],
   [
     "WHO - Rock Remix",
-    83204865,
-    41513,
+    83247769,
+    42110,
     false
   ],
   [
     "WHO - Acoustic Remix",
-    79382047,
-    36746,
+    79424369,
+    35869,
     false
   ],
   [
     "WHO - Shibuyakei Remix",
-    64205413,
-    18863,
+    64223380,
+    17209,
     false
   ],
   [
     "WHO - Instrumental",
-    62976370,
-    16717,
+    62992683,
+    15569,
     false
   ],
   [
     "WHO - Funky Remix",
-    61691730,
-    18210,
+    61708166,
+    16488,
     false
   ],
   [
     "WHO - Beautiful Mind Remix",
-    61442914,
-    18110,
+    61459164,
+    15973,
     false
   ],
   [
     "Angel Pt. 1 (feat. Jimin of BTS, JVKE & Muni Long) - Trailer Version",
-    55977922,
-    6787,
+    55984379,
+    6867,
     false
   ],
   [
     "Christmas Love",
-    51937805,
-    42472,
+    51979301,
+    40081,
     false
   ],
   [
     "Like Crazy (Deep House Remix)",
-    38478193,
-    7150,
+    38484740,
+    6780,
     false
   ],
   [
     "Like Crazy (UK Garage Remix)",
-    36604276,
-    6549,
+    36610641,
+    6383,
     false
   ],
   [
     "Like Crazy (Instrumental)",
-    27013700,
-    5240,
+    27018906,
+    5253,
     false
   ],
   [
     "With you - Instrumental",
-    22084711,
-    1648,
+    22086311,
+    1816,
     false
   ],
   [
     "Angel Pt. 2 - Acoustic Version",
-    8415840,
-    2660,
+    8418968,
+    2904,
     false
   ],
   [
     "Angel (feat. Muni Long, JVKE, NLE Choppa) (Anniversary Edition)",
-    5841815,
-    1498,
+    5843203,
+    1484,
     false
   ],
   [
     "Angel Pt. 1 (feat. Jimin of BTS, JVKE & Muni Long) - Sped Up",
-    5101564,
-    828,
+    5102385,
+    882,
     false
   ],
   [
     "Angel Pt. 2 - Sped Up",
-    4333427,
-    1307,
+    4334805,
+    1175,
     false
   ]
 ];
