@@ -2,7 +2,7 @@
 // Dates/times are America/Los_Angeles (PT). gain = views minus the previous day's snapshot; null until a 2nd snapshot exists.
 // YT_HISTORY: up to 7 daily [date, views] points per video id, from snapshot files, for sparklines and milestone estimates.
 const YT_UPDATED = "2026-12-14";
-const YT_TAKEN = "2026-12-14T08:45";
+const YT_TAKEN = "2026-12-14T14:01";
 const YT_FIRST = "2026-11-17";
 const YT_VIDEOS = [
  {
