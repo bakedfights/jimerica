@@ -74,6 +74,16 @@ const title=v=>{const l=L(); return (l==='ko'&&TITLE_KO[v.title])||(l==='es'&&TI
 const thumb=id=>`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const rows=YT_VIDEOS.slice();
 const hasGain=rows.some(v=>v.gain!=null), gainFrom=(rows.find(v=>v.gain_from)||{}).gain_from;
+// Dec 14, 2026: when the gain spans more than one day (missed daily readings) never call it "daily": label it as a gain since that date.
+const gainDays=gainFrom?Math.round((Date.parse(YT_UPDATED+'T12:00:00Z')-Date.parse(gainFrom+'T12:00:00Z'))/86400000):1;
+if(gainDays>1){
+  Object.defineProperty(S.en,'sGain',{get:()=>`Gain since ${fd(gainFrom,false)} (${gainDays} days)`,configurable:true});
+  Object.defineProperty(S.ko,'sGain',{get:()=>`${fd(gainFrom,false)} 이후 증가 (${gainDays}일)`,configurable:true});
+  Object.defineProperty(S.es,'sGain',{get:()=>`Aumento desde el ${fd(gainFrom,false)} (${gainDays} días)`,configurable:true});
+  S.en.gainNote=a=>`Gain since ${a} (${gainDays} days) = views now minus the reading on ${a}.`;
+  S.ko.gainNote=a=>`${a} 이후 ${gainDays}일간 증가 = 현재 조회수 − ${a} 기록.`;
+  S.es.gainNote=a=>`Aumento desde el ${a} (${gainDays} días) = vistas actuales menos la lectura del ${a}.`;
+}
 const topGainId=(()=>{ let best=null; for(const v of rows) if(v.gain!=null&&(best==null||v.gain>best.gain)) best=v; return (best&&best.gain>0)?best.id:null; })();
 let sort=Q.get('sort')||'views', filt=Q.get('type')||'all';
 const GROUP={mv:'mv',lyric:'mv',audio:'audio'}, SONG_TOTAL=(typeof SONGS!=='undefined'?SONGS.length:34);
