@@ -337,7 +337,8 @@ function msRows(){ return SONGS.map(s=>[s,avg7(s)]).filter(([s,a])=>a.rate>0).ma
 function milestonesPage(){
   if(!el('ms-rows')) return;
   const rows=msRows();
-  el('ms-cap').textContent=`Current streams are live Spotify play counts as of ${liveAsOfLabel()}. Projected from each song's average daily streams over the last ${Math.max(...rows.map(r=>r[3].n),1)} days (up to 7) as of ${longDate(liveAsOfDate())}, assuming that pace continues. These are estimates, not predictions or official figures. Songs without a daily figure are left out.`;
+  const msDays=Math.max(...rows.map(r=>r[3].n),1); // Dec 17, 2026: drop "(up to 7)" when a snapshot gap makes the window span more than 7 days
+  el('ms-cap').textContent=`Current streams are live Spotify play counts as of ${liveAsOfLabel()}. Projected from each song's average daily streams over the last ${msDays} days${msDays>7?'':' (up to 7)'} as of ${longDate(liveAsOfDate())}, assuming that pace continues. These are estimates, not predictions or official figures. Songs without a daily figure are left out.`;
   el('ms-rows').replaceChildren(...rows.map(([s,m,d])=>{const tr=node('tr');const a=node('a',s[0]);a.href='./song/'+slug(s[0])+'.html';const td=node('td');td.append(a);
     const pct=Math.min(100,(s[1]-(m-(m<=1e8?1e7:m<=1e9?5e7:1e8)))/(m<=1e8?1e7:m<=1e9?5e7:1e8)*100);
     const prog=node('td',null,'prog');const bar=node('div',null,'pbar');const f=node('span');f.style.width=pct+'%';bar.append(f);prog.append(bar);
