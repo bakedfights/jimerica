@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playlists | JIMERICA</title>
+  <meta name="description" content="JIMERICA Playlist Studio — build, organize, back up, and create Track Focus playlists for Spotify, or export tracklists offline.">
+  <meta name="theme-color" content="#f7f5ef">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="sr-only" href="#main-content">Skip to main content</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">JM</div>
+        <div>
+          <h1 class="brand-title">JIMERICA Playlist Studio</h1>
+          <span class="brand-sub"><a href="../" style="color:inherit">@JIMERICA</a> · Spotify Playlist Creator, Organizer &amp; Track Focus Builder</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <span id="mode-pill" class="mode-pill demo">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="mode-pill-text">Demo Mode</span>
+        </span>
+        <button id="btn-connect-modal" class="btn btn-primary btn-sm" type="button">Connect Spotify</button>
+        <button id="btn-disconnect" class="btn btn-sm" type="button" hidden>Disconnect</button>
+        <button id="btn-theme" class="btn btn-ghost btn-sm" type="button" title="Toggle light or dark theme" aria-label="Toggle theme">Dark</button>
+      </div>
+    </div>
+    <div class="progress-bar-wrap" aria-hidden="true">
+      <div id="global-progress" class="progress-bar-fill"></div>
+    </div>
+  </header>
+
+  <nav class="nav-bar" aria-label="Studio workspaces">
+    <div class="nav-inner" role="tablist">
+      <button class="nav-tab active" role="tab" aria-selected="true" data-view="dashboard" type="button">Dashboard</button>
+      <button class="nav-tab" role="tab" aria-selected="false" data-view="library" type="button">
+        Playlist Library <span id="nav-count-library" class="nav-badge">0</span>
+      </button>
+      <button class="nav-tab" role="tab" aria-selected="false" data-view="creator" type="button">Playlist Creator</button>
+      <button class="nav-tab" role="tab" aria-selected="false" data-view="organizer" type="button">Organizer</button>
+      <button class="nav-tab" role="tab" aria-selected="false" data-view="focus" type="button">
+        Track Focus <span class="nav-badge">★</span>
+      </button>
+    </div>
+  </nav>
+
+  <main id="main-content" class="app-main">
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="view active" aria-labelledby="dash-heading">
+      <div class="view-head">
+        <div>
+          <h2 id="dash-heading">Studio Dashboard</h2>
+          <p>Connect your Spotify account to manage your playlists, try everything with sample playlists in Demo Mode, or build and export Track Focus playlists without signing in.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" data-jump="focus" type="button">Open Track Focus Builder</button>
+          <button class="btn" data-jump="creator" type="button">Create New Playlist</button>
+          <button class="btn" data-jump="library" type="button">Browse Library</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span id="stat-playlists" class="stat-val">0</span>
+          <span class="stat-label">Playlists loaded</span>
+        </div>
+        <div class="stat-card">
+          <span id="stat-tracks" class="stat-val">0</span>
+          <span class="stat-label">Total tracks across library</span>
+        </div>
+        <div class="stat-card">
+          <span id="stat-categories" class="stat-val">0</span>
+          <span class="stat-label">Custom categories</span>
+        </div>
+        <div class="stat-card">
+          <span id="stat-backups" class="stat-val">0</span>
+          <span class="stat-label">Saved local backups</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Connection &amp; Access Modes</h3>
+              <p class="card-sub">Connect with your own Spotify developer app, or build playlists without signing in.</p>
+            </div>
+          </div>
+          <div id="dash-connection-status" class="notice notice-gold" style="margin-bottom:14px;">
+            Loading status…
+          </div>
+          <div class="btn-row" style="margin-bottom:14px;">
+            <button id="dash-btn-connect" class="btn btn-primary" type="button">Connect Spotify</button>
+            <button id="dash-btn-demo" class="btn" type="button">Use Demo Mode</button>
+            <button id="dash-btn-offline" class="btn" type="button">Offline Export Mode</button>
+          </div>
+          <div class="notice" style="font-size:0.82rem;">
+            <strong>Good to know about Spotify:</strong>
+            <ul style="margin:6px 0 0 18px; padding:0;">
+              <li><strong>Who can sign in:</strong> Spotify lets a personal developer app be used by its owner, who needs Spotify Premium, and up to 5 other people the owner adds. You can enter your own free Spotify Developer Client ID, or use Offline Export Mode without signing in.</li>
+              <li><strong>Your password:</strong> You sign in on Spotify's own page, so this app never sees or stores your Spotify password. Your connection is kept only while this tab is open and is cleared when you disconnect or close the tab.</li>
+              <li><strong>Suggested songs:</strong> These come from searching Spotify by artist, album and genre, because Spotify no longer offers its recommendations feature to new apps.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Recent Studio Activity</h3>
+              <p class="card-sub">Confirmed playlist saves, edits, and backups</p>
+            </div>
+          </div>
+          <div id="dash-activity-list" class="track-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYLIST LIBRARY -->
+    <section id="view-library" class="view" aria-labelledby="lib-heading">
+      <div class="view-head">
+        <div>
+          <h2 id="lib-heading">Playlist Library &amp; Management</h2>
+          <p>Search, filter by custom categories, track modification dates, merge playlists, and back up tracklists.</p>
+        </div>
+        <div class="btn-row">
+          <button id="btn-refresh-playlists" class="btn" type="button">Refresh Playlists</button>
+          <button id="btn-open-merge" class="btn" type="button">Merge Playlists</button>
+          <label class="btn" for="input-import-backup" style="margin:0;">Import Backup JSON</label>
+          <input id="input-import-backup" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="lib-search">Search playlists</label>
+            <input id="lib-search" class="input" type="search" placeholder="Filter by title or description…">
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="lib-filter-cat">Category</label>
+            <select id="lib-filter-cat"></select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="lib-filter-vis">Visibility</label>
+            <select id="lib-filter-vis">
+              <option value="all">All</option>
+              <option value="public">Public</option>
+              <option value="private">Private</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="lib-sort">Sort library</label>
+            <select id="lib-sort">
+              <option value="modified_desc">Recently modified</option>
+              <option value="name_asc">Name (A → Z)</option>
+              <option value="tracks_desc">Most tracks</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="inline-row" style="padding-top:10px; border-top:1px solid var(--line);">
+          <strong style="font-size:0.82rem;">Custom Categories:</strong>
+          <div id="category-chips" class="chip-list"></div>
+          <div class="inline-row" style="margin-left:auto;">
+            <input id="input-new-category" class="input" type="text" placeholder="New category name" style="width:170px; padding:6px 10px; font-size:0.84rem;">
+            <button id="btn-add-category" class="btn btn-sm" type="button">Add</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="library-grid" class="playlist-grid" style="margin-top:16px;"></div>
+
+      <div class="card" style="margin-top:18px;">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Saved Local Backups</h3>
+            <p class="card-sub">Tracklist snapshots saved in this browser so you can preview or download them anytime.</p>
+          </div>
+        </div>
+        <div id="backups-list" class="track-list"></div>
+      </div>
+    </section>
+
+    <!-- PLAYLIST CREATOR -->
+    <section id="view-creator" class="view" aria-labelledby="creator-heading">
+      <div class="view-head">
+        <div>
+          <h2 id="creator-heading">Playlist Creator</h2>
+          <p>Build a playlist from artists, songs, albums, genres, moods, or a written description. Select specific tracks, preview, and save to Spotify or export offline.</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">1. Find &amp; Select Tracks</h3>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="cr-artist">Artist</label>
+                <input id="cr-artist" class="input" type="text" placeholder="e.g. Jimin">
+              </div>
+              <div class="field">
+                <label for="cr-song">Song title</label>
+                <input id="cr-song" class="input" type="text" placeholder="e.g. WHO">
+              </div>
+              <div class="field">
+                <label for="cr-album">Album</label>
+                <input id="cr-album" class="input" type="text" placeholder="e.g. MUSE">
+              </div>
+              <div class="field">
+                <label for="cr-genre">Genre</label>
+                <input id="cr-genre" class="input" type="text" placeholder="e.g. k-pop, pop, r&b">
+              </div>
+              <div class="field">
+                <label for="cr-mood">Mood</label>
+                <select id="cr-mood">
+                  <option value="">Any mood</option>
+                  <option value="upbeat">Upbeat / Dance</option>
+                  <option value="chill">Chill / Acoustic</option>
+                  <option value="late_night">Late Night / R&amp;B</option>
+                  <option value="focus">Focus / Calm</option>
+                  <option value="workout">Workout / Energetic</option>
+                  <option value="emotional">Emotional / Ballad</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cr-desc-prompt">Description / vibe prompt</label>
+              <input id="cr-desc-prompt" class="input" type="text" placeholder="e.g. upbeat morning walk songs with smooth vocals">
+            </div>
+            <div class="btn-row">
+              <button id="btn-creator-search" class="btn btn-primary" type="button">Search Tracks</button>
+              <button id="btn-creator-suggest" class="btn" type="button">Get Suggested Tracks</button>
+              <button id="btn-creator-add-manual" class="btn btn-ghost btn-sm" type="button">+ Add Manual Track (Offline)</button>
+            </div>
+            <p class="card-sub" style="margin-top:8px;">Note: Suggested Tracks use Spotify catalog search (artist/album/genre) rather than Spotify's withdrawn <code>/recommendations</code> endpoint.</p>
+
+            <div id="creator-results" class="track-list scroll-list" style="margin-top:14px;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">2. Playlist Details &amp; Preview</h3>
+                <p id="creator-preview-stats" class="card-sub">0 tracks · 0 sec</p>
+              </div>
+              <button id="btn-creator-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+            </div>
+
+            <div class="field">
+              <label for="cr-name">Playlist name</label>
+              <input id="cr-name" class="input" type="text" placeholder="My New Playlist">
+            </div>
+            <div class="field">
+              <label for="cr-description">Playlist description</label>
+              <textarea id="cr-description" rows="2" placeholder="Optional description shown on Spotify…"></textarea>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="cr-privacy">Privacy</label>
+                <select id="cr-privacy">
+                  <option value="false">Private</option>
+                  <option value="true">Public</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cr-category">Custom category</label>
+                <select id="cr-category"></select>
+              </div>
+            </div>
+
+            <div id="creator-selected-list" class="track-list scroll-list" style="margin:12px 0;"></div>
+
+            <div class="btn-row">
+              <button id="btn-creator-save" class="btn btn-primary" type="button">Save to Spotify</button>
+              <button id="btn-creator-copy" class="btn" type="button">Copy Tracklist</button>
+              <button id="btn-creator-export-csv" class="btn btn-sm" type="button">Download CSV</button>
+              <button id="btn-creator-export-json" class="btn btn-sm" type="button">Download Backup</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYLIST ORGANIZER -->
+    <section id="view-organizer" class="view" aria-labelledby="org-heading">
+      <div class="view-head">
+        <div>
+          <h2 id="org-heading">Playlist Organizer</h2>
+          <p>Sort by metadata, reorder tracks, move songs between playlists, edit details, detect unavailable tracks, and review duplicates before removing anything.</p>
+        </div>
+        <div class="inline-row">
+          <label class="sr-only" for="org-playlist-select">Select playlist</label>
+          <select id="org-playlist-select" style="min-width:240px;"></select>
+          <button id="btn-org-backup" class="btn" type="button">Download Backup</button>
+        </div>
+      </div>
+
+      <div id="org-empty" class="empty-state" hidden>
+        Select a playlist from your library or switch to Demo Mode to try the Organizer.
+      </div>
+
+      <div id="org-workspace">
+        <div class="two-col" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Playlist Details &amp; Categories</h3>
+              <span id="org-dates" class="badge"></span>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="org-name">Playlist name</label>
+                <input id="org-name" class="input" type="text">
+              </div>
+              <div class="field">
+                <label for="org-visibility">Visibility</label>
+                <select id="org-visibility">
+                  <option value="true">Public</option>
+                  <option value="false">Private</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="org-desc">Description</label>
+              <textarea id="org-desc" rows="2"></textarea>
+            </div>
+            <div class="field">
+              <label>Assign categories</label>
+              <div id="org-category-toggles" class="chip-list"></div>
+            </div>
+            <button id="btn-org-save-details" class="btn btn-primary btn-sm" type="button">Save Details</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Sort, Duplicates &amp; Health Check</h3>
+              <span id="org-summary-badge" class="badge badge-gold">0 tracks</span>
+            </div>
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div class="field" style="margin-bottom:0;">
+                <label for="org-sort-field">Sort by</label>
+                <select id="org-sort-field">
+                  <option value="title">Track title</option>
+                  <option value="artist">Artist</option>
+                  <option value="album">Album</option>
+                  <option value="release_date">Release date</option>
+                  <option value="duration_ms">Duration</option>
+                  <option value="added_at">Date added</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="org-sort-dir">Order</label>
+                <select id="org-sort-dir">
+                  <option value="asc">Ascending</option>
+                  <option value="desc">Descending</option>
+                </select>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-bottom:12px;">
+              <button id="btn-org-preview-sort" class="btn btn-sm" type="button">Preview Sort</button>
+              <button id="btn-org-apply-order" class="btn btn-primary btn-sm" type="button" disabled>Apply Order to Spotify</button>
+              <button id="btn-org-reset-order" class="btn btn-ghost btn-sm" type="button" hidden>Revert Preview</button>
+            </div>
+
+            <div id="org-health-alerts" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+        </div>
+
+        <div id="org-dup-panel" class="card" hidden style="margin-bottom:16px;">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Duplicate Review</h3>
+              <p class="card-sub">Duplicates are never removed automatically. Check the specific extra copies you want to remove, then confirm.</p>
+            </div>
+            <div class="btn-row">
+              <button id="btn-dup-select-extras" class="btn btn-sm" type="button">Select All Extra Copies</button>
+              <button id="btn-dup-remove-selected" class="btn btn-danger btn-sm" type="button">Remove Selected…</button>
+            </div>
+          </div>
+          <div id="org-dup-list" class="track-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Tracks</h3>
+              <p id="org-order-note" class="card-sub">Reorder tracks, move/copy to another playlist, or remove individual tracks with confirmation.</p>
+            </div>
+            <input id="org-track-filter" class="input" type="search" placeholder="Filter tracks in this playlist…" style="max-width:260px; padding:7px 10px; font-size:0.84rem;">
+          </div>
+          <div id="org-tracks-list" class="track-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRACK FOCUS BUILDER -->
+    <section id="view-focus" class="view" aria-labelledby="focus-heading">
+      <div class="view-head">
+        <div>
+          <h2 id="focus-heading">Track Focus Playlist Builder</h2>
+          <p>Select one or more focus songs, set exact copy counts, choose grouped or distributed placement, and place supporting tracks between them. Duplicates are preserved on purpose.</p>
+        </div>
+        <span class="badge badge-gold">Duplicates Preserved · Never Auto-Removed</span>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">1. Add Focus &amp; Supporting Songs</h3>
+                <p class="card-sub">Search Spotify / Demo catalog, pick from Jimin quick-picks, or type any song for offline export.</p>
+              </div>
+            </div>
+            <div class="inline-row" style="margin-bottom:10px;">
+              <input id="focus-search-input" class="input" type="search" placeholder="Search song or artist (e.g. WHO, Like Crazy, Jimin)…">
+              <button id="btn-focus-search" class="btn btn-primary" type="button">Search</button>
+              <button id="btn-focus-quick-jimin" class="btn btn-sm" type="button">Jimin Quick-Picks</button>
+            </div>
+            <div class="inline-row" style="margin-bottom:12px;">
+              <input id="focus-manual-title" class="input" type="text" placeholder="Offline manual song title">
+              <input id="focus-manual-artist" class="input" type="text" placeholder="Artist" style="max-width:160px;">
+              <button id="btn-focus-add-manual-focus" class="btn btn-sm" type="button">+ Focus</button>
+              <button id="btn-focus-add-manual-support" class="btn btn-sm" type="button">+ Support</button>
+            </div>
+            <div id="focus-search-results" class="track-list scroll-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">2. Focus Songs &amp; Copy Counts</h3>
+            </div>
+            <div id="focus-items-list" class="track-list"></div>
+
+            <div class="card-head" style="margin-top:16px;">
+              <h3 class="card-title">3. Supporting Songs</h3>
+              <button id="btn-focus-clear-support" class="btn btn-ghost btn-sm" type="button">Clear</button>
+            </div>
+            <div id="focus-support-list" class="track-list"></div>
+
+            <div class="form-grid" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--line);">
+              <div class="field" style="margin-bottom:0;">
+                <label for="focus-placement">Placement mode</label>
+                <select id="focus-placement">
+                  <option value="distributed">Distribute evenly across playlist</option>
+                  <option value="grouped">Group repeated copies together</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="focus-spacing">Supporting songs between focus tracks</label>
+                <select id="focus-spacing">
+                  <option value="0">0 (focus songs only)</option>
+                  <option value="1">1 supporting song</option>
+                  <option value="2" selected>2 supporting songs</option>
+                  <option value="3">3 supporting songs</option>
+                  <option value="4">4 supporting songs</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="focus-cycle">Supporting song cycling</label>
+                <select id="focus-cycle">
+                  <option value="true" selected>Repeat supporting songs to fill gaps</option>
+                  <option value="false">Use each supporting song once</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">4. Preview &amp; Save / Export</h3>
+                <p id="focus-preview-summary" class="card-sub">0 tracks · 0 sec</p>
+              </div>
+              <span id="focus-ratio-badge" class="badge badge-gold">0 focus</span>
+            </div>
+
+            <div class="field">
+              <label for="focus-pl-name">Playlist name</label>
+              <input id="focus-pl-name" class="input" type="text" placeholder="e.g. WHO Focus Playlist">
+            </div>
+            <div class="field">
+              <label for="focus-pl-desc">Description</label>
+              <input id="focus-pl-desc" class="input" type="text" placeholder="Built with JIMERICA Playlist Studio">
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="focus-target-mode">Destination</label>
+                <select id="focus-target-mode">
+                  <option value="new">Create new playlist</option>
+                  <option value="existing">Append to existing playlist</option>
+                </select>
+              </div>
+              <div id="focus-existing-wrap" class="field" hidden>
+                <label for="focus-existing-select">Existing playlist</label>
+                <select id="focus-existing-select"></select>
+              </div>
+              <div id="focus-privacy-wrap" class="field">
+                <label for="focus-privacy">Privacy</label>
+                <select id="focus-privacy">
+                  <option value="false">Private</option>
+                  <option value="true">Public</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-bottom:12px;">
+              <button id="btn-focus-save-spotify" class="btn btn-primary" type="button">Save to Spotify</button>
+              <button id="btn-focus-copy-text" class="btn" type="button">Copy Text</button>
+              <button id="btn-focus-copy-uris" class="btn btn-sm" type="button">Copy Spotify URIs</button>
+              <button id="btn-focus-download-csv" class="btn btn-sm" type="button">CSV</button>
+              <button id="btn-focus-download-json" class="btn btn-sm" type="button">JSON</button>
+            </div>
+
+            <div id="focus-preview-list" class="track-list scroll-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    JIMERICA Playlist Studio · Built for <strong>jimerica.wiki/playlists</strong> · Unofficial fan tool that connects to Spotify · Never stores Spotify passwords.
+  </footer>
+
+  <!-- SPOTIFY CONNECT MODAL -->
+  <div id="modal-connect" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-connect-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-connect-title">Connect to Spotify</h3>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modal-connect" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="notice notice-gold" style="margin-bottom:12px;">
+        <strong>No Client ID is hard-coded here.</strong> Because Spotify's Personal tier limits each app to its owner (with Spotify Premium) plus up to 5 added users, enter your own Spotify Developer Client ID below, or use Demo / Offline mode without logging in.
+      </div>
+      <ol style="font-size:0.84rem; color:var(--muted); padding-left:18px; margin:0 0 14px;">
+        <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard</a> and create an app (Personal tier).</li>
+        <li>Under <strong>Redirect URIs</strong>, add this exact URL (note: for local testing, Spotify requires <code>127.0.0.1</code> rather than <code>localhost</code>):</li>
+      </ol>
+      <div class="inline-row" style="margin-bottom:14px;">
+        <div id="redirect-uri-display" class="code-box" style="flex:1;"></div>
+        <button id="btn-copy-redirect" class="btn btn-sm" type="button">Copy URI</button>
+      </div>
+      <div class="field">
+        <label for="input-client-id">Spotify Client ID (32-character hex)</label>
+        <input id="input-client-id" class="input" type="text" placeholder="Paste your Spotify Client ID" autocomplete="off" spellcheck="false">
+        <small>Only your public Client ID is saved in this browser. No client secret or password is ever used.</small>
+      </div>
+      <div id="connect-error" class="notice notice-red" hidden style="margin-top:8px;"></div>
+      <div class="modal-foot">
+        <button class="btn" data-close-modal="modal-connect" type="button">Cancel</button>
+        <button id="btn-start-oauth" class="btn btn-primary" type="button">Continue to Spotify Sign-In</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div id="modal-confirm" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-confirm-title">Confirm Action</h3>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modal-confirm" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-confirm-body" style="font-size:0.9rem;"></div>
+      <div class="modal-foot">
+        <button id="btn-confirm-cancel" class="btn" type="button">Cancel</button>
+        <button id="btn-confirm-ok" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MERGE PLAYLISTS MODAL -->
+  <div id="modal-merge" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-merge-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-merge-title">Merge Playlists</h3>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modal-merge" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="card-sub" style="margin-bottom:10px;">Select 2 or more playlists to combine into a new playlist.</p>
+      <div id="merge-playlist-checkboxes" class="track-list scroll-list" style="max-height:220px; margin-bottom:12px;"></div>
+      <div class="field">
+        <label for="merge-name">New merged playlist name</label>
+        <input id="merge-name" class="input" type="text" placeholder="Merged Playlist">
+      </div>
+      <div class="field">
+        <label style="display:flex; align-items:center; gap:8px; font-weight:500;">
+          <input id="merge-dedupe" type="checkbox">
+          Remove duplicate tracks when merging (leave unchecked to preserve duplicates)
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" data-close-modal="modal-merge" type="button">Cancel</button>
+        <button id="btn-merge-submit" class="btn btn-primary" type="button">Create Merged Playlist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKUP PREVIEW MODAL -->
+  <div id="modal-backup" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-backup-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-backup-title">Backup Preview</h3>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modal-backup" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="backup-preview-meta" class="notice" style="margin-bottom:12px;"></div>
+      <div id="backup-preview-tracks" class="track-list scroll-list" style="max-height:260px;"></div>
+      <div class="modal-foot">
+        <button class="btn" data-close-modal="modal-backup" type="button">Close</button>
+        <button id="btn-backup-restore-new" class="btn btn-primary" type="button">Restore as New Playlist</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

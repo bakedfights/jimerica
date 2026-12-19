@@ -1,0 +1,9 @@
+{
+  "name": "JIMERICA Playlist Studio",
+  "short_name": "JIMERICA Studio",
+  "description": "Build, organize, back up, and focus-stream Spotify playlists. Works with a Spotify account or offline export.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f5ef",
+  "theme_color": "#f7f5ef"
+}

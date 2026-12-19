@@ -1,0 +1,1742 @@
+/**
+ * JIMERICA Playlist Studio — Main UI Controller
+ * Planned page: jimerica.wiki/playlists (short page name: "Playlists")
+ */
+
+import {
+  buildAuthorizationUrl,
+  clearTokens,
+  getDefaultRedirectUri,
+  handleAuthCallback,
+  loadTokens,
+  validateClientId
+} from "./auth.js";
+import {
+  createBackupPayload,
+  exportAsCsv,
+  exportAsSpotifyUris,
+  exportAsText,
+  formatDuration,
+  formatTotalDurationVerbose,
+  parseBackupJson,
+  slugifyFilename,
+  triggerDownload
+} from "./export.js";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js";
+import { SpotifyApiClient } from "./spotify-api.js";
+import { StudioStore } from "./storage.js";
+import {
+  buildCreatorSearchQueries,
+  buildTrackFocusPlaylist,
+  detectDuplicates,
+  detectUnavailableTracks,
+  mergeTrackLists,
+  moveTrackInList,
+  removeTrackIndices,
+  sortTracks
+} from "./studio-logic.js";
+
+const store = new StudioStore();
+const mockClient = new MockSpotifyClient();
+
+const state = {
+  mode: "demo", // "live" | "demo" | "offline"
+  client: mockClient,
+  user: null,
+  playlists: [],
+  activeView: "dashboard",
+
+  // Creator workspace
+  creatorResults: [],
+  creatorSelected: [],
+
+  // Organizer workspace
+  orgPlaylistId: null,
+  orgTracks: [],
+  orgOriginalTracks: [],
+  orgHasPendingOrder: false,
+  orgSelectedDupIndices: new Set(),
+
+  // Track Focus workspace
+  focusSearchResults: [],
+  focusItems: [], // [{ track, copies }]
+  focusSupporting: [],
+  focusPreview: null,
+
+  // Active backup preview
+  previewBackup: null
+};
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+function esc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function toast(message, type = "info") {
+  const stack = $("#toast-stack");
+  const el = document.createElement("div");
+  el.className = `toast ${type}`;
+  el.textContent = message;
+  stack.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = "0";
+    el.style.transition = "opacity 0.25s";
+    setTimeout(() => el.remove(), 260);
+  }, 4200);
+}
+
+function setProgress(pct) {
+  const bar = $("#global-progress");
+  if (!bar) return;
+  bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  if (pct >= 100) {
+    setTimeout(() => { bar.style.width = "0%"; }, 450);
+  }
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add("open");
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove("open");
+}
+
+let confirmResolver = null;
+function askConfirm({ title, bodyHtml, confirmLabel = "Confirm", danger = true }) {
+  $("#modal-confirm-title").textContent = title;
+  $("#modal-confirm-body").innerHTML = bodyHtml;
+  const okBtn = $("#btn-confirm-ok");
+  okBtn.textContent = confirmLabel;
+  okBtn.className = danger ? "btn btn-danger" : "btn btn-primary";
+  openModal("modal-confirm");
+  return new Promise(resolve => {
+    confirmResolver = resolve;
+  });
+}
+
+async function copyTextToClipboard(text, label = "Copied to clipboard") {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(label, "success");
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    toast(label, "success");
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = $("#btn-theme");
+  if (btn) btn.textContent = theme === "dark" ? "Light" : "Dark";
+  store.setTheme(theme);
+}
+
+function switchView(viewName) {
+  state.activeView = viewName;
+  $$(".view").forEach(v => v.classList.toggle("active", v.id === `view-${viewName}`));
+  $$(".nav-tab").forEach(tab => {
+    const active = tab.dataset.view === viewName;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+  if (viewName === "organizer") renderOrganizerSelector();
+  if (viewName === "focus") renderFocusWorkspace();
+}
+
+function updateModeChrome() {
+  const pill = $("#mode-pill");
+  const pillText = $("#mode-pill-text");
+  const connectBtn = $("#btn-connect-modal");
+  const disconnectBtn = $("#btn-disconnect");
+
+  pill.className = `mode-pill ${state.mode}`;
+  if (state.mode === "live") {
+    pillText.textContent = `Spotify: ${state.user?.display_name || "Connected"}`;
+    connectBtn.hidden = true;
+    disconnectBtn.hidden = false;
+  } else if (state.mode === "demo") {
+    pillText.textContent = "Demo Mode (Mock Data)";
+    connectBtn.hidden = false;
+    disconnectBtn.hidden = true;
+  } else {
+    pillText.textContent = "Offline Export Mode";
+    connectBtn.hidden = false;
+    disconnectBtn.hidden = true;
+  }
+
+  const saveLabel = state.mode === "live"
+    ? "Save to Spotify"
+    : state.mode === "demo"
+      ? "Save to Demo Library"
+      : "Export Tracklist (Offline)";
+  $("#btn-creator-save").textContent = saveLabel;
+  $("#btn-focus-save-spotify").textContent = saveLabel;
+}
+
+async function setMode(mode) {
+  state.mode = mode;
+  if (mode === "live") {
+    const clientId = store.getClientId();
+    state.client = new SpotifyApiClient({
+      clientId,
+      onProgress: ({ step, totalSteps }) => setProgress(Math.round((step / totalSteps) * 90))
+    });
+    try {
+      setProgress(25);
+      state.user = await state.client.getCurrentUser();
+      await loadPlaylists();
+      setProgress(100);
+      toast(`Connected to Spotify as ${state.user.display_name}.`, "success");
+    } catch (err) {
+      setProgress(100);
+      toast(err.message, "error");
+      clearTokens();
+      return setMode("demo");
+    }
+  } else if (mode === "demo") {
+    state.client = mockClient;
+    state.user = await mockClient.getCurrentUser();
+    await loadPlaylists();
+  } else {
+    state.client = null;
+    state.user = null;
+    state.playlists = [];
+  }
+
+  updateModeChrome();
+  renderAll();
+}
+
+async function loadPlaylists() {
+  if (!state.client) {
+    state.playlists = [];
+    return;
+  }
+  setProgress(35);
+  const lists = await state.client.getUserPlaylists();
+  for (const pl of lists) {
+    store.syncPlaylistSnapshot(pl);
+  }
+  state.playlists = lists;
+  setProgress(100);
+  if (!state.orgPlaylistId && lists.length > 0) {
+    state.orgPlaylistId = lists[0].id;
+    await loadOrganizerTracks(state.orgPlaylistId);
+  }
+}
+
+function renderAll() {
+  renderDashboard();
+  renderCategorySelects();
+  renderLibrary();
+  renderCreatorSelected();
+  renderOrganizerSelector();
+  renderFocusWorkspace();
+}
+
+/* ==================== DASHBOARD ==================== */
+
+function renderDashboard() {
+  const totalTracks = state.playlists.reduce((s, p) => s + Number(p.trackCount || 0), 0);
+  const categories = store.getCategories();
+  const backups = store.getBackups();
+
+  $("#stat-playlists").textContent = String(state.playlists.length);
+  $("#stat-tracks").textContent = String(totalTracks);
+  $("#stat-categories").textContent = String(categories.length);
+  $("#stat-backups").textContent = String(backups.length);
+  $("#nav-count-library").textContent = String(state.playlists.length);
+
+  const statusBox = $("#dash-connection-status");
+  if (state.mode === "live") {
+    statusBox.className = "notice notice-green";
+    statusBox.innerHTML = `<strong>Connected to Spotify:</strong> Signed in as <strong>${esc(state.user?.display_name)}</strong>. All playlist saves and edits write directly to your Spotify account after confirmation.`;
+  } else if (state.mode === "demo") {
+    statusBox.className = "notice notice-gold";
+    statusBox.innerHTML = `<strong>Demo Mode active:</strong> You're trying sample JIMERICA playlists, and nothing here changes a real Spotify account. Connect Spotify anytime to manage your real playlists, or switch to Offline Export Mode.`;
+  } else {
+    statusBox.className = "notice notice-blue";
+    statusBox.innerHTML = `<strong>Offline Export Mode:</strong> No Spotify login needed. Build Track Focus or custom playlists and export them as copyable text, Spotify URIs, CSV, or JSON backup.`;
+  }
+
+  const activity = store.getActivity();
+  const actEl = $("#dash-activity-list");
+  if (!activity.length) {
+    actEl.innerHTML = `<div class="empty-state">No actions logged yet. Create a playlist, run Track Focus, or back up a playlist to see confirmed operations here.</div>`;
+  } else {
+    actEl.innerHTML = activity.slice(0, 8).map(item => `
+      <div class="track-row" style="grid-template-columns: minmax(0,1fr) auto;">
+        <div class="track-info">
+          <div class="track-title">${esc(item.summary)}</div>
+          <div class="track-sub">${esc(item.detail)}</div>
+        </div>
+        <span class="badge">${new Date(item.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+      </div>
+    `).join("");
+  }
+}
+
+/* ==================== CATEGORIES & LIBRARY ==================== */
+
+function renderCategorySelects() {
+  const cats = store.getCategories();
+  const libSel = $("#lib-filter-cat");
+  const curLib = libSel.value || "all";
+  libSel.innerHTML = `<option value="all">All categories</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  libSel.value = cats.includes(curLib) ? curLib : "all";
+
+  const crSel = $("#cr-category");
+  const curCr = crSel.value || "";
+  crSel.innerHTML = `<option value="">None</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  crSel.value = cats.includes(curCr) ? curCr : "";
+
+  const chipWrap = $("#category-chips");
+  chipWrap.innerHTML = cats.map(c => `
+    <span class="chip">
+      ${esc(c)}
+      <button type="button" data-del-category="${esc(c)}" title="Delete category" aria-label="Remove category ${esc(c)}">×</button>
+    </span>
+  `).join("");
+}
+
+function renderLibrary() {
+  const grid = $("#library-grid");
+  const q = ($("#lib-search").value || "").trim().toLowerCase();
+  const catFilter = $("#lib-filter-cat").value || "all";
+  const visFilter = $("#lib-filter-vis").value || "all";
+  const sortMode = $("#lib-sort").value || "modified_desc";
+
+  let items = state.playlists.map(pl => ({
+    ...pl,
+    meta: store.getPlaylistMeta(pl.id)
+  }));
+
+  if (q) {
+    items = items.filter(p =>
+      p.name.toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q)
+    );
+  }
+  if (catFilter !== "all") {
+    items = items.filter(p => (p.meta.categories || []).includes(catFilter));
+  }
+  if (visFilter === "public") items = items.filter(p => p.public);
+  if (visFilter === "private") items = items.filter(p => !p.public);
+
+  items.sort((a, b) => {
+    if (sortMode === "name_asc") return a.name.localeCompare(b.name);
+    if (sortMode === "tracks_desc") return b.trackCount - a.trackCount;
+    return (b.meta.modifiedAt || "").localeCompare(a.meta.modifiedAt || "");
+  });
+
+  if (!items.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">${
+      state.mode === "offline"
+        ? "Offline Export Mode does not load Spotify library playlists. Switch to Connect Spotify or Demo Mode, or use Playlist Creator and Track Focus directly."
+        : "No playlists match your current search or filter."
+    }</div>`;
+  } else {
+    grid.innerHTML = items.map(pl => {
+      const modDate = pl.meta.modifiedAt ? new Date(pl.meta.modifiedAt).toLocaleDateString() : "Tracked today";
+      const catsHtml = (pl.meta.categories || []).map(c => `<span class="badge badge-gold">${esc(c)}</span>`).join("");
+      return `
+        <article class="pl-card">
+          <div class="pl-card-top">
+            <h3 class="pl-name">${esc(pl.name)}</h3>
+            <span class="badge ${pl.public ? "badge-green" : ""}">${pl.public ? "Public" : "Private"}</span>
+          </div>
+          <p class="pl-desc">${esc(pl.description || "No description")}</p>
+          <div class="pl-meta">
+            <span><strong>${pl.trackCount}</strong> tracks</span>
+            <span>·</span>
+            <span>Updated ${esc(modDate)}</span>
+          </div>
+          ${catsHtml ? `<div class="chip-list">${catsHtml}</div>` : ""}
+          <div class="pl-actions">
+            <button class="btn btn-primary btn-sm" data-open-org="${esc(pl.id)}" type="button">Organize</button>
+            <button class="btn btn-sm" data-backup-pl="${esc(pl.id)}" type="button">Backup</button>
+            <button class="btn btn-ghost btn-sm" data-send-focus="${esc(pl.id)}" type="button">Use in Focus</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  renderBackupsList();
+}
+
+function renderBackupsList() {
+  const backups = store.getBackups();
+  const wrap = $("#backups-list");
+  if (!backups.length) {
+    wrap.innerHTML = `<div class="empty-state">No local backups saved yet. Click <strong>Backup</strong> on any playlist to save a snapshot.</div>`;
+    return;
+  }
+  wrap.innerHTML = backups.map(b => `
+    <div class="track-row" style="grid-template-columns: minmax(0,1fr) auto;">
+      <div class="track-info">
+        <div class="track-title">${esc(b.name)} <span class="badge">${b.trackCount} tracks</span></div>
+        <div class="track-sub">Saved ${new Date(b.exportedAt).toLocaleString()}</div>
+      </div>
+      <div class="track-right">
+        <button class="btn btn-sm" data-preview-backup="${esc(b.id)}" type="button">Preview / Restore</button>
+        <button class="btn btn-sm" data-download-backup="${esc(b.id)}" type="button">JSON</button>
+        <button class="btn btn-ghost btn-sm" data-delete-backup="${esc(b.id)}" type="button">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function backupPlaylistById(playlistId) {
+  if (!state.client) return;
+  const pl = state.playlists.find(p => p.id === playlistId);
+  if (!pl) return;
+  setProgress(40);
+  const tracks = await state.client.getPlaylistTracks(playlistId);
+  const meta = store.getPlaylistMeta(playlistId);
+  const payload = createBackupPayload({ ...pl, categories: meta.categories }, tracks);
+  store.saveBackupRecord(payload);
+  triggerDownload(
+    slugifyFilename(`${pl.name}-backup`, "json"),
+    JSON.stringify(payload, null, 2),
+    "application/json;charset=utf-8"
+  );
+  store.logActivity(`Backed up "${pl.name}"`, `${tracks.length} tracks saved to browser & downloaded as JSON`);
+  setProgress(100);
+  renderDashboard();
+  renderBackupsList();
+  toast(`Backup downloaded for "${pl.name}" (${tracks.length} tracks).`, "success");
+}
+
+/* ==================== PLAYLIST CREATOR ==================== */
+
+async function runCreatorSearch() {
+  const queries = buildCreatorSearchQueries({
+    artist: $("#cr-artist").value,
+    song: $("#cr-song").value,
+    album: $("#cr-album").value,
+    genre: $("#cr-genre").value,
+    mood: $("#cr-mood").value,
+    description: $("#cr-desc-prompt").value
+  });
+
+  if (!queries.length) {
+    toast("Enter an artist, song, album, genre, mood, or description to search.", "error");
+    return;
+  }
+
+  if (!state.client) {
+    // Offline mode searches the local quick-pick catalog
+    const results = await mockClient.searchTracks(queries[0], { limit: 10 });
+    state.creatorResults = results;
+    renderCreatorResults("Offline quick-pick catalog matches");
+    return;
+  }
+
+  try {
+    setProgress(35);
+    const seen = new Set();
+    const combined = [];
+    for (const q of queries.slice(0, 2)) {
+      const batch = await state.client.searchTracks(q, { limit: 10 });
+      for (const t of batch) {
+        const key = t.uri || `${t.name}::${t.artist}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          combined.push(t);
+        }
+      }
+    }
+    state.creatorResults = combined;
+    setProgress(100);
+    renderCreatorResults(`Search results (${combined.length} tracks)`);
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+async function runCreatorSuggestions() {
+  const excludeUris = state.creatorSelected.map(t => t.uri).filter(Boolean);
+  const seed = state.creatorSelected.length ? state.creatorSelected : state.creatorResults.slice(0, 3);
+  const genre = $("#cr-genre").value.trim();
+  const mood = $("#cr-mood").value.trim();
+
+  if (!seed.length && !genre && !mood) {
+    toast("Search or select at least one track (or pick a genre/mood) first.", "error");
+    return;
+  }
+
+  try {
+    setProgress(40);
+    const client = state.client || mockClient;
+    const suggested = await client.getSuggestedTracks(seed, { excludeUris, genre, mood });
+    state.creatorResults = suggested;
+    setProgress(100);
+    renderCreatorResults(`Suggested Tracks via catalog search (${suggested.length} tracks)`);
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+function renderCreatorResults(heading = "") {
+  const wrap = $("#creator-results");
+  if (!state.creatorResults.length) {
+    wrap.innerHTML = `<div class="empty-state">No tracks found. Try a broader search or add a manual track.</div>`;
+    return;
+  }
+  const headerHtml = heading ? `<div class="badge badge-gold" style="align-self:flex-start; margin-bottom:4px;">${esc(heading)}</div>` : "";
+  wrap.innerHTML = headerHtml + state.creatorResults.map((t, idx) => `
+    <div class="track-row">
+      <span class="track-num">${idx + 1}</span>
+      <div class="track-info">
+        <div class="track-title">${esc(t.name)}</div>
+        <div class="track-sub">${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ""}${t.release_date ? ` (${esc(t.release_date.slice(0, 4))})` : ""}</div>
+      </div>
+      <div class="track-right">
+        <span class="track-dur">${formatDuration(t.duration_ms)}</span>
+        <button class="btn btn-sm" data-cr-add="${idx}" type="button">+ Add</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderCreatorSelected() {
+  const wrap = $("#creator-selected-list");
+  const totalMs = state.creatorSelected.reduce((s, t) => s + Number(t.duration_ms || 0), 0);
+  $("#creator-preview-stats").textContent = `${state.creatorSelected.length} tracks · ${formatTotalDurationVerbose(totalMs)}`;
+
+  if (!state.creatorSelected.length) {
+    wrap.innerHTML = `<div class="empty-state">Selected tracks will appear here so you can preview order and duration before saving.</div>`;
+    return;
+  }
+
+  wrap.innerHTML = state.creatorSelected.map((t, idx) => `
+    <div class="track-row">
+      <span class="track-num">${idx + 1}</span>
+      <div class="track-info">
+        <div class="track-title">${esc(t.name)}</div>
+        <div class="track-sub">${esc(t.artist)}</div>
+      </div>
+      <div class="track-right">
+        <span class="track-dur">${formatDuration(t.duration_ms)}</span>
+        <button class="btn btn-ghost btn-sm" data-cr-up="${idx}" type="button" title="Move up">↑</button>
+        <button class="btn btn-ghost btn-sm" data-cr-down="${idx}" type="button" title="Move down">↓</button>
+        <button class="btn btn-ghost btn-sm" data-cr-rm="${idx}" type="button" title="Remove">✕</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function saveCreatorPlaylist() {
+  const name = ($("#cr-name").value || "").trim();
+  const description = ($("#cr-description").value || "").trim();
+  const isPublic = $("#cr-privacy").value === "true";
+  const category = $("#cr-category").value;
+
+  if (!name) {
+    toast("Give your playlist a name before saving.", "error");
+    $("#cr-name").focus();
+    return;
+  }
+  if (!state.creatorSelected.length) {
+    toast("Add at least one track before saving.", "error");
+    return;
+  }
+
+  if (state.mode === "offline") {
+    const txt = exportAsText(name, state.creatorSelected);
+    triggerDownload(slugifyFilename(name, "txt"), txt);
+    toast(`Exported "${name}" as a text tracklist.`, "success");
+    return;
+  }
+
+  const uris = state.creatorSelected.map(t => t.uri).filter(Boolean);
+  if (uris.length !== state.creatorSelected.length) {
+    toast("Some manual offline tracks lack Spotify URIs and will be skipped when saving to Spotify.", "info");
+  }
+  if (!uris.length) {
+    toast("No tracks with valid Spotify URIs to save. Use Copy or Download CSV/JSON for manual offline tracks.", "error");
+    return;
+  }
+
+  try {
+    setProgress(25);
+    const created = await state.client.createPlaylist({ name, description, isPublic });
+    const added = await state.client.addTracksToPlaylist(created.id, uris);
+    store.upsertPlaylistMeta(created.id, {
+      categories: category ? [category] : [],
+      createdAt: new Date().toISOString(),
+      modifiedAt: new Date().toISOString(),
+      lastSnapshotId: added.snapshot_id
+    });
+    store.logActivity(`Created "${created.name}"`, `Confirmed ${added.addedCount} tracks saved`);
+    await loadPlaylists();
+    setProgress(100);
+    renderAll();
+    toast(`Created "${created.name}" with ${added.addedCount} tracks!`, "success");
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+/* ==================== PLAYLIST ORGANIZER ==================== */
+
+function renderOrganizerSelector() {
+  const sel = $("#org-playlist-select");
+  if (!state.playlists.length) {
+    sel.innerHTML = `<option value="">No playlists available</option>`;
+    $("#org-empty").hidden = false;
+    $("#org-workspace").hidden = true;
+    return;
+  }
+  $("#org-empty").hidden = true;
+  $("#org-workspace").hidden = false;
+
+  sel.innerHTML = state.playlists.map(p =>
+    `<option value="${esc(p.id)}">${esc(p.name)} (${p.trackCount})</option>`
+  ).join("");
+
+  if (state.orgPlaylistId && state.playlists.some(p => p.id === state.orgPlaylistId)) {
+    sel.value = state.orgPlaylistId;
+  } else {
+    state.orgPlaylistId = state.playlists[0].id;
+    sel.value = state.orgPlaylistId;
+    loadOrganizerTracks(state.orgPlaylistId);
+  }
+}
+
+async function loadOrganizerTracks(playlistId) {
+  if (!state.client || !playlistId) return;
+  try {
+    setProgress(35);
+    state.orgPlaylistId = playlistId;
+    const tracks = await state.client.getPlaylistTracks(playlistId);
+    state.orgTracks = tracks;
+    state.orgOriginalTracks = tracks.map(t => ({ ...t }));
+    state.orgHasPendingOrder = false;
+    state.orgSelectedDupIndices = new Set();
+    setProgress(100);
+    renderOrganizerWorkspace();
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+function renderOrganizerWorkspace() {
+  const pl = state.playlists.find(p => p.id === state.orgPlaylistId);
+  if (!pl) return;
+  const meta = store.getPlaylistMeta(pl.id);
+  const cats = store.getCategories();
+
+  $("#org-name").value = pl.name;
+  $("#org-desc").value = pl.description || "";
+  $("#org-visibility").value = String(Boolean(pl.public));
+  const createdStr = meta.createdAt ? new Date(meta.createdAt).toLocaleDateString() : "—";
+  const modStr = meta.modifiedAt ? new Date(meta.modifiedAt).toLocaleDateString() : "—";
+  $("#org-dates").textContent = `Tracked ${createdStr} · Mod ${modStr}`;
+
+  $("#org-category-toggles").innerHTML = cats.map(c => {
+    const active = (meta.categories || []).includes(c);
+    return `<button type="button" class="chip ${active ? "active" : ""}" data-org-cat="${esc(c)}">${esc(c)}</button>`;
+  }).join("");
+
+  const totalMs = state.orgTracks.reduce((s, t) => s + Number(t.duration_ms || 0), 0);
+  $("#org-summary-badge").textContent = `${state.orgTracks.length} tracks · ${formatTotalDurationVerbose(totalMs)}`;
+
+  $("#btn-org-apply-order").disabled = !state.orgHasPendingOrder;
+  $("#btn-org-reset-order").hidden = !state.orgHasPendingOrder;
+  $("#org-order-note").textContent = state.orgHasPendingOrder
+    ? "Previewing unsaved sort/reorder changes — click Apply Order to Spotify to commit, or Revert Preview."
+    : "Reorder tracks, move/copy to another playlist, or remove individual tracks with confirmation.";
+
+  // Health alerts: duplicates & unavailable tracks
+  const dupInfo = detectDuplicates(state.orgTracks);
+  const unavail = detectUnavailableTracks(state.orgTracks);
+  const alerts = [];
+
+  if (dupInfo.duplicateGroupCount > 0) {
+    alerts.push(`
+      <div class="notice notice-gold" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span><strong>${dupInfo.extraCopiesCount} duplicate ${dupInfo.extraCopiesCount === 1 ? "copy" : "copies"}</strong> across ${dupInfo.duplicateGroupCount} ${dupInfo.duplicateGroupCount === 1 ? "song" : "songs"} (never removed automatically).</span>
+        <button id="btn-toggle-dup-panel" class="btn btn-sm" type="button">Review Duplicates</button>
+      </div>
+    `);
+  } else {
+    alerts.push(`<div class="notice notice-green">No duplicate tracks detected in this playlist.</div>`);
+  }
+
+  if (unavail.length > 0) {
+    alerts.push(`
+      <div class="notice notice-red" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span><strong>${unavail.length} unavailable ${unavail.length === 1 ? "track" : "tracks"}</strong> detected (marked in red below).</span>
+        <button id="btn-remove-unavailable" class="btn btn-danger btn-sm" type="button">Remove Unavailable…</button>
+      </div>
+    `);
+  }
+
+  $("#org-health-alerts").innerHTML = alerts.join("");
+  renderDuplicateReviewPanel(dupInfo);
+  renderOrganizerTracksList();
+}
+
+function renderDuplicateReviewPanel(dupInfo) {
+  const panel = $("#org-dup-panel");
+  if (dupInfo.duplicateGroupCount === 0) {
+    panel.hidden = true;
+    return;
+  }
+  const list = $("#org-dup-list");
+  list.innerHTML = dupInfo.groups.map(g => `
+    <div class="card" style="padding:12px 14px; background:var(--bg-subtle); box-shadow:none;">
+      <div style="font-weight:700; margin-bottom:6px;">${esc(g.track.name)} <span style="color:var(--muted); font-weight:500;">— ${esc(g.track.artist)} (${g.occurrences.length} copies)</span></div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        ${g.occurrences.map((occ, occNum) => `
+          <label class="chip" style="cursor:pointer;">
+            <input type="checkbox" data-dup-idx="${occ.index}" ${state.orgSelectedDupIndices.has(occ.index) ? "checked" : ""}>
+            #${occ.index + 1} ${occNum === 0 ? "(first copy)" : "(extra copy)"}
+          </label>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderOrganizerTracksList() {
+  const filter = ($("#org-track-filter").value || "").trim().toLowerCase();
+  const wrap = $("#org-tracks-list");
+  const otherPlaylists = state.playlists.filter(p => p.id !== state.orgPlaylistId);
+
+  const rows = state.orgTracks
+    .map((track, idx) => ({ track, idx }))
+    .filter(({ track }) => {
+      if (!filter) return true;
+      return `${track.name} ${track.artist} ${track.album}`.toLowerCase().includes(filter);
+    });
+
+  if (!rows.length) {
+    wrap.innerHTML = `<div class="empty-state">No tracks to show.</div>`;
+    return;
+  }
+
+  wrap.innerHTML = rows.map(({ track, idx }) => `
+    <div class="track-row ${track.is_playable ? "" : "unplayable-row"}">
+      <span class="track-num">${idx + 1}</span>
+      <div class="track-info">
+        <div class="track-title">
+          ${esc(track.name)}
+          ${!track.is_playable ? `<span class="badge badge-red">${esc(track.unavailableReason || "Unavailable")}</span>` : ""}
+        </div>
+        <div class="track-sub">${esc(track.artist)}${track.album ? ` · ${esc(track.album)}` : ""}${track.release_date ? ` · ${esc(track.release_date)}` : ""}</div>
+      </div>
+      <div class="track-right">
+        <span class="track-dur">${formatDuration(track.duration_ms)}</span>
+        <button class="btn btn-ghost btn-sm" data-org-up="${idx}" type="button" title="Move up" ${idx === 0 ? "disabled" : ""}>↑</button>
+        <button class="btn btn-ghost btn-sm" data-org-down="${idx}" type="button" title="Move down" ${idx === state.orgTracks.length - 1 ? "disabled" : ""}>↓</button>
+        ${otherPlaylists.length ? `
+          <select class="input" data-org-copy-to="${idx}" style="width:auto; max-width:140px; padding:4px 6px; font-size:0.78rem;" aria-label="Copy track to another playlist">
+            <option value="">Copy to…</option>
+            ${otherPlaylists.map(op => `<option value="${esc(op.id)}">${esc(op.name)}</option>`).join("")}
+          </select>
+          <select class="input" data-org-move-to="${idx}" style="width:auto; max-width:140px; padding:4px 6px; font-size:0.78rem;" aria-label="Move track to another playlist">
+            <option value="">Move to…</option>
+            ${otherPlaylists.map(op => `<option value="${esc(op.id)}">${esc(op.name)}</option>`).join("")}
+          </select>
+        ` : ""}
+        <button class="btn btn-ghost btn-sm" data-org-rm="${idx}" type="button" title="Remove track">✕</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function applyOrganizerTrackSequence(newTracks, actionSummary) {
+  if (!state.client || !state.orgPlaylistId) return;
+  const uris = newTracks.map(t => t.uri).filter(Boolean);
+  try {
+    setProgress(30);
+    const res = await state.client.replacePlaylistTracks(state.orgPlaylistId, uris);
+    store.upsertPlaylistMeta(state.orgPlaylistId, {
+      lastSnapshotId: res.snapshot_id,
+      modifiedAt: new Date().toISOString()
+    });
+    store.logActivity(actionSummary, `Confirmed ${res.totalCount} tracks in playlist`);
+    await loadPlaylists();
+    await loadOrganizerTracks(state.orgPlaylistId);
+    setProgress(100);
+    renderDashboard();
+    renderLibrary();
+    toast(`${actionSummary} (${res.totalCount} tracks confirmed).`, "success");
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+/* ==================== TRACK FOCUS BUILDER ==================== */
+
+function seedDefaultFocusIfEmpty() {
+  if (state.focusItems.length === 0 && state.focusSupporting.length === 0) {
+    const who = DEMO_CATALOG.find(t => t.name === "WHO");
+    const beMine = DEMO_CATALOG.find(t => t.name === "Be Mine");
+    const likeCrazy = DEMO_CATALOG.find(t => t.name === "Like Crazy");
+    const slowDance = DEMO_CATALOG.find(t => t.name === "Slow Dance (feat. Sofia Carson)");
+    if (who) state.focusItems.push({ track: who, copies: 5 });
+    if (beMine) state.focusSupporting.push(beMine);
+    if (likeCrazy) state.focusSupporting.push(likeCrazy);
+    if (slowDance) state.focusSupporting.push(slowDance);
+    if (!$("#focus-pl-name").value) $("#focus-pl-name").value = "WHO Track Focus Playlist";
+  }
+}
+
+function renderFocusWorkspace() {
+  seedDefaultFocusIfEmpty();
+
+  // Existing playlist target selector
+  const exSel = $("#focus-existing-select");
+  exSel.innerHTML = state.playlists.length
+    ? state.playlists.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${p.trackCount})</option>`).join("")
+    : `<option value="">No playlists loaded</option>`;
+
+  // Focus items list
+  const focusWrap = $("#focus-items-list");
+  if (!state.focusItems.length) {
+    focusWrap.innerHTML = `<div class="empty-state">Add one or more focus songs above.</div>`;
+  } else {
+    focusWrap.innerHTML = state.focusItems.map((item, idx) => `
+      <div class="focus-item-row">
+        <div class="track-info">
+          <div class="track-title">★ ${esc(item.track.name)}</div>
+          <div class="track-sub">${esc(item.track.artist)} · ${formatDuration(item.track.duration_ms)}</div>
+        </div>
+        <div class="copy-stepper">
+          <button class="btn btn-sm" data-focus-dec="${idx}" type="button" aria-label="Decrease copies">−</button>
+          <input class="input" type="number" min="1" max="200" value="${item.copies}" data-focus-copies="${idx}" aria-label="Copy count">
+          <button class="btn btn-sm" data-focus-inc="${idx}" type="button" aria-label="Increase copies">+</button>
+          <span style="font-size:0.78rem; color:var(--muted);">copies</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" data-focus-rm="${idx}" type="button" title="Remove focus song">✕</button>
+      </div>
+    `).join("");
+  }
+
+  // Supporting list
+  const supWrap = $("#focus-support-list");
+  if (!state.focusSupporting.length) {
+    supWrap.innerHTML = `<div class="empty-state">Optional: add supporting songs to place between focus tracks.</div>`;
+  } else {
+    supWrap.innerHTML = state.focusSupporting.map((t, idx) => `
+      <div class="track-row">
+        <span class="track-num">${idx + 1}</span>
+        <div class="track-info">
+          <div class="track-title">${esc(t.name)}</div>
+          <div class="track-sub">${esc(t.artist)}</div>
+        </div>
+        <div class="track-right">
+          <span class="track-dur">${formatDuration(t.duration_ms)}</span>
+          <button class="btn btn-ghost btn-sm" data-sup-rm="${idx}" type="button" title="Remove">✕</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // Build live preview
+  const placement = $("#focus-placement").value;
+  const supportingBetween = Number($("#focus-spacing").value);
+  const cycleSupporting = $("#focus-cycle").value === "true";
+
+  const preview = buildTrackFocusPlaylist({
+    focusItems: state.focusItems,
+    supportingTracks: state.focusSupporting,
+    placement,
+    supportingBetween,
+    cycleSupporting
+  });
+  state.focusPreview = preview;
+
+  const pctFocus = preview.totalTracks ? Math.round((preview.focusCopiesTotal / preview.totalTracks) * 100) : 0;
+  $("#focus-preview-summary").textContent = `${preview.totalTracks} total tracks (${preview.focusCopiesTotal} focus + ${preview.supportingCount} supporting) · Est. ${formatTotalDurationVerbose(preview.totalDurationMs)}`;
+  $("#focus-ratio-badge").textContent = `${preview.focusCopiesTotal} focus (${pctFocus}%)`;
+
+  const prevWrap = $("#focus-preview-list");
+  if (!preview.tracks.length) {
+    prevWrap.innerHTML = `<div class="empty-state">Your ordered Track Focus preview will appear here.</div>`;
+  } else {
+    prevWrap.innerHTML = preview.tracks.map((t, i) => `
+      <div class="track-row ${t.role === "focus" ? "focus-row" : ""}">
+        <span class="track-num">${i + 1}</span>
+        <div class="track-info">
+          <div class="track-title">${t.role === "focus" ? "★ " : ""}${esc(t.name)}</div>
+          <div class="track-sub">${esc(t.artist)}</div>
+        </div>
+        <div class="track-right">
+          <span class="badge ${t.role === "focus" ? "badge-gold" : ""}">${t.role === "focus" ? "Focus" : "Support"}</span>
+          <span class="track-dur">${formatDuration(t.duration_ms)}</span>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+function renderFocusSearchResults(tracks) {
+  state.focusSearchResults = tracks;
+  const wrap = $("#focus-search-results");
+  if (!tracks.length) {
+    wrap.innerHTML = `<div class="empty-state">No tracks found. Try another search or enter a manual song title above.</div>`;
+    return;
+  }
+  wrap.innerHTML = tracks.map((t, idx) => `
+    <div class="track-row">
+      <span class="track-num">${idx + 1}</span>
+      <div class="track-info">
+        <div class="track-title">${esc(t.name)}</div>
+        <div class="track-sub">${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ""}</div>
+      </div>
+      <div class="track-right">
+        <span class="track-dur">${formatDuration(t.duration_ms)}</span>
+        <button class="btn btn-primary btn-sm" data-fs-focus="${idx}" type="button">+ Focus</button>
+        <button class="btn btn-sm" data-fs-support="${idx}" type="button">+ Support</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function saveFocusPlaylist() {
+  const preview = state.focusPreview;
+  if (!preview || !preview.tracks.length) {
+    toast("Add at least one focus song first.", "error");
+    return;
+  }
+  const name = ($("#focus-pl-name").value || "").trim() || "Track Focus Playlist";
+  const description = ($("#focus-pl-desc").value || "").trim();
+  const targetMode = $("#focus-target-mode").value;
+  const isPublic = $("#focus-privacy").value === "true";
+
+  if (state.mode === "offline") {
+    const text = exportAsText(name, preview.tracks);
+    triggerDownload(slugifyFilename(name, "txt"), text);
+    toast(`Downloaded "${name}" (${preview.totalTracks} tracks) for offline use.`, "success");
+    return;
+  }
+
+  const uris = preview.tracks.map(t => t.uri).filter(Boolean);
+  if (!uris.length) {
+    toast("Manual offline tracks don't have Spotify URIs. Use Copy Text or CSV/JSON export, or pick tracks from Spotify search.", "error");
+    return;
+  }
+
+  try {
+    setProgress(25);
+    let targetId = $("#focus-existing-select").value;
+    let targetName = name;
+
+    if (targetMode === "new" || !targetId) {
+      const created = await state.client.createPlaylist({ name, description, isPublic });
+      targetId = created.id;
+      targetName = created.name;
+    } else {
+      const found = state.playlists.find(p => p.id === targetId);
+      if (found) targetName = found.name;
+    }
+
+    const res = await state.client.addTracksToPlaylist(targetId, uris);
+    store.upsertPlaylistMeta(targetId, {
+      categories: ["Streaming Focus"],
+      lastSnapshotId: res.snapshot_id,
+      modifiedAt: new Date().toISOString()
+    });
+    store.logActivity(`Saved Track Focus "${targetName}"`, `Confirmed ${res.addedCount} tracks (duplicates preserved)`);
+    await loadPlaylists();
+    setProgress(100);
+    renderAll();
+    toast(`Saved "${targetName}" with ${res.addedCount} tracks (all ${preview.focusCopiesTotal} focus copies preserved)!`, "success");
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+/* ==================== MERGE & BACKUP MODALS ==================== */
+
+function openMergeModal() {
+  if (state.playlists.length < 2) {
+    toast("Load at least 2 playlists to merge.", "error");
+    return;
+  }
+  $("#merge-playlist-checkboxes").innerHTML = state.playlists.map(p => `
+    <label class="track-row" style="grid-template-columns: 24px minmax(0,1fr) auto; cursor:pointer;">
+      <input type="checkbox" value="${esc(p.id)}" data-merge-pl>
+      <div class="track-info">
+        <div class="track-title">${esc(p.name)}</div>
+        <div class="track-sub">${p.trackCount} tracks</div>
+      </div>
+      <span class="badge">${p.public ? "Public" : "Private"}</span>
+    </label>
+  `).join("");
+  $("#merge-name").value = "Merged Playlist";
+  $("#merge-dedupe").checked = false;
+  openModal("modal-merge");
+}
+
+async function submitMerge() {
+  const ids = $$("[data-merge-pl]:checked").map(el => el.value);
+  const name = ($("#merge-name").value || "").trim();
+  const deduplicate = $("#merge-dedupe").checked;
+  if (ids.length < 2) {
+    toast("Select at least 2 playlists to merge.", "error");
+    return;
+  }
+  if (!name) {
+    toast("Enter a name for the merged playlist.", "error");
+    return;
+  }
+  try {
+    setProgress(25);
+    const lists = [];
+    for (const id of ids) {
+      lists.push(await state.client.getPlaylistTracks(id));
+    }
+    const merged = mergeTrackLists(lists, { deduplicate });
+    const uris = merged.tracks.map(t => t.uri).filter(Boolean);
+    const created = await state.client.createPlaylist({
+      name,
+      description: `Merged ${ids.length} playlists in JIMERICA Playlist Studio`,
+      isPublic: false
+    });
+    const res = await state.client.addTracksToPlaylist(created.id, uris);
+    store.logActivity(`Merged ${ids.length} playlists into "${created.name}"`, `${res.addedCount} tracks saved`);
+    await loadPlaylists();
+    closeModal("modal-merge");
+    setProgress(100);
+    renderAll();
+    toast(`Created merged playlist "${created.name}" (${res.addedCount} tracks).`, "success");
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+function showBackupPreview(backupObj) {
+  state.previewBackup = backupObj;
+  $("#backup-preview-meta").innerHTML = `
+    <strong>${esc(backupObj.playlist.name)}</strong> · ${backupObj.tracks.length} tracks ·
+    Exported ${new Date(backupObj.exportedAt).toLocaleString()}
+  `;
+  $("#backup-preview-tracks").innerHTML = backupObj.tracks.slice(0, 100).map((t, i) => `
+    <div class="track-row">
+      <span class="track-num">${i + 1}</span>
+      <div class="track-info">
+        <div class="track-title">${esc(t.name)}</div>
+        <div class="track-sub">${esc((t.artists || []).join(", "))}</div>
+      </div>
+      <span class="track-dur">${formatDuration(t.duration_ms)}</span>
+    </div>
+  `).join("");
+  openModal("modal-backup");
+}
+
+/* ==================== EVENT WIRING ==================== */
+
+function wireEvents() {
+  // Navigation tabs & dashboard jump buttons
+  $$(".nav-tab").forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+  $$("[data-jump]").forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.jump)));
+
+  // Theme toggle
+  $("#btn-theme").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+  });
+
+  // Connect modal & mode switches
+  const openConnect = () => {
+    $("#redirect-uri-display").textContent = getDefaultRedirectUri();
+    $("#input-client-id").value = store.getClientId();
+    $("#connect-error").hidden = true;
+    openModal("modal-connect");
+  };
+  $("#btn-connect-modal").addEventListener("click", openConnect);
+  $("#dash-btn-connect").addEventListener("click", openConnect);
+  $("#dash-btn-demo").addEventListener("click", () => setMode("demo"));
+  $("#dash-btn-offline").addEventListener("click", () => setMode("offline"));
+  $("#btn-disconnect").addEventListener("click", () => {
+    clearTokens();
+    toast("Disconnected from Spotify. Session tokens cleared.", "info");
+    setMode("demo");
+  });
+
+  $("#btn-copy-redirect").addEventListener("click", () => {
+    copyTextToClipboard(getDefaultRedirectUri(), "Redirect URI copied");
+  });
+
+  $("#btn-start-oauth").addEventListener("click", async () => {
+    const rawId = $("#input-client-id").value.trim();
+    const check = validateClientId(rawId);
+    const errBox = $("#connect-error");
+    if (!check.valid) {
+      errBox.textContent = check.error;
+      errBox.hidden = false;
+      return;
+    }
+    errBox.hidden = true;
+    store.setClientId(check.value);
+    try {
+      const { url } = await buildAuthorizationUrl({
+        clientId: check.value,
+        redirectUri: getDefaultRedirectUri()
+      });
+      window.location.assign(url);
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.hidden = false;
+    }
+  });
+
+  // Generic modal close
+  $$("[data-close-modal]").forEach(btn => {
+    btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+  });
+  $$(".modal-backdrop").forEach(bd => {
+    bd.addEventListener("click", (e) => {
+      if (e.target === bd) bd.classList.remove("open");
+    });
+  });
+
+  // Confirm modal
+  $("#btn-confirm-cancel").addEventListener("click", () => {
+    closeModal("modal-confirm");
+    confirmResolver?.(false);
+    confirmResolver = null;
+  });
+  $("#btn-confirm-ok").addEventListener("click", () => {
+    closeModal("modal-confirm");
+    confirmResolver?.(true);
+    confirmResolver = null;
+  });
+
+  // Library events
+  $("#btn-refresh-playlists").addEventListener("click", async () => {
+    try {
+      await loadPlaylists();
+      renderAll();
+      toast("Playlists refreshed.", "success");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+  $("#lib-search").addEventListener("input", renderLibrary);
+  $("#lib-filter-cat").addEventListener("change", renderLibrary);
+  $("#lib-filter-vis").addEventListener("change", renderLibrary);
+  $("#lib-sort").addEventListener("change", renderLibrary);
+
+  $("#btn-add-category").addEventListener("click", () => {
+    const val = $("#input-new-category").value.trim();
+    if (!val) return;
+    store.addCategory(val);
+    $("#input-new-category").value = "";
+    renderCategorySelects();
+    renderDashboard();
+    if (state.orgPlaylistId) renderOrganizerWorkspace();
+    toast(`Added category "${val}".`, "success");
+  });
+
+  $("#category-chips").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-del-category]");
+    if (!btn) return;
+    store.removeCategory(btn.dataset.delCategory);
+    renderCategorySelects();
+    renderLibrary();
+    renderDashboard();
+  });
+
+  $("#library-grid").addEventListener("click", async (e) => {
+    const orgBtn = e.target.closest("[data-open-org]");
+    if (orgBtn) {
+      switchView("organizer");
+      await loadOrganizerTracks(orgBtn.dataset.openOrg);
+      return;
+    }
+    const bkpBtn = e.target.closest("[data-backup-pl]");
+    if (bkpBtn) {
+      await backupPlaylistById(bkpBtn.dataset.backupPl);
+      return;
+    }
+    const focBtn = e.target.closest("[data-send-focus]");
+    if (focBtn && state.client) {
+      const tracks = await state.client.getPlaylistTracks(focBtn.dataset.sendFocus);
+      state.focusSupporting = tracks.filter(t => t.is_playable).slice(0, 12);
+      switchView("focus");
+      toast(`Loaded ${state.focusSupporting.length} tracks into Supporting Songs.`, "success");
+    }
+  });
+
+  $("#btn-open-merge").addEventListener("click", openMergeModal);
+  $("#btn-merge-submit").addEventListener("click", submitMerge);
+
+  // Backups import / preview / restore
+  $("#input-import-backup").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseBackupJson(text);
+      store.saveBackupRecord(parsed);
+      renderBackupsList();
+      renderDashboard();
+      showBackupPreview(parsed);
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      e.target.value = "";
+    }
+  });
+
+  $("#backups-list").addEventListener("click", (e) => {
+    const prevBtn = e.target.closest("[data-preview-backup]");
+    if (prevBtn) {
+      const rec = store.getBackups().find(b => b.id === prevBtn.dataset.previewBackup);
+      if (rec) showBackupPreview(rec.data);
+      return;
+    }
+    const dlBtn = e.target.closest("[data-download-backup]");
+    if (dlBtn) {
+      const rec = store.getBackups().find(b => b.id === dlBtn.dataset.downloadBackup);
+      if (rec) {
+        triggerDownload(slugifyFilename(`${rec.name}-backup`, "json"), JSON.stringify(rec.data, null, 2), "application/json");
+      }
+      return;
+    }
+    const delBtn = e.target.closest("[data-delete-backup]");
+    if (delBtn) {
+      store.deleteBackupRecord(delBtn.dataset.deleteBackup);
+      renderBackupsList();
+      renderDashboard();
+    }
+  });
+
+  $("#btn-backup-restore-new").addEventListener("click", async () => {
+    const bkp = state.previewBackup;
+    if (!bkp) return;
+    if (!state.client) {
+      toast("Connect Spotify or switch to Demo Mode to restore a backup as a playlist.", "error");
+      return;
+    }
+    try {
+      setProgress(30);
+      const uris = bkp.tracks.map(t => t.uri).filter(Boolean);
+      const created = await state.client.createPlaylist({
+        name: `${bkp.playlist.name} (Restored)`,
+        description: bkp.playlist.description || "Restored from JIMERICA Playlist Studio backup",
+        isPublic: false
+      });
+      const res = await state.client.addTracksToPlaylist(created.id, uris);
+      store.logActivity(`Restored "${created.name}"`, `${res.addedCount} tracks restored`);
+      await loadPlaylists();
+      closeModal("modal-backup");
+      setProgress(100);
+      renderAll();
+      toast(`Restored "${created.name}" (${res.addedCount} tracks).`, "success");
+    } catch (err) {
+      setProgress(100);
+      toast(err.message, "error");
+    }
+  });
+
+  // Creator events
+  $("#btn-creator-search").addEventListener("click", runCreatorSearch);
+  $("#btn-creator-suggest").addEventListener("click", runCreatorSuggestions);
+  $("#btn-creator-clear").addEventListener("click", () => {
+    state.creatorSelected = [];
+    renderCreatorSelected();
+  });
+  $("#btn-creator-add-manual").addEventListener("click", () => {
+    const title = ($("#cr-song").value || "").trim() || "Custom Track";
+    const artist = ($("#cr-artist").value || "").trim() || "Unknown Artist";
+    state.creatorSelected.push({
+      id: null, uri: null, name: title, artists: [artist], artist,
+      album: ($("#cr-album").value || "").trim(), duration_ms: 195000, is_playable: true
+    });
+    renderCreatorSelected();
+    toast(`Added "${title}" to preview list.`, "info");
+  });
+
+  $("#creator-results").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cr-add]");
+    if (!btn) return;
+    const t = state.creatorResults[Number(btn.dataset.crAdd)];
+    if (t) {
+      state.creatorSelected.push({ ...t });
+      renderCreatorSelected();
+    }
+  });
+
+  $("#creator-selected-list").addEventListener("click", (e) => {
+    const up = e.target.closest("[data-cr-up]");
+    if (up) {
+      const i = Number(up.dataset.crUp);
+      state.creatorSelected = moveTrackInList(state.creatorSelected, i, i - 1);
+      renderCreatorSelected();
+      return;
+    }
+    const dn = e.target.closest("[data-cr-down]");
+    if (dn) {
+      const i = Number(dn.dataset.crDown);
+      state.creatorSelected = moveTrackInList(state.creatorSelected, i, i + 1);
+      renderCreatorSelected();
+      return;
+    }
+    const rm = e.target.closest("[data-cr-rm]");
+    if (rm) {
+      state.creatorSelected.splice(Number(rm.dataset.crRm), 1);
+      renderCreatorSelected();
+    }
+  });
+
+  $("#btn-creator-save").addEventListener("click", saveCreatorPlaylist);
+  $("#btn-creator-copy").addEventListener("click", () => {
+    if (!state.creatorSelected.length) return toast("Add tracks first.", "error");
+    copyTextToClipboard(exportAsText($("#cr-name").value || "New Playlist", state.creatorSelected), "Tracklist copied");
+  });
+  $("#btn-creator-export-csv").addEventListener("click", () => {
+    if (!state.creatorSelected.length) return toast("Add tracks first.", "error");
+    triggerDownload(slugifyFilename($("#cr-name").value || "playlist", "csv"), exportAsCsv(state.creatorSelected), "text/csv;charset=utf-8");
+  });
+  $("#btn-creator-export-json").addEventListener("click", () => {
+    if (!state.creatorSelected.length) return toast("Add tracks first.", "error");
+    const payload = createBackupPayload({ name: $("#cr-name").value || "New Playlist", description: $("#cr-description").value }, state.creatorSelected);
+    triggerDownload(slugifyFilename($("#cr-name").value || "playlist", "json"), JSON.stringify(payload, null, 2), "application/json");
+  });
+
+  // Organizer events
+  $("#org-playlist-select").addEventListener("change", (e) => loadOrganizerTracks(e.target.value));
+  $("#btn-org-backup").addEventListener("click", () => backupPlaylistById(state.orgPlaylistId));
+  $("#org-track-filter").addEventListener("input", renderOrganizerTracksList);
+
+  $("#org-category-toggles").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-org-cat]");
+    if (!btn || !state.orgPlaylistId) return;
+    const cat = btn.dataset.orgCat;
+    const meta = store.getPlaylistMeta(state.orgPlaylistId);
+    const set = new Set(meta.categories || []);
+    if (set.has(cat)) set.delete(cat);
+    else set.add(cat);
+    store.upsertPlaylistMeta(state.orgPlaylistId, { categories: [...set] });
+    renderOrganizerWorkspace();
+    renderLibrary();
+  });
+
+  $("#btn-org-save-details").addEventListener("click", async () => {
+    if (!state.client || !state.orgPlaylistId) return;
+    try {
+      setProgress(35);
+      const updated = await state.client.updatePlaylistDetails(state.orgPlaylistId, {
+        name: $("#org-name").value,
+        description: $("#org-desc").value,
+        isPublic: $("#org-visibility").value === "true"
+      });
+      store.upsertPlaylistMeta(state.orgPlaylistId, { modifiedAt: new Date().toISOString() });
+      store.logActivity(`Updated details for "${updated.name}"`, updated.public ? "Public" : "Private");
+      await loadPlaylists();
+      setProgress(100);
+      renderAll();
+      toast(`Saved details for "${updated.name}".`, "success");
+    } catch (err) {
+      setProgress(100);
+      toast(err.message, "error");
+    }
+  });
+
+  $("#btn-org-preview-sort").addEventListener("click", () => {
+    const field = $("#org-sort-field").value;
+    const dir = $("#org-sort-dir").value;
+    state.orgTracks = sortTracks(state.orgTracks, field, dir);
+    state.orgHasPendingOrder = true;
+    renderOrganizerWorkspace();
+    toast(`Previewing sort by ${field} (${dir}). Click Apply Order to save.`, "info");
+  });
+
+  $("#btn-org-reset-order").addEventListener("click", () => {
+    state.orgTracks = state.orgOriginalTracks.map(t => ({ ...t }));
+    state.orgHasPendingOrder = false;
+    renderOrganizerWorkspace();
+  });
+
+  $("#btn-org-apply-order").addEventListener("click", async () => {
+    const ok = await askConfirm({
+      title: "Apply New Track Order?",
+      bodyHtml: `This will update the track order of <strong>${esc($("#org-name").value)}</strong> (${state.orgTracks.length} tracks). All tracks and duplicates are preserved.`,
+      confirmLabel: "Apply Order",
+      danger: false
+    });
+    if (ok) {
+      await applyOrganizerTrackSequence(state.orgTracks, `Reordered "${$("#org-name").value}"`);
+    }
+  });
+
+  $("#org-health-alerts").addEventListener("click", async (e) => {
+    if (e.target.id === "btn-toggle-dup-panel") {
+      const p = $("#org-dup-panel");
+      p.hidden = !p.hidden;
+      return;
+    }
+    if (e.target.id === "btn-remove-unavailable") {
+      const unavail = detectUnavailableTracks(state.orgTracks);
+      const ok = await askConfirm({
+        title: "Remove Unavailable Tracks?",
+        bodyHtml: `Remove <strong>${unavail.length}</strong> unavailable ${unavail.length === 1 ? "track" : "tracks"} from this playlist? You can download a JSON backup first.`,
+        confirmLabel: "Remove Unavailable",
+        danger: true
+      });
+      if (ok) {
+        const next = removeTrackIndices(state.orgTracks, unavail.map(u => u.index));
+        await applyOrganizerTrackSequence(next, `Removed ${unavail.length} unavailable tracks`);
+      }
+    }
+  });
+
+  $("#org-dup-list").addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-dup-idx]");
+    if (!cb) return;
+    const idx = Number(cb.dataset.dupIdx);
+    if (cb.checked) state.orgSelectedDupIndices.add(idx);
+    else state.orgSelectedDupIndices.delete(idx);
+  });
+
+  $("#btn-dup-select-extras").addEventListener("click", () => {
+    const dupInfo = detectDuplicates(state.orgTracks);
+    state.orgSelectedDupIndices = new Set();
+    for (const g of dupInfo.groups) {
+      for (let i = 1; i < g.occurrences.length; i++) {
+        state.orgSelectedDupIndices.add(g.occurrences[i].index);
+      }
+    }
+    renderDuplicateReviewPanel(dupInfo);
+  });
+
+  $("#btn-dup-remove-selected").addEventListener("click", async () => {
+    if (state.orgSelectedDupIndices.size === 0) {
+      toast("Check at least one duplicate occurrence to remove.", "error");
+      return;
+    }
+    const count = state.orgSelectedDupIndices.size;
+    const ok = await askConfirm({
+      title: "Remove Selected Duplicate Copies?",
+      bodyHtml: `Remove <strong>${count}</strong> selected duplicate ${count === 1 ? "copy" : "copies"}? Unchecked copies will be kept intact.`,
+      confirmLabel: `Remove ${count} Selected`,
+      danger: true
+    });
+    if (ok) {
+      const next = removeTrackIndices(state.orgTracks, [...state.orgSelectedDupIndices]);
+      await applyOrganizerTrackSequence(next, `Removed ${count} reviewed duplicate copies`);
+    }
+  });
+
+  $("#org-tracks-list").addEventListener("click", async (e) => {
+    const up = e.target.closest("[data-org-up]");
+    if (up) {
+      const i = Number(up.dataset.orgUp);
+      state.orgTracks = moveTrackInList(state.orgTracks, i, i - 1);
+      state.orgHasPendingOrder = true;
+      renderOrganizerWorkspace();
+      return;
+    }
+    const dn = e.target.closest("[data-org-down]");
+    if (dn) {
+      const i = Number(dn.dataset.orgDown);
+      state.orgTracks = moveTrackInList(state.orgTracks, i, i + 1);
+      state.orgHasPendingOrder = true;
+      renderOrganizerWorkspace();
+      return;
+    }
+    const rm = e.target.closest("[data-org-rm]");
+    if (rm) {
+      const i = Number(rm.dataset.orgRm);
+      const tr = state.orgTracks[i];
+      const ok = await askConfirm({
+        title: "Remove Track?",
+        bodyHtml: `Remove <strong>${esc(tr.name)}</strong> (position #${i + 1}) from this playlist?`,
+        confirmLabel: "Remove Track",
+        danger: true
+      });
+      if (ok) {
+        const next = removeTrackIndices(state.orgTracks, [i]);
+        await applyOrganizerTrackSequence(next, `Removed "${tr.name}"`);
+      }
+    }
+  });
+
+  $("#org-tracks-list").addEventListener("change", async (e) => {
+    const sel = e.target.closest("[data-org-copy-to]");
+    if (!sel || !sel.value) return;
+    const idx = Number(sel.dataset.orgCopyTo);
+    const targetId = sel.value;
+    const tr = state.orgTracks[idx];
+    sel.value = "";
+    if (!tr?.uri || !state.client) return;
+    try {
+      await state.client.addTracksToPlaylist(targetId, [tr.uri]);
+      const targetPl = state.playlists.find(p => p.id === targetId);
+      store.logActivity(`Copied "${tr.name}" to "${targetPl?.name || "playlist"}"`, "Confirmed on Spotify");
+      await loadPlaylists();
+      renderDashboard();
+      renderLibrary();
+      toast(`Copied "${tr.name}" to "${targetPl?.name}".`, "success");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+
+  // Move one selected occurrence to another playlist. The destination is
+  // updated and checked first, and only then is that one occurrence removed
+  // from the source, so other duplicate copies stay where they are.
+  $("#org-tracks-list").addEventListener("change", async (e) => {
+    const sel = e.target.closest("[data-org-move-to]");
+    if (!sel || !sel.value) return;
+    const idx = Number(sel.dataset.orgMoveTo);
+    const targetId = sel.value;
+    const tr = state.orgTracks[idx];
+    const sourceId = state.orgPlaylistId;
+    sel.value = "";
+    if (!tr?.uri || !state.client || !sourceId) return;
+    if (state.orgHasPendingOrder) {
+      toast("Apply or reset the new track order before moving a song.", "error");
+      return;
+    }
+    const targetPl = state.playlists.find(p => p.id === targetId);
+    const sourcePl = state.playlists.find(p => p.id === sourceId);
+    const targetName = targetPl?.name || "the other playlist";
+    const sourceName = sourcePl?.name || "this playlist";
+    const ok = await askConfirm({
+      title: "Move Track?",
+      bodyHtml: `Move <strong>${esc(tr.name)}</strong> (position #${idx + 1}) from <strong>${esc(sourceName)}</strong> to <strong>${esc(targetName)}</strong>? It will be added to ${esc(targetName)} first and removed from ${esc(sourceName)} only after Spotify confirms the addition. Other copies of this song stay in place.`,
+      confirmLabel: "Move Track",
+      danger: true
+    });
+    if (!ok) return;
+
+    const sourceBefore = state.orgTracks.map(t => t.uri);
+    let added = false;
+    try {
+      setProgress(20);
+      const targetBefore = await state.client.getPlaylistTracks(targetId);
+      const beforeCount = targetBefore.filter(t => t.uri === tr.uri).length;
+      const addRes = await state.client.addTracksToPlaylist(targetId, [tr.uri]);
+      if (!addRes?.snapshot_id) throw new Error("Spotify did not confirm adding the song to the other playlist.");
+      const targetAfter = await state.client.getPlaylistTracks(targetId);
+      if (targetAfter.filter(t => t.uri === tr.uri).length !== beforeCount + 1) {
+        throw new Error(`Could not confirm that "${tr.name}" was added to "${targetName}". Nothing was removed from "${sourceName}".`);
+      }
+      added = true;
+
+      setProgress(60);
+      const sourceNow = (await state.client.getPlaylistTracks(sourceId)).map(t => t.uri);
+      if (sourceNow.length !== sourceBefore.length || sourceNow.some((u, i) => u !== sourceBefore[i])) {
+        throw new Error(`"${sourceName}" changed while the move was running, so "${tr.name}" was left in it.`);
+      }
+      const nextUris = sourceBefore.filter((_, i) => i !== idx);
+      const rep = await state.client.replacePlaylistTracks(sourceId, nextUris);
+      if (!rep?.snapshot_id) throw new Error("Spotify did not confirm removing the song from the original playlist.");
+      const sourceAfter = (await state.client.getPlaylistTracks(sourceId)).map(t => t.uri);
+      if (sourceAfter.length !== nextUris.length || sourceAfter.some((u, i) => u !== nextUris[i])) {
+        throw new Error(`Could not confirm that "${tr.name}" was removed from "${sourceName}".`);
+      }
+      store.upsertPlaylistMeta(sourceId, { lastSnapshotId: rep.snapshot_id, modifiedAt: new Date().toISOString() });
+      store.logActivity(`Moved "${tr.name}" from "${sourceName}" to "${targetName}"`, "Confirmed on Spotify");
+      await loadPlaylists();
+      await loadOrganizerTracks(sourceId);
+      setProgress(100);
+      renderDashboard();
+      renderLibrary();
+      toast(`Moved "${tr.name}" to "${targetName}".`, "success");
+    } catch (err) {
+      setProgress(100);
+      try { await loadPlaylists(); await loadOrganizerTracks(sourceId); renderDashboard(); renderLibrary(); } catch {}
+      if (added) {
+        toast(`"${tr.name}" was added to "${targetName}", but it could not be removed from "${sourceName}": ${err.message} Check both playlists before trying again.`, "error");
+      } else {
+        toast(`Move stopped. ${err.message}`, "error");
+      }
+    }
+  });
+
+  // Track Focus events
+  $("#btn-focus-search").addEventListener("click", async () => {
+    const q = $("#focus-search-input").value.trim();
+    if (!q) return renderFocusSearchResults(DEMO_CATALOG.filter(t => t.is_playable));
+    try {
+      setProgress(35);
+      const client = state.client || mockClient;
+      const results = await client.searchTracks(q, { limit: 10 });
+      setProgress(100);
+      renderFocusSearchResults(results);
+    } catch (err) {
+      setProgress(100);
+      toast(err.message, "error");
+    }
+  });
+  $("#btn-focus-quick-jimin").addEventListener("click", () => {
+    renderFocusSearchResults(DEMO_CATALOG.filter(t => t.is_playable));
+  });
+
+  const addManualFocusTrack = (role) => {
+    const title = ($("#focus-manual-title").value || "").trim();
+    const artist = ($("#focus-manual-artist").value || "").trim() || "Unknown Artist";
+    if (!title) return toast("Enter a song title first.", "error");
+    const track = {
+      id: null, uri: null, name: title, artists: [artist], artist,
+      album: "", duration_ms: 195000, is_playable: true
+    };
+    if (role === "focus") state.focusItems.push({ track, copies: 5 });
+    else state.focusSupporting.push(track);
+    $("#focus-manual-title").value = "";
+    renderFocusWorkspace();
+  };
+  $("#btn-focus-add-manual-focus").addEventListener("click", () => addManualFocusTrack("focus"));
+  $("#btn-focus-add-manual-support").addEventListener("click", () => addManualFocusTrack("support"));
+
+  $("#focus-search-results").addEventListener("click", (e) => {
+    const fBtn = e.target.closest("[data-fs-focus]");
+    if (fBtn) {
+      const t = state.focusSearchResults[Number(fBtn.dataset.fsFocus)];
+      if (t) {
+        const existing = state.focusItems.find(fi => fi.track.uri && fi.track.uri === t.uri);
+        if (existing) existing.copies += 1;
+        else state.focusItems.push({ track: { ...t }, copies: 5 });
+        renderFocusWorkspace();
+      }
+      return;
+    }
+    const sBtn = e.target.closest("[data-fs-support]");
+    if (sBtn) {
+      const t = state.focusSearchResults[Number(sBtn.dataset.fsSupport)];
+      if (t) {
+        state.focusSupporting.push({ ...t });
+        renderFocusWorkspace();
+      }
+    }
+  });
+
+  $("#focus-items-list").addEventListener("click", (e) => {
+    const dec = e.target.closest("[data-focus-dec]");
+    if (dec) {
+      const item = state.focusItems[Number(dec.dataset.focusDec)];
+      if (item) { item.copies = Math.max(1, item.copies - 1); renderFocusWorkspace(); }
+      return;
+    }
+    const inc = e.target.closest("[data-focus-inc]");
+    if (inc) {
+      const item = state.focusItems[Number(inc.dataset.focusInc)];
+      if (item) { item.copies = Math.min(200, item.copies + 1); renderFocusWorkspace(); }
+      return;
+    }
+    const rm = e.target.closest("[data-focus-rm]");
+    if (rm) {
+      state.focusItems.splice(Number(rm.dataset.focusRm), 1);
+      renderFocusWorkspace();
+    }
+  });
+
+  $("#focus-items-list").addEventListener("change", (e) => {
+    const inp = e.target.closest("[data-focus-copies]");
+    if (!inp) return;
+    const item = state.focusItems[Number(inp.dataset.focusCopies)];
+    if (item) {
+      item.copies = Math.max(1, Math.min(200, Math.floor(Number(inp.value || 1))));
+      renderFocusWorkspace();
+    }
+  });
+
+  $("#focus-support-list").addEventListener("click", (e) => {
+    const rm = e.target.closest("[data-sup-rm]");
+    if (rm) {
+      state.focusSupporting.splice(Number(rm.dataset.supRm), 1);
+      renderFocusWorkspace();
+    }
+  });
+
+  $("#btn-focus-clear-support").addEventListener("click", () => {
+    state.focusSupporting = [];
+    renderFocusWorkspace();
+  });
+
+  $("#focus-placement").addEventListener("change", renderFocusWorkspace);
+  $("#focus-spacing").addEventListener("change", renderFocusWorkspace);
+  $("#focus-cycle").addEventListener("change", renderFocusWorkspace);
+  $("#focus-target-mode").addEventListener("change", () => {
+    const existing = $("#focus-target-mode").value === "existing";
+    $("#focus-existing-wrap").hidden = !existing;
+    $("#focus-privacy-wrap").hidden = existing;
+  });
+
+  $("#btn-focus-save-spotify").addEventListener("click", saveFocusPlaylist);
+  $("#btn-focus-copy-text").addEventListener("click", () => {
+    if (!state.focusPreview?.tracks.length) return toast("Add a focus song first.", "error");
+    copyTextToClipboard(exportAsText($("#focus-pl-name").value || "Track Focus Playlist", state.focusPreview.tracks), "Track Focus list copied");
+  });
+  $("#btn-focus-copy-uris").addEventListener("click", () => {
+    if (!state.focusPreview?.tracks.length) return toast("Add a focus song first.", "error");
+    const uris = exportAsSpotifyUris(state.focusPreview.tracks);
+    if (!uris) return toast("No Spotify URIs in manual tracks.", "error");
+    copyTextToClipboard(uris, "Spotify URIs copied");
+  });
+  $("#btn-focus-download-csv").addEventListener("click", () => {
+    if (!state.focusPreview?.tracks.length) return toast("Add a focus song first.", "error");
+    triggerDownload(slugifyFilename($("#focus-pl-name").value || "track-focus", "csv"), exportAsCsv(state.focusPreview.tracks), "text/csv;charset=utf-8");
+  });
+  $("#btn-focus-download-json").addEventListener("click", () => {
+    if (!state.focusPreview?.tracks.length) return toast("Add a focus song first.", "error");
+    const payload = createBackupPayload({ name: $("#focus-pl-name").value || "Track Focus Playlist", description: $("#focus-pl-desc").value }, state.focusPreview.tracks);
+    triggerDownload(slugifyFilename($("#focus-pl-name").value || "track-focus", "json"), JSON.stringify(payload, null, 2), "application/json");
+  });
+}
+
+/* ==================== BOOT ==================== */
+
+async function init() {
+  applyTheme(store.getTheme());
+  wireEvents();
+
+  // Handle Spotify OAuth callback if returning with ?code= or ?error=
+  if (window.location.search.includes("code=") || window.location.search.includes("error=")) {
+    try {
+      const tokens = await handleAuthCallback({
+        search: window.location.search,
+        redirectUri: getDefaultRedirectUri(),
+        clientId: store.getClientId()
+      });
+      window.history.replaceState({}, document.title, window.location.pathname);
+      if (tokens) {
+        await setMode("live");
+        return;
+      }
+    } catch (err) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      toast(err.message, "error");
+    }
+  }
+
+  // Resume existing live session if tokens exist in sessionStorage
+  if (loadTokens()) {
+    await setMode("live");
+  } else {
+    await setMode("demo");
+  }
+}
+
+init();
