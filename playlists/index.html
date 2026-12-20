@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./styles.css?v=20261219-1700">
+  <link rel="stylesheet" href="./styles.css?v=20261219-1712">
 </head>
 <body>
   <a class="sr-only" href="#main-content">Skip to main content</a>
@@ -198,75 +198,124 @@
       <div class="view-head">
         <div>
           <h2 id="creator-heading">Playlist Creator</h2>
-          <p>Build a playlist from artists, songs, albums, genres, moods, or a written description. Select specific tracks, preview, and save to Spotify or export offline.</p>
+          <p>Pick songs from Jimin's Songs or search Other Songs. Everything you add goes into one playlist.</p>
         </div>
       </div>
 
-      <div class="two-col">
-        <div>
-          <div class="card">
-            <div class="card-head">
-              <h3 class="card-title">1. Find &amp; Select Tracks</h3>
-            </div>
-            <div class="form-grid">
-              <div class="field">
-                <label for="cr-artist">Artist</label>
-                <input id="cr-artist" class="input" type="text" placeholder="e.g. Jimin">
-              </div>
-              <div class="field">
-                <label for="cr-song">Song title</label>
-                <input id="cr-song" class="input" type="text" placeholder="e.g. WHO">
-              </div>
-              <div class="field">
-                <label for="cr-album">Album</label>
-                <input id="cr-album" class="input" type="text" placeholder="e.g. MUSE">
-              </div>
-              <div class="field">
-                <label for="cr-genre">Genre</label>
-                <input id="cr-genre" class="input" type="text" placeholder="e.g. k-pop, pop, r&b">
-              </div>
-              <div class="field">
-                <label for="cr-mood">Mood</label>
-                <select id="cr-mood">
-                  <option value="">Any mood</option>
-                  <option value="upbeat">Upbeat / Dance</option>
-                  <option value="chill">Chill / Acoustic</option>
-                  <option value="late_night">Late Night / R&amp;B</option>
-                  <option value="focus">Focus / Calm</option>
-                  <option value="workout">Workout / Energetic</option>
-                  <option value="emotional">Emotional / Ballad</option>
-                </select>
-              </div>
-            </div>
-            <div class="field">
-              <label for="cr-desc-prompt">Description / vibe prompt</label>
-              <input id="cr-desc-prompt" class="input" type="text" placeholder="e.g. upbeat morning walk songs with smooth vocals">
-            </div>
-            <div class="btn-row">
-              <button id="btn-creator-search" class="btn btn-primary" type="button">Search Tracks</button>
-              <button id="btn-creator-suggest" class="btn" type="button">Get Suggested Tracks</button>
-              <button id="btn-creator-add-manual" class="btn btn-ghost btn-sm" type="button">+ Add Manual Track (Offline)</button>
-            </div>
-            <p class="card-sub" style="margin-top:8px;">Note: Suggested Tracks use Spotify catalog search (artist/album/genre) rather than Spotify's withdrawn <code>/recommendations</code> endpoint.</p>
+      <div class="creator-templates" id="creator-templates" aria-label="Ready-made playlists">
+        <span class="creator-templates-label">Ready-made playlists:</span>
+        <span id="creator-template-buttons" class="creator-chip-row"></span>
+      </div>
 
-            <div id="creator-results" class="track-list scroll-list" style="margin-top:14px;"></div>
+      <div class="creator-layout">
+        <!-- Left: Jimin's Songs -->
+        <div class="card creator-col creator-col-jimin">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Jimin's Songs</h3>
+              <p id="creator-jimin-count" class="card-sub">All Jimin songs tracked by JIMERICA</p>
+            </div>
+            <button id="btn-creator-add-all-jimin" class="btn btn-sm" type="button">Add all</button>
           </div>
+          <label class="sr-only" for="creator-jimin-filter">Filter Jimin's songs</label>
+          <input id="creator-jimin-filter" class="input" type="search" placeholder="Filter Jimin's songs" autocomplete="off">
+          <div class="creator-group-row">
+            <label for="creator-jimin-group" class="creator-inline-label">Add a group</label>
+            <select id="creator-jimin-group" class="input"></select>
+            <button id="btn-creator-add-group" class="btn btn-sm" type="button">Add group</button>
+          </div>
+          <label class="creator-switch">
+            <input id="creator-hide-versions" type="checkbox">
+            <span>Hide remixes, instrumentals and sped-up versions</span>
+          </label>
+          <div id="creator-jimin-list" class="track-list scroll-list creator-pick-list"></div>
         </div>
 
-        <div>
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h3 class="card-title">2. Playlist Details &amp; Preview</h3>
-                <p id="creator-preview-stats" class="card-sub">0 tracks · 0 sec</p>
-              </div>
+        <!-- Middle: Other Songs -->
+        <div class="card creator-col creator-col-other">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Other Songs</h3>
+              <p class="card-sub">Search for songs by any artist</p>
+            </div>
+          </div>
+          <form id="creator-other-form" class="creator-search-row" role="search">
+            <label class="sr-only" for="creator-other-query">Search other songs</label>
+            <input id="creator-other-query" class="input" type="search" placeholder="Song title or artist" autocomplete="off">
+            <button id="btn-creator-other-search" class="btn btn-primary" type="submit">Search</button>
+          </form>
+          <div id="creator-results" class="track-list scroll-list creator-pick-list">
+            <div class="empty-state">Type a song or artist and press Search.</div>
+          </div>
+          <details class="creator-manual">
+            <summary>Add a song by typing it in</summary>
+            <div class="creator-manual-fields">
+              <input id="cr-manual-title" class="input" type="text" placeholder="Song title" aria-label="Song title">
+              <input id="cr-manual-artist" class="input" type="text" placeholder="Artist" aria-label="Artist">
+              <button id="btn-creator-add-manual" class="btn btn-sm" type="button">Add</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- Right: Your Playlist -->
+        <div class="card creator-col creator-col-playlist">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Your Playlist</h3>
+              <p id="creator-preview-stats" class="card-sub">0 songs · 0 sec</p>
+            </div>
+            <div class="btn-row">
+              <button id="btn-creator-undo" class="btn btn-ghost btn-sm" type="button" disabled>Undo</button>
               <button id="btn-creator-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
             </div>
+          </div>
 
-            <div class="field">
-              <label for="cr-name">Playlist name</label>
-              <input id="cr-name" class="input" type="text" placeholder="My New Playlist">
+          <div class="field">
+            <label for="cr-name">Playlist name</label>
+            <input id="cr-name" class="input" type="text" placeholder="My New Playlist">
+          </div>
+
+          <div id="creator-selected-list" class="track-list scroll-list creator-playlist-list"></div>
+          <p class="creator-hint" id="creator-reorder-hint">Drag the ⠿ handle to reorder, or use ↑ ↓.</p>
+
+          <details class="creator-tools" id="creator-tools">
+            <summary>Mix, repeat or shuffle</summary>
+            <div class="creator-tool-block">
+              <label for="creator-mix-between" class="creator-inline-label">Other songs between each Jimin song</label>
+              <div class="creator-tool-row">
+                <input id="creator-mix-between" class="input creator-num" type="number" min="0" max="20" value="1" inputmode="numeric">
+                <button id="btn-creator-mix" class="btn btn-sm" type="button">Mix</button>
+                <button id="btn-creator-shuffle" class="btn btn-sm" type="button">Shuffle playlist</button>
+              </div>
             </div>
+            <div class="creator-tool-block">
+              <label for="creator-repeat-song" class="creator-inline-label">Repeat a song for streaming</label>
+              <div class="creator-tool-row">
+                <select id="creator-repeat-song" class="input creator-grow" aria-label="Song to repeat"></select>
+                <input id="creator-repeat-count" class="input creator-num" type="number" min="1" max="500" value="5" inputmode="numeric" aria-label="How many times">
+                <button id="btn-creator-repeat" class="btn btn-sm" type="button">Spread copies</button>
+              </div>
+              <p class="creator-hint">The song is repeated that many times and the copies are spread evenly through the playlist.</p>
+            </div>
+          </details>
+
+          <div class="field creator-save-to">
+            <label for="creator-save-target">Save to</label>
+            <select id="creator-save-target">
+              <option value="new">A new playlist</option>
+            </select>
+          </div>
+
+          <div class="btn-row creator-actions">
+            <button id="btn-creator-save" class="btn btn-primary" type="button">Save to Spotify</button>
+            <button id="btn-creator-copy" class="btn" type="button">Copy Tracklist</button>
+            <button id="btn-creator-copy-link" class="btn" type="button">Copy Link</button>
+            <button id="btn-creator-export-csv" class="btn btn-sm" type="button">Download CSV</button>
+            <button id="btn-creator-export-json" class="btn btn-sm" type="button">Download Backup</button>
+          </div>
+
+          <details class="creator-more-details">
+            <summary>More playlist options</summary>
             <div class="field">
               <label for="cr-description">Playlist description</label>
               <textarea id="cr-description" rows="2" placeholder="Optional description shown on Spotify…"></textarea>
@@ -284,17 +333,13 @@
                 <select id="cr-category"></select>
               </div>
             </div>
-
-            <div id="creator-selected-list" class="track-list scroll-list" style="margin:12px 0;"></div>
-
-            <div class="btn-row">
-              <button id="btn-creator-save" class="btn btn-primary" type="button">Save to Spotify</button>
-              <button id="btn-creator-copy" class="btn" type="button">Copy Tracklist</button>
-              <button id="btn-creator-export-csv" class="btn btn-sm" type="button">Download CSV</button>
-              <button id="btn-creator-export-json" class="btn btn-sm" type="button">Download Backup</button>
-            </div>
-          </div>
+          </details>
         </div>
+      </div>
+
+      <div id="creator-mobile-bar" class="creator-mobile-bar" hidden>
+        <a href="#creator-selected-list" id="creator-mobile-bar-link"><span id="creator-mobile-count">0 songs</span> in your playlist</a>
+        <button id="btn-creator-mobile-save" class="btn btn-primary btn-sm" type="button">Save</button>
       </div>
     </section>
 
@@ -619,6 +664,6 @@
 
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="./src/app.js?v=20261219-1700"></script>
+  <script type="module" src="./src/app.js?v=20261219-1712"></script>
 </body>
 </html>

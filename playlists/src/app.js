@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js?v=20261219-1700";
+} from "./auth.js?v=20261219-1712";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,10 +20,10 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js?v=20261219-1700";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1700";
-import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1700";
-import { StudioStore } from "./storage.js?v=20261219-1700";
+} from "./export.js?v=20261219-1712";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1712";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1712";
+import { StudioStore } from "./storage.js?v=20261219-1712";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
@@ -33,7 +33,7 @@ import {
   moveTrackInList,
   removeTrackIndices,
   sortTracks
-} from "./studio-logic.js?v=20261219-1700";
+} from "./studio-logic.js?v=20261219-1712";
 import {
   appendUniqueTracks,
   filterJiminTracksByAlbum,
@@ -42,7 +42,22 @@ import {
   jiminCatalogTracks,
   mergeJiminDetails,
   displayTrackTitle
-} from "./jimin-catalog.js?v=20261219-1700";
+} from "./jimin-catalog.js?v=20261219-1712";
+import {
+  CREATOR_TEMPLATES,
+  JIMIN_GROUPS,
+  buildTemplateTracks,
+  creatorKey,
+  decodeTracklistLink,
+  encodeTracklistLink,
+  isJiminTrack,
+  isVersionTitle,
+  mixJiminWithOthers,
+  moveItem,
+  shuffleTracks,
+  spreadSongCopies,
+  tracksInGroup
+} from "./creator-tools.js?v=20261219-1712";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -61,6 +76,10 @@ const state = {
   creatorResults: [],
   creatorPager: null, // { client, queries: [{ q, offset, done }], heading } for Load more
   creatorSelected: [],
+  creatorJiminTracks: [],
+  creatorJiminLoadToken: 0,
+  creatorUndo: [],
+  creatorDragFrom: null,
 
   // Organizer workspace
   orgPlaylistId: null,
@@ -169,6 +188,7 @@ function switchView(viewName) {
   });
   if (viewName === "organizer") renderOrganizerSelector();
   if (viewName === "focus") renderFocusWorkspace();
+  updateCreatorMobileBar();
 }
 
 function updateModeChrome() {
@@ -233,6 +253,7 @@ async function setMode(mode) {
 
   updateModeChrome();
   renderAll();
+  loadCreatorJiminColumn();
 }
 
 async function loadPlaylists() {
@@ -435,23 +456,57 @@ async function backupPlaylistById(playlistId) {
   toast(`Backup downloaded for "${pl.name}" (${tracks.length} tracks).`, "success");
 }
 
-/* ==================== PLAYLIST CREATOR ==================== */
+/* ==================== PLAYLIST CREATOR (two-column preview) ==================== */
 
 const SEARCH_PAGE_SIZE = 10;
+const CREATOR_UNDO_LIMIT = 30;
+const JIMIN_ID_SET = new Set(jiminCatalogTracks().map(t => t.id));
 
 function loadMoreButtonHtml(id) {
-  return `<div class="load-more-row" style="display:flex; justify-content:center; margin-top:8px;">
-      <button id="${id}" class="btn btn-sm" type="button">Load more</button>
-    </div>`;
+  return '<div class="load-more-row" style="display:flex; justify-content:center; margin-top:8px;">' +
+    '<button id="' + id + '" class="btn btn-sm" type="button">Load more</button></div>';
 }
 
-function trackDurationLabel(t) {
-  return t.duration_ms ? formatDuration(t.duration_ms) : "—";
+/** Save the current playlist so Undo can bring it back. */
+function pushCreatorUndo() {
+  state.creatorUndo.push(state.creatorSelected.map(t => ({ ...t })));
+  if (state.creatorUndo.length > CREATOR_UNDO_LIMIT) state.creatorUndo.shift();
+}
+
+function undoCreatorChange() {
+  if (!state.creatorUndo.length) return;
+  state.creatorSelected = state.creatorUndo.pop();
+  renderCreatorSelected();
+  toast("Undid the last change.", "info");
+}
+
+/** Cover art from Spotify when the track has it; otherwise a plain placeholder. */
+function coverHtml(t) {
+  const img = t && typeof t.image === "string" ? t.image : "";
+  if (/^https:\/\//.test(img)) {
+    return '<img class="creator-cover" src="' + esc(img) + '" alt="" loading="lazy" decoding="async">';
+  }
+  return '<span class="creator-cover creator-cover-placeholder" aria-hidden="true">♪</span>';
+}
+
+/** How many copies of a song are already in the playlist being built. */
+function creatorCopiesInPlaylist(t) {
+  const key = creatorKey(t);
+  return state.creatorSelected.filter(s => creatorKey(s) === key).length;
+}
+
+function inPlaylistBadge(t) {
+  const n = creatorCopiesInPlaylist(t);
+  return n ? '<span class="creator-in-count" title="Already in your playlist">' + (n > 1 ? "×" + n + " added" : "Added") + '</span>' : "";
+}
+
+function trackIsJimin(t) {
+  return isJiminTrack(t, JIMIN_ID_SET);
 }
 
 /**
- * Full list of Jimin songs tracked by JIMERICA. In signed-in mode, album, duration and
- * availability are filled in from Spotify when possible; failures keep the embedded entries.
+ * Full list of Jimin songs tracked by JIMERICA. In signed-in mode, album, duration,
+ * cover art and availability are filled in from Spotify when possible.
  */
 async function loadJiminSongList({ song = "", album = "" } = {}) {
   let tracks = jiminCatalogTracks({ song });
@@ -466,31 +521,151 @@ async function loadJiminSongList({ song = "", album = "" } = {}) {
   return filterJiminTracksByAlbum(tracks, album);
 }
 
-async function runCreatorSearch() {
-  const fields = {
-    artist: $("#cr-artist").value,
-    song: $("#cr-song").value,
-    album: $("#cr-album").value,
-    genre: $("#cr-genre").value,
-    mood: $("#cr-mood").value,
-    description: $("#cr-desc-prompt").value
-  };
-  const queries = buildCreatorSearchQueries(fields);
+/** Left column: all tracked Jimin songs, shown as soon as the creator opens. */
+async function loadCreatorJiminColumn() {
+  const token = ++state.creatorJiminLoadToken;
+  try {
+    const tracks = await loadJiminSongList();
+    if (token !== state.creatorJiminLoadToken) return;
+    state.creatorJiminTracks = tracks;
+  } catch {
+    if (token !== state.creatorJiminLoadToken) return;
+    state.creatorJiminTracks = jiminCatalogTracks();
+  }
+  renderCreatorTemplates();
+  renderCreatorJiminList();
+  renderCreatorSelected();
+}
 
-  if (!queries.length) {
-    toast("Enter an artist, song, album, genre, mood, or description to search.", "error");
+function creatorHideVersions() {
+  const box = $("#creator-hide-versions");
+  return Boolean(box && box.checked);
+}
+
+/** Songs shown in the Jimin column after the filter and the hide-versions switch. */
+function visibleJiminSongs() {
+  const all = state.creatorJiminTracks || [];
+  const filter = ($("#creator-jimin-filter").value || "").trim().toLowerCase();
+  const hide = creatorHideVersions();
+  return all.map((t, idx) => ({ t, idx })).filter(({ t }) =>
+    (!filter || displayTrackTitle(t.name).toLowerCase().includes(filter)) &&
+    (!hide || !isVersionTitle(t.name))
+  );
+}
+
+function renderCreatorGroupSelect() {
+  const sel = $("#creator-jimin-group");
+  if (!sel || sel.options.length) return;
+  sel.innerHTML = JIMIN_GROUPS.map(g => {
+    const n = tracksInGroup(state.creatorJiminTracks.length ? state.creatorJiminTracks : jiminCatalogTracks(), g.id).length;
+    return '<option value="' + g.id + '">' + esc(g.label) + " (" + n + ")</option>";
+  }).join("");
+}
+
+function renderCreatorJiminList() {
+  const wrap = $("#creator-jimin-list");
+  if (!wrap) return;
+  renderCreatorGroupSelect();
+  const all = state.creatorJiminTracks || [];
+  const shown = visibleJiminSongs();
+  const filtered = shown.length !== all.length;
+  $("#creator-jimin-count").textContent = filtered
+    ? shown.length + " of " + all.length + " songs"
+    : "All " + all.length + " Jimin songs tracked by JIMERICA";
+  $("#btn-creator-add-all-jimin").textContent = filtered ? "Add shown" : "Add all";
+  if (!all.length) {
+    wrap.innerHTML = '<div class="empty-state">Loading Jimin\'s songs…</div>';
     return;
   }
+  if (!shown.length) {
+    wrap.innerHTML = '<div class="empty-state">No Jimin songs match.</div>';
+    return;
+  }
+  wrap.innerHTML = shown.map(({ t, idx }) =>
+    '<div class="track-row">' +
+      '<span class="track-num">' + (idx + 1) + '</span>' +
+      coverHtml(t) +
+      '<div class="track-info">' +
+        '<div class="track-title">' + esc(displayTrackTitle(t.name)) + '</div>' +
+        '<div class="track-sub">' + esc(t.artist) + (t.album ? " · " + esc(t.album) : "") + '</div>' +
+      '</div>' +
+      '<div class="track-right">' + inPlaylistBadge(t) +
+        '<button class="btn btn-sm" data-cr-jimin-add="' + idx + '" type="button" aria-label="Add ' + esc(displayTrackTitle(t.name)) + '">+ Add</button>' +
+      '</div>' +
+    '</div>'
+  ).join("");
+}
 
+function addSongsToCreator(tracks, message) {
+  if (!tracks.length) return;
+  pushCreatorUndo();
+  for (const t of tracks) state.creatorSelected.push({ ...t });
+  renderCreatorSelected();
+  if (message) toast(message, "success");
+}
+
+function addAllJiminSongs() {
+  const shown = visibleJiminSongs().map(x => x.t);
+  if (!shown.length) return;
+  addSongsToCreator(shown, "Added " + shown.length + " Jimin song" + (shown.length === 1 ? "" : "s") + " to your playlist.");
+}
+
+function addJiminGroup() {
+  const id = $("#creator-jimin-group").value;
+  const group = JIMIN_GROUPS.find(g => g.id === id);
+  const base = state.creatorJiminTracks.length ? state.creatorJiminTracks : jiminCatalogTracks();
+  const tracks = tracksInGroup(base, id);
+  if (!group || !tracks.length) return toast("That group has no songs.", "error");
+  addSongsToCreator(tracks, "Added " + group.label + " (" + tracks.length + " songs).");
+}
+
+function renderCreatorTemplates() {
+  const wrap = $("#creator-template-buttons");
+  if (!wrap || wrap.children.length) return;
+  wrap.innerHTML = CREATOR_TEMPLATES.map(tp =>
+    '<button class="creator-chip" type="button" data-cr-template="' + tp.id + '" title="' + esc(tp.description) + '">' + esc(tp.name) + '</button>'
+  ).join("");
+}
+
+async function useCreatorTemplate(id) {
+  const tp = CREATOR_TEMPLATES.find(x => x.id === id);
+  if (!tp) return;
+  const base = state.creatorJiminTracks.length ? state.creatorJiminTracks : jiminCatalogTracks();
+  const tracks = buildTemplateTracks(tp, base);
+  if (state.creatorSelected.length) {
+    const ok = await askConfirm({
+      title: "Use this ready-made playlist?",
+      bodyHtml: "This replaces the " + state.creatorSelected.length + " song" + (state.creatorSelected.length === 1 ? "" : "s") +
+        " in Your Playlist with <strong>" + esc(tp.name) + "</strong> (" + tracks.length + " songs). You can undo this.",
+      confirmLabel: "Replace",
+      danger: false
+    });
+    if (!ok) return;
+  }
+  pushCreatorUndo();
+  state.creatorSelected = tracks;
+  if (!$("#cr-name").value.trim()) $("#cr-name").value = tp.name;
+  renderCreatorSelected();
+  toast("Loaded " + tp.name + ". Add, remove or reorder songs as you like.", "success");
+}
+
+/** Middle column: search for other songs. Same search behavior as before in every mode. */
+async function runCreatorSearch() {
+  const text = ($("#creator-other-query").value || "").trim();
+  if (!text) {
+    toast("Type a song title or artist to search.", "error");
+    $("#creator-other-query").focus();
+    return;
+  }
   state.creatorPager = null;
 
-  if (isJiminName(fields.artist)) {
+  if (isJiminSearchText(text)) {
     try {
       setProgress(35);
-      const tracks = await loadJiminSongList({ song: fields.song, album: fields.album });
+      const tracks = await loadJiminSongList();
       state.creatorResults = tracks;
       setProgress(100);
-      renderCreatorResults(`All Jimin songs tracked by JIMERICA (${tracks.length} tracks)`);
+      renderCreatorResults("All Jimin songs tracked by JIMERICA (" + tracks.length + " songs)");
     } catch (err) {
       setProgress(100);
       toast(err.message, "error");
@@ -499,11 +674,10 @@ async function runCreatorSearch() {
   }
 
   const client = state.client || mockClient;
-  const usedQueries = state.client ? queries.slice(0, 2) : queries.slice(0, 1);
   const pager = {
     client,
-    queries: usedQueries.map(q => ({ q, offset: 0, done: false })),
-    heading: state.client ? "Search results" : "Offline quick-pick catalog matches"
+    queries: [{ q: text, offset: 0, done: false }],
+    heading: state.client ? "Search results" : "Offline quick-pick matches"
   };
 
   try {
@@ -512,7 +686,7 @@ async function runCreatorSearch() {
     await fetchCreatorPages(pager);
     state.creatorPager = pager;
     setProgress(100);
-    renderCreatorResults(state.client ? `Search results (${state.creatorResults.length} tracks)` : pager.heading);
+    renderCreatorResults(pager.heading + " (" + state.creatorResults.length + " songs)");
   } catch (err) {
     setProgress(100);
     toast(err.message, "error");
@@ -536,32 +710,7 @@ async function loadMoreCreatorResults() {
     setProgress(40);
     await fetchCreatorPages(pager);
     setProgress(100);
-    renderCreatorResults(`${pager.heading} (${state.creatorResults.length} tracks)`);
-  } catch (err) {
-    setProgress(100);
-    toast(err.message, "error");
-  }
-}
-
-async function runCreatorSuggestions() {
-  const excludeUris = state.creatorSelected.map(t => t.uri).filter(Boolean);
-  const seed = state.creatorSelected.length ? state.creatorSelected : state.creatorResults.slice(0, 3);
-  const genre = $("#cr-genre").value.trim();
-  const mood = $("#cr-mood").value.trim();
-
-  if (!seed.length && !genre && !mood) {
-    toast("Search or select at least one track (or pick a genre/mood) first.", "error");
-    return;
-  }
-
-  try {
-    setProgress(40);
-    const client = state.client || mockClient;
-    const suggested = await client.getSuggestedTracks(seed, { excludeUris, genre, mood });
-    state.creatorResults = suggested;
-    state.creatorPager = null;
-    setProgress(100);
-    renderCreatorResults(`Suggested Tracks via catalog search (${suggested.length} tracks)`);
+    renderCreatorResults(pager.heading + " (" + state.creatorResults.length + " songs)");
   } catch (err) {
     setProgress(100);
     toast(err.message, "error");
@@ -571,53 +720,212 @@ async function runCreatorSuggestions() {
 function renderCreatorResults(heading = "") {
   const wrap = $("#creator-results");
   if (!state.creatorResults.length) {
-    wrap.innerHTML = `<div class="empty-state">No tracks found. Try a broader search or add a manual track.</div>`;
+    wrap.innerHTML = '<div class="empty-state">No songs found. Try a different search.</div>';
     return;
   }
-  const headerHtml = heading ? `<div class="badge badge-gold" style="align-self:flex-start; margin-bottom:4px;">${esc(heading)}</div>` : "";
+  const headerHtml = heading ? '<div class="badge badge-gold" style="align-self:flex-start; margin-bottom:4px;">' + esc(heading) + '</div>' : "";
   const more = state.creatorPager && state.creatorPager.queries.some(e => !e.done);
-  wrap.innerHTML = headerHtml + state.creatorResults.map((t, idx) => `
-    <div class="track-row">
-      <span class="track-num">${idx + 1}</span>
-      <div class="track-info">
-        <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
-        <div class="track-sub">${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ""}${t.release_date ? ` (${esc(t.release_date.slice(0, 4))})` : ""}</div>
-      </div>
-      <div class="track-right">
-        <span class="track-dur">${trackDurationLabel(t)}</span>
-        <button class="btn btn-sm" data-cr-add="${idx}" type="button">+ Add</button>
-      </div>
-    </div>
-  `).join("") + (more ? loadMoreButtonHtml("btn-creator-load-more") : "");
+  wrap.innerHTML = headerHtml + state.creatorResults.map((t, idx) =>
+    '<div class="track-row">' +
+      '<span class="track-num">' + (idx + 1) + '</span>' +
+      coverHtml(t) +
+      '<div class="track-info">' +
+        '<div class="track-title">' + esc(displayTrackTitle(t.name)) + '</div>' +
+        '<div class="track-sub">' + esc(t.artist) + (t.album ? " · " + esc(t.album) : "") + (t.release_date ? " (" + esc(t.release_date.slice(0, 4)) + ")" : "") + '</div>' +
+      '</div>' +
+      '<div class="track-right">' + inPlaylistBadge(t) +
+        '<button class="btn btn-sm" data-cr-add="' + idx + '" type="button" aria-label="Add ' + esc(displayTrackTitle(t.name)) + '">+ Add</button>' +
+      '</div>' +
+    '</div>'
+  ).join("") + (more ? loadMoreButtonHtml("btn-creator-load-more") : "");
   const moreBtn = $("#btn-creator-load-more");
   if (moreBtn) moreBtn.addEventListener("click", loadMoreCreatorResults);
 }
 
+function renderCreatorRepeatOptions() {
+  const sel = $("#creator-repeat-song");
+  if (!sel) return;
+  const prev = sel.value;
+  const seen = new Set();
+  const opts = [];
+  // Jimin songs first, then other songs in the playlist.
+  const pool = [...(state.creatorJiminTracks || []), ...state.creatorSelected];
+  for (const t of pool) {
+    const key = creatorKey(t);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    opts.push({ key, label: displayTrackTitle(t.name) + (trackIsJimin(t) ? "" : " · " + t.artist) });
+  }
+  sel.innerHTML = opts.map(o => '<option value="' + esc(o.key) + '">' + esc(o.label) + "</option>").join("");
+  if (prev && opts.some(o => o.key === prev)) sel.value = prev;
+}
+
+function findCreatorSongByKey(key) {
+  return [...state.creatorSelected, ...(state.creatorJiminTracks || []), ...state.creatorResults].find(t => creatorKey(t) === key) || null;
+}
+
+function renderCreatorSaveTargets() {
+  const sel = $("#creator-save-target");
+  if (!sel) return;
+  const prev = sel.value;
+  const canUseExisting = state.mode !== "offline" && state.client && state.playlists.length;
+  sel.innerHTML = '<option value="new">A new playlist</option>' + (canUseExisting
+    ? state.playlists.map(p => '<option value="' + esc(p.id) + '">Add to "' + esc(p.name) + '" (' + p.trackCount + ")</option>").join("")
+    : "");
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  sel.disabled = !canUseExisting && sel.options.length === 1 ? false : false;
+  const saveBtn = $("#btn-creator-save");
+  if (sel.value && sel.value !== "new") saveBtn.textContent = "Add to Playlist";
+  else updateModeChromeSaveLabelOnly();
+}
+
+function updateModeChromeSaveLabelOnly() {
+  const saveLabel = state.mode === "live" ? "Save to Spotify" : state.mode === "demo" ? "Save to Demo Library" : "Export Tracklist (Offline)";
+  $("#btn-creator-save").textContent = saveLabel;
+}
+
 function renderCreatorSelected() {
   const wrap = $("#creator-selected-list");
+  const n = state.creatorSelected.length;
   const totalMs = state.creatorSelected.reduce((s, t) => s + Number(t.duration_ms || 0), 0);
-  $("#creator-preview-stats").textContent = `${state.creatorSelected.length} tracks · ${formatTotalDurationVerbose(totalMs)}`;
+  $("#creator-preview-stats").textContent = n + (n === 1 ? " song" : " songs") + (totalMs ? " · " + formatTotalDurationVerbose(totalMs) : "");
+  const mobileCount = $("#creator-mobile-count");
+  if (mobileCount) mobileCount.textContent = n + (n === 1 ? " song" : " songs");
+  const undoBtn = $("#btn-creator-undo");
+  if (undoBtn) undoBtn.disabled = !state.creatorUndo.length;
 
-  if (!state.creatorSelected.length) {
-    wrap.innerHTML = `<div class="empty-state">Selected tracks will appear here so you can preview order and duration before saving.</div>`;
+  if (!n) {
+    wrap.innerHTML = '<div class="empty-state">Your playlist is empty. Press + Add next to any song, or pick a ready-made playlist.</div>';
+  } else {
+    wrap.innerHTML = state.creatorSelected.map((t, idx) =>
+      '<div class="track-row" data-cr-row="' + idx + '">' +
+        '<span class="creator-drag" draggable="true" data-cr-drag="' + idx + '" title="Drag to reorder" aria-hidden="true">⠿</span>' +
+        '<span class="track-num">' + (idx + 1) + '</span>' +
+        coverHtml(t) +
+        '<div class="track-info">' +
+          '<div class="track-title">' + esc(displayTrackTitle(t.name)) + '</div>' +
+          '<div class="track-sub">' + esc(t.artist) + '</div>' +
+        '</div>' +
+        '<div class="track-right">' +
+          '<button class="btn btn-ghost btn-sm" data-cr-up="' + idx + '" type="button" title="Move up" aria-label="Move up">↑</button>' +
+          '<button class="btn btn-ghost btn-sm" data-cr-down="' + idx + '" type="button" title="Move down" aria-label="Move down">↓</button>' +
+          '<button class="btn btn-ghost btn-sm" data-cr-rm="' + idx + '" type="button" title="Remove" aria-label="Remove ' + esc(displayTrackTitle(t.name)) + '">✕</button>' +
+        '</div>' +
+      '</div>'
+    ).join("");
+  }
+  renderCreatorJiminList();
+  renderCreatorRepeatOptions();
+  renderCreatorSaveTargets();
+  if (state.creatorResults.length) {
+    const badge = $("#creator-results .badge");
+    renderCreatorResults(badge ? badge.textContent : "");
+  }
+}
+
+function moveCreatorSong(from, to) {
+  if (from === to || to < 0 || to >= state.creatorSelected.length) return;
+  pushCreatorUndo();
+  state.creatorSelected = moveItem(state.creatorSelected, from, to);
+  renderCreatorSelected();
+}
+
+function mixCreatorPlaylist() {
+  const list = state.creatorSelected;
+  const hasJimin = list.some(trackIsJimin);
+  const hasOther = list.some(t => !trackIsJimin(t));
+  if (!hasJimin || !hasOther) return toast("Add at least one Jimin song and one other song to mix.", "error");
+  const between = Math.max(0, Math.min(20, Math.floor(Number($("#creator-mix-between").value) || 0)));
+  pushCreatorUndo();
+  state.creatorSelected = mixJiminWithOthers(list, between, trackIsJimin);
+  renderCreatorSelected();
+  toast("Mixed: " + between + " other song" + (between === 1 ? "" : "s") + " between Jimin songs.", "success");
+}
+
+function shuffleCreatorPlaylist() {
+  if (state.creatorSelected.length < 2) return toast("Add at least two songs to shuffle.", "error");
+  pushCreatorUndo();
+  state.creatorSelected = shuffleTracks(state.creatorSelected);
+  renderCreatorSelected();
+  toast("Shuffled your playlist.", "success");
+}
+
+function repeatCreatorSong() {
+  const key = $("#creator-repeat-song").value;
+  const song = findCreatorSongByKey(key);
+  if (!song) return toast("Pick a song to repeat.", "error");
+  const copies = Math.max(1, Math.min(500, Math.floor(Number($("#creator-repeat-count").value) || 1)));
+  pushCreatorUndo();
+  state.creatorSelected = spreadSongCopies(state.creatorSelected, song, copies);
+  renderCreatorSelected();
+  toast(displayTrackTitle(song.name) + " is now in your playlist " + copies + " time" + (copies === 1 ? "" : "s") + ", spread through it.", "success");
+}
+
+function creatorShareLink() {
+  const code = encodeTracklistLink($("#cr-name").value || "", state.creatorSelected);
+  return location.origin + location.pathname + "#tracklist=" + code;
+}
+
+function loadCreatorTracklistFromLink() {
+  const m = /(?:^|[#&])tracklist=([A-Za-z0-9_-]+)/.exec(location.hash || "");
+  if (!m) return;
+  const data = decodeTracklistLink(m[1]);
+  if (!data) {
+    toast("That tracklist link could not be read.", "error");
     return;
   }
+  state.creatorSelected = data.tracks;
+  state.creatorUndo = [];
+  if (data.name) $("#cr-name").value = data.name;
+  switchView("creator");
+  renderCreatorSelected();
+  toast("Opened the shared tracklist (" + data.tracks.length + " songs).", "success");
+}
 
-  wrap.innerHTML = state.creatorSelected.map((t, idx) => `
-    <div class="track-row">
-      <span class="track-num">${idx + 1}</span>
-      <div class="track-info">
-        <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
-        <div class="track-sub">${esc(t.artist)}</div>
-      </div>
-      <div class="track-right">
-        <span class="track-dur">${formatDuration(t.duration_ms)}</span>
-        <button class="btn btn-ghost btn-sm" data-cr-up="${idx}" type="button" title="Move up">↑</button>
-        <button class="btn btn-ghost btn-sm" data-cr-down="${idx}" type="button" title="Move down">↓</button>
-        <button class="btn btn-ghost btn-sm" data-cr-rm="${idx}" type="button" title="Remove">✕</button>
-      </div>
-    </div>
-  `).join("");
+/** Touch and pen dragging with the handle (mouse uses HTML5 drag). */
+function wireCreatorTouchDrag(list) {
+  let drag = null;
+  const clearMarks = () => list.querySelectorAll(".creator-drop-target").forEach(r => r.classList.remove("creator-drop-target"));
+  const rowAt = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    return el ? el.closest("[data-cr-row]") : null;
+  };
+  list.addEventListener("pointerdown", (e) => {
+    const handle = e.target.closest("[data-cr-drag]");
+    if (!handle || e.pointerType === "mouse") return;
+    drag = { from: Number(handle.dataset.crDrag), over: null };
+    handle.closest("[data-cr-row]").classList.add("creator-dragging");
+    try { handle.setPointerCapture(e.pointerId); } catch {}
+    e.preventDefault();
+  });
+  list.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    e.preventDefault();
+    clearMarks();
+    const row = rowAt(e.clientX, e.clientY);
+    if (row && list.contains(row)) {
+      drag.over = Number(row.dataset.crRow);
+      row.classList.add("creator-drop-target");
+    }
+    const box = list.getBoundingClientRect();
+    if (e.clientY < box.top + 24) list.scrollTop -= 12;
+    else if (e.clientY > box.bottom - 24) list.scrollTop += 12;
+  });
+  const finish = () => {
+    if (!drag) return;
+    const { from, over } = drag;
+    drag = null;
+    clearMarks();
+    list.querySelectorAll(".creator-dragging").forEach(r => r.classList.remove("creator-dragging"));
+    if (over !== null && over !== from) moveCreatorSong(from, over);
+  };
+  list.addEventListener("pointerup", finish);
+  list.addEventListener("pointercancel", finish);
+}
+
+function updateCreatorMobileBar() {
+  const bar = $("#creator-mobile-bar");
+  if (bar) bar.hidden = state.activeView !== "creator";
 }
 
 async function saveCreatorPlaylist() {
@@ -625,6 +933,13 @@ async function saveCreatorPlaylist() {
   const description = ($("#cr-description").value || "").trim();
   const isPublic = $("#cr-privacy").value === "true";
   const category = $("#cr-category").value;
+
+  const targetSel = $("#creator-save-target");
+  const targetId = targetSel ? targetSel.value : "new";
+  if (targetId && targetId !== "new" && state.mode !== "offline") {
+    if (!state.creatorSelected.length) return toast("Add at least one track before saving.", "error");
+    return addCreatorSongsToExistingPlaylist(targetId);
+  }
 
   if (!name) {
     toast("Give your playlist a name before saving.", "error");
@@ -667,6 +982,37 @@ async function saveCreatorPlaylist() {
     setProgress(100);
     renderAll();
     toast(`Created "${created.name}" with ${added.addedCount} tracks!`, "success");
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+/** Add the songs in Your Playlist to the end of a playlist the user already has, after confirmation. */
+async function addCreatorSongsToExistingPlaylist(playlistId) {
+  const pl = state.playlists.find(p => p.id === playlistId);
+  if (!pl) return toast("Pick a playlist to add to.", "error");
+  const uris = state.creatorSelected.map(t => t.uri).filter(Boolean);
+  if (!uris.length) return toast("No songs with Spotify links to add. Use Copy Tracklist or Download instead.", "error");
+  const skipped = state.creatorSelected.length - uris.length;
+  const where = state.mode === "demo" ? "your Demo Library" : "Spotify";
+  const ok = await askConfirm({
+    title: "Add to existing playlist?",
+    bodyHtml: "Add " + uris.length + " song" + (uris.length === 1 ? "" : "s") + " to the end of <strong>" + esc(pl.name) + "</strong> in " + where +
+      ". Songs already in that playlist stay as they are, and repeated songs are kept." +
+      (skipped ? " " + skipped + " typed-in song" + (skipped === 1 ? "" : "s") + " without a Spotify link will be skipped." : ""),
+    confirmLabel: "Add Songs",
+    danger: false
+  });
+  if (!ok) return;
+  try {
+    setProgress(30);
+    const added = await state.client.addTracksToPlaylist(playlistId, uris);
+    store.logActivity('Added to "' + pl.name + '"', "Confirmed " + added.addedCount + " songs added");
+    await loadPlaylists();
+    setProgress(100);
+    renderAll();
+    toast('Added ' + added.addedCount + ' songs to "' + pl.name + '".', "success");
   } catch (err) {
     setProgress(100);
     toast(err.message, "error");
@@ -1369,38 +1715,97 @@ function wireEvents() {
     }
   });
 
-  // Creator events
-  $("#btn-creator-search").addEventListener("click", runCreatorSearch);
-  $("#btn-creator-suggest").addEventListener("click", runCreatorSuggestions);
+  // Creator events (two-column preview)
+  $("#creator-other-form").addEventListener("submit", (e) => { e.preventDefault(); runCreatorSearch(); });
+  $("#creator-jimin-filter").addEventListener("input", renderCreatorJiminList);
+  $("#creator-hide-versions").addEventListener("change", renderCreatorJiminList);
+  $("#btn-creator-add-all-jimin").addEventListener("click", addAllJiminSongs);
+  $("#btn-creator-add-group").addEventListener("click", addJiminGroup);
+  $("#btn-creator-undo").addEventListener("click", undoCreatorChange);
+  $("#btn-creator-mix").addEventListener("click", mixCreatorPlaylist);
+  $("#btn-creator-shuffle").addEventListener("click", shuffleCreatorPlaylist);
+  $("#btn-creator-repeat").addEventListener("click", repeatCreatorSong);
+  $("#creator-save-target").addEventListener("change", renderCreatorSaveTargets);
+  $("#creator-template-buttons").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cr-template]");
+    if (btn) useCreatorTemplate(btn.dataset.crTemplate);
+  });
+  $("#btn-creator-mobile-save").addEventListener("click", () => $("#btn-creator-save").click());
+  $("#creator-mobile-bar-link").addEventListener("click", (e) => {
+    e.preventDefault();
+    $(".creator-col-playlist").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#creator-jimin-list").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cr-jimin-add]");
+    if (!btn) return;
+    const t = (state.creatorJiminTracks || [])[Number(btn.dataset.crJiminAdd)];
+    if (t) addSongsToCreator([t]);
+  });
   $("#btn-creator-clear").addEventListener("click", () => {
+    if (!state.creatorSelected.length) return;
+    pushCreatorUndo();
     state.creatorSelected = [];
     renderCreatorSelected();
   });
   $("#btn-creator-add-manual").addEventListener("click", () => {
-    const title = ($("#cr-song").value || "").trim() || "Custom Track";
-    const artist = ($("#cr-artist").value || "").trim() || "Unknown Artist";
-    state.creatorSelected.push({
-      id: null, uri: null, name: title, artists: [artist], artist,
-      album: ($("#cr-album").value || "").trim(), duration_ms: 195000, is_playable: true
-    });
-    renderCreatorSelected();
-    toast(`Added "${title}" to preview list.`, "info");
+    const title = ($("#cr-manual-title").value || "").trim() || "Custom Track";
+    const artist = ($("#cr-manual-artist").value || "").trim() || "Unknown Artist";
+    addSongsToCreator([{
+      id: "", uri: "", name: title, artist, artists: [artist],
+      album: "", duration_ms: 195000, is_playable: true, image: ""
+    }]);
+    $("#cr-manual-title").value = "";
+    $("#cr-manual-artist").value = "";
   });
-
   $("#creator-results").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-cr-add]");
     if (!btn) return;
     const t = state.creatorResults[Number(btn.dataset.crAdd)];
-    if (t) {
-      state.creatorSelected.push({ ...t });
-      renderCreatorSelected();
-    }
+    if (t) addSongsToCreator([t]);
+  });
+
+  // Mouse drag to reorder (touch uses pointer events below)
+  const creatorListEl = $("#creator-selected-list");
+  creatorListEl.addEventListener("dragstart", (e) => {
+    const handle = e.target.closest("[data-cr-drag]");
+    if (!handle) return;
+    state.creatorDragFrom = Number(handle.dataset.crDrag);
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", String(state.creatorDragFrom)); } catch {}
+    handle.closest("[data-cr-row]").classList.add("creator-dragging");
+  });
+  creatorListEl.addEventListener("dragover", (e) => {
+    if (state.creatorDragFrom === null || state.creatorDragFrom === undefined) return;
+    const row = e.target.closest("[data-cr-row]");
+    if (!row) return;
+    e.preventDefault();
+    creatorListEl.querySelectorAll(".creator-drop-target").forEach(r => r.classList.remove("creator-drop-target"));
+    row.classList.add("creator-drop-target");
+  });
+  creatorListEl.addEventListener("drop", (e) => {
+    const row = e.target.closest("[data-cr-row]");
+    const from = state.creatorDragFrom;
+    state.creatorDragFrom = null;
+    if (!row || from === null || from === undefined) return;
+    e.preventDefault();
+    moveCreatorSong(from, Number(row.dataset.crRow));
+  });
+  creatorListEl.addEventListener("dragend", () => {
+    state.creatorDragFrom = null;
+    creatorListEl.querySelectorAll(".creator-drop-target, .creator-dragging").forEach(r => r.classList.remove("creator-drop-target", "creator-dragging"));
+  });
+  wireCreatorTouchDrag(creatorListEl);
+
+  $("#btn-creator-copy-link").addEventListener("click", () => {
+    if (!state.creatorSelected.length) return toast("Add tracks first.", "error");
+    copyTextToClipboard(creatorShareLink(), "Link copied. Anyone who opens it sees this tracklist.");
   });
 
   $("#creator-selected-list").addEventListener("click", (e) => {
     const up = e.target.closest("[data-cr-up]");
     if (up) {
       const i = Number(up.dataset.crUp);
+      pushCreatorUndo();
       state.creatorSelected = moveTrackInList(state.creatorSelected, i, i - 1);
       renderCreatorSelected();
       return;
@@ -1408,12 +1813,14 @@ function wireEvents() {
     const dn = e.target.closest("[data-cr-down]");
     if (dn) {
       const i = Number(dn.dataset.crDown);
+      pushCreatorUndo();
       state.creatorSelected = moveTrackInList(state.creatorSelected, i, i + 1);
       renderCreatorSelected();
       return;
     }
     const rm = e.target.closest("[data-cr-rm]");
     if (rm) {
+      pushCreatorUndo();
       state.creatorSelected.splice(Number(rm.dataset.crRm), 1);
       renderCreatorSelected();
     }
@@ -1836,6 +2243,7 @@ async function init() {
   } else {
     await setMode("demo");
   }
+  loadCreatorTracklistFromLink();
 }
 
 init();

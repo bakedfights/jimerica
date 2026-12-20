@@ -103,7 +103,13 @@ export function mergeJiminDetails(catalogTracks, detailsById) {
   return catalogTracks.map(t => {
     const d = detailsById && detailsById.get(t.id);
     if (!d) return t;
-    return { ...d, name: displayTrackTitle(d.name || t.name), uri: d.uri || t.uri, id: t.id, fromJiminCatalog: true };
+    // Titles always come from the tracked list, so placeholder or missing Spotify names never replace them.
+    const merged = { ...d, name: t.name, uri: d.uri || t.uri, id: t.id, fromJiminCatalog: true };
+    if (!merged.album) merged.album = t.album || "";
+    if (!Number(merged.duration_ms)) merged.duration_ms = t.duration_ms || 0;
+    if (!merged.image) merged.image = t.image || "";
+    if (!merged.artist || merged.artist === "Unknown Artist") { merged.artist = t.artist; merged.artists = t.artists; }
+    return merged;
   });
 }
 
