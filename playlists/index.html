@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./styles.css?v=20261219-1720">
+  <link rel="stylesheet" href="./styles.css?v=20261219-1750">
 </head>
 <body>
   <a class="sr-only" href="#main-content">Skip to main content</a>
@@ -275,11 +275,28 @@
             <input id="cr-name" class="input" type="text" placeholder="My New Playlist">
           </div>
 
+          <div class="creator-import" id="creator-import">
+            <label for="creator-import-select" class="creator-inline-label">Import an existing playlist</label>
+            <div class="creator-tool-row">
+              <select id="creator-import-select" class="input creator-grow" aria-label="Playlist to import"></select>
+              <button id="btn-creator-import" class="btn btn-sm" type="button">Import</button>
+            </div>
+            <p class="creator-hint" id="creator-import-note">Loads its songs here so you can add Jimin songs, reorder and save.</p>
+          </div>
+
           <div id="creator-selected-list" class="track-list scroll-list creator-playlist-list"></div>
-          <p class="creator-hint" id="creator-reorder-hint">Drag the ⠿ handle to reorder, or use ↑ ↓.</p>
+          <p class="creator-hint" id="creator-reorder-hint">Drag the ⠿ handle to reorder, or use ↑ ↓. Press ▶ to preview a song.</p>
+
+          <div id="creator-preview-panel" class="creator-preview-panel" hidden aria-live="polite">
+            <div class="creator-preview-head">
+              <span id="creator-preview-title" class="creator-preview-title">Preview</span>
+              <button id="btn-creator-preview-close" class="btn btn-ghost btn-sm" type="button" aria-label="Close preview">✕ Close</button>
+            </div>
+            <div id="creator-preview-body"></div>
+          </div>
 
           <details class="creator-tools" id="creator-tools">
-            <summary>Mix, repeat or shuffle</summary>
+            <summary>Mix, repeat, shuffle, target length or repeats</summary>
             <div class="creator-tool-block">
               <label for="creator-mix-between" class="creator-inline-label">Other songs between each Jimin song</label>
               <div class="creator-tool-row">
@@ -296,6 +313,40 @@
                 <button id="btn-creator-repeat" class="btn btn-sm" type="button">Spread copies</button>
               </div>
               <p class="creator-hint">The song is repeated that many times and the copies are spread evenly through the playlist.</p>
+            </div>
+            <div class="creator-tool-block" id="creator-target-block">
+              <label for="creator-target-preset" class="creator-inline-label">Target length</label>
+              <div class="creator-tool-row">
+                <select id="creator-target-preset" class="input creator-grow">
+                  <option value="30m">30 minutes</option>
+                  <option value="60m" selected>1 hour</option>
+                  <option value="50s">50 songs</option>
+                  <option value="custom">Custom…</option>
+                </select>
+                <input id="creator-target-custom" class="input creator-num" type="number" min="1" step="1" value="45" inputmode="decimal" aria-label="Custom target amount" hidden>
+                <select id="creator-target-kind" class="input creator-kind" aria-label="Custom target unit" hidden>
+                  <option value="minutes">minutes</option>
+                  <option value="songs">songs</option>
+                </select>
+              </div>
+              <div class="creator-tool-row">
+                <label for="creator-target-source" class="creator-inline-label">Fill with</label>
+                <select id="creator-target-source" class="input creator-grow">
+                  <option value="playlist">Songs already in my playlist (repeated)</option>
+                  <option value="jimin">Jimin's songs</option>
+                  <option value="jimin-main">Jimin's main songs (no remixes)</option>
+                  <option value="results">Other Songs search results</option>
+                </select>
+              </div>
+              <div class="creator-tool-row">
+                <button id="btn-creator-fill-target" class="btn btn-sm" type="button">Fill to target</button>
+                <button id="btn-creator-trim-target" class="btn btn-sm" type="button">Trim to target</button>
+              </div>
+              <p class="creator-hint" id="creator-target-status">Fill adds songs until the playlist reaches the target. Trim removes songs from the end.</p>
+            </div>
+            <div class="creator-tool-block" id="creator-repeats-block">
+              <span class="creator-inline-label">Repeated songs</span>
+              <div id="creator-repeats-list" class="creator-repeats-list"></div>
             </div>
           </details>
 
@@ -639,6 +690,21 @@
     </div>
   </div>
 
+  <div id="modal-import" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-import-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-import-title">Import playlist</h3>
+        <button id="btn-import-cancel-x" data-close-modal="modal-import" class="btn btn-ghost btn-sm" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-import-body" style="font-size:0.9rem;"></div>
+      <div class="modal-foot creator-import-foot">
+        <button id="btn-import-cancel" class="btn" type="button">Cancel</button>
+        <button id="btn-import-append" class="btn" type="button">Add to end</button>
+        <button id="btn-import-replace" class="btn btn-primary" type="button">Replace Your Playlist</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MERGE PLAYLISTS MODAL -->
   <div id="modal-merge" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-merge-title">
     <div class="modal-box">
@@ -683,6 +749,6 @@
 
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="./src/app.js?v=20261219-1720"></script>
+  <script type="module" src="./src/app.js?v=20261219-1750"></script>
 </body>
 </html>

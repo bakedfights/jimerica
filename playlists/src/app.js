@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js?v=20261219-1720";
+} from "./auth.js?v=20261219-1750";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,10 +20,10 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js?v=20261219-1720";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1720";
-import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1720";
-import { StudioStore } from "./storage.js?v=20261219-1720";
+} from "./export.js?v=20261219-1750";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1750";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1750";
+import { StudioStore } from "./storage.js?v=20261219-1750";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
@@ -33,7 +33,7 @@ import {
   moveTrackInList,
   removeTrackIndices,
   sortTracks
-} from "./studio-logic.js?v=20261219-1720";
+} from "./studio-logic.js?v=20261219-1750";
 import {
   appendUniqueTracks,
   filterJiminTracksByAlbum,
@@ -42,7 +42,7 @@ import {
   jiminCatalogTracks,
   mergeJiminDetails,
   displayTrackTitle
-} from "./jimin-catalog.js?v=20261219-1720";
+} from "./jimin-catalog.js?v=20261219-1750";
 import {
   CREATOR_TEMPLATES,
   JIMIN_GROUPS,
@@ -57,7 +57,22 @@ import {
   shuffleTracks,
   spreadSongCopies,
   tracksInGroup
-} from "./creator-tools.js?v=20261219-1720";
+} from "./creator-tools.js?v=20261219-1750";
+import {
+  fillToTarget,
+  findRepeatedSongs,
+  hasUnknownDurations,
+  parseTarget,
+  prepareImportedTracks,
+  removeAllExtraCopies,
+  removeExtraCopies,
+  replaceUris,
+  spotifyEmbedUrl,
+  targetLabel,
+  targetStatus,
+  totalDurationMs,
+  trimToTarget
+} from "./creator-extras.js?v=20261219-1750";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -80,6 +95,8 @@ const state = {
   creatorJiminLoadToken: 0,
   creatorUndo: [],
   creatorDragFrom: null,
+  creatorImported: null, // { id, name } of the existing playlist loaded into the creator
+  creatorPreviewKey: null, // song shown in the one-at-a-time preview player
 
   // Organizer workspace
   orgPlaylistId: null,
@@ -314,7 +331,7 @@ function renderAll() {
   renderLibrary();
   renderCreatorSelected();
   renderOrganizerSelector();
-  if (mode === "live") {
+  if (state.mode === "live") {
     state.focusSupporting = state.focusSupporting.filter(t => !String(t.id || "").startsWith("0K69172222"));
     state.focusJiminTracks = [];
   }
@@ -549,7 +566,7 @@ function trackIsJimin(t) {
  */
 async function loadJiminSongList({ song = "", album = "" } = {}) {
   let tracks = jiminCatalogTracks({ song });
-  if (state.mode === "live" && state.client && typeof state.client.getTracksByIds === "function" && tracks.length) {
+  if (state.client && typeof state.client.getTracksByIds === "function" && tracks.length) {
     try {
       const details = await state.client.getTracksByIds(tracks.map(t => t.id));
       tracks = mergeJiminDetails(tracks, details);
@@ -628,7 +645,7 @@ function renderCreatorJiminList() {
         '<div class="track-title">' + esc(displayTrackTitle(t.name)) + '</div>' +
         '<div class="track-sub">' + esc(t.artist) + (t.album ? " · " + esc(t.album) : "") + '</div>' +
       '</div>' +
-      '<div class="track-right">' + inPlaylistBadge(t) +
+      '<div class="track-right">' + inPlaylistBadge(t) + previewButtonHtml(t, "jimin", idx) +
         '<button class="btn btn-sm" data-cr-jimin-add="' + idx + '" type="button" aria-label="Add ' + esc(displayTrackTitle(t.name)) + '">+ Add</button>' +
       '</div>' +
     '</div>'
@@ -772,7 +789,7 @@ function renderCreatorResults(heading = "") {
         '<div class="track-title">' + esc(displayTrackTitle(t.name)) + '</div>' +
         '<div class="track-sub">' + esc(t.artist) + (t.album ? " · " + esc(t.album) : "") + (t.release_date ? " (" + esc(t.release_date.slice(0, 4)) + ")" : "") + '</div>' +
       '</div>' +
-      '<div class="track-right">' + inPlaylistBadge(t) +
+      '<div class="track-right">' + inPlaylistBadge(t) + previewButtonHtml(t, "results", idx) +
         '<button class="btn btn-sm" data-cr-add="' + idx + '" type="button" aria-label="Add ' + esc(displayTrackTitle(t.name)) + '">+ Add</button>' +
       '</div>' +
     '</div>'
@@ -809,12 +826,14 @@ function renderCreatorSaveTargets() {
   const prev = sel.value;
   const canUseExisting = state.mode !== "offline" && state.client && state.playlists.length;
   sel.innerHTML = '<option value="new">A new playlist</option>' + (canUseExisting
-    ? state.playlists.map(p => '<option value="' + esc(p.id) + '">Add to "' + esc(p.name) + '" (' + p.trackCount + ")</option>").join("")
+    ? state.playlists.map(p => '<option value="' + esc(p.id) + '">Add to "' + esc(p.name) + '" (' + p.trackCount + ")</option>").join("") +
+      state.playlists.map(p => '<option value="replace:' + esc(p.id) + '">Replace songs in "' + esc(p.name) + '"</option>').join("")
     : "");
   if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
   sel.disabled = !canUseExisting && sel.options.length === 1 ? false : false;
   const saveBtn = $("#btn-creator-save");
-  if (sel.value && sel.value !== "new") saveBtn.textContent = "Add to Playlist";
+  if (sel.value && sel.value.startsWith("replace:")) saveBtn.textContent = "Save Changes";
+  else if (sel.value && sel.value !== "new") saveBtn.textContent = "Add to Playlist";
   else updateModeChromeSaveLabelOnly();
 }
 
@@ -845,7 +864,7 @@ function renderCreatorSelected() {
           '<div class="track-title">' + esc(displayTrackTitle(t.name)) + '</div>' +
           '<div class="track-sub">' + esc(t.artist) + '</div>' +
         '</div>' +
-        '<div class="track-right">' +
+        '<div class="track-right">' + previewButtonHtml(t, "playlist", idx) +
           '<button class="btn btn-ghost btn-sm" data-cr-up="' + idx + '" type="button" title="Move up" aria-label="Move up">↑</button>' +
           '<button class="btn btn-ghost btn-sm" data-cr-down="' + idx + '" type="button" title="Move down" aria-label="Move down">↓</button>' +
           '<button class="btn btn-ghost btn-sm" data-cr-rm="' + idx + '" type="button" title="Remove" aria-label="Remove ' + esc(displayTrackTitle(t.name)) + '">✕</button>' +
@@ -856,6 +875,9 @@ function renderCreatorSelected() {
   renderCreatorJiminList();
   renderCreatorRepeatOptions();
   renderCreatorSaveTargets();
+  renderCreatorImportOptions();
+  renderCreatorTargetStatus();
+  renderCreatorRepeats();
   if (state.creatorResults.length) {
     const badge = $("#creator-results .badge");
     renderCreatorResults(badge ? badge.textContent : "");
@@ -975,6 +997,9 @@ async function saveCreatorPlaylist() {
 
   const targetSel = $("#creator-save-target");
   const targetId = targetSel ? targetSel.value : "new";
+  if (targetId && targetId.startsWith("replace:") && state.mode !== "offline") {
+    return replaceExistingPlaylistWithCreator(targetId.slice("replace:".length));
+  }
   if (targetId && targetId !== "new" && state.mode !== "offline") {
     if (!state.creatorSelected.length) return toast("Add at least one track before saving.", "error");
     return addCreatorSongsToExistingPlaylist(targetId);
@@ -1052,6 +1077,321 @@ async function addCreatorSongsToExistingPlaylist(playlistId) {
     setProgress(100);
     renderAll();
     toast('Added ' + added.addedCount + ' songs to "' + pl.name + '".', "success");
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+/* ==================== CREATOR EXTRAS: target length, import, repeats, preview ==================== */
+
+/** Small preview button for one song. */
+function previewButtonHtml(t, list, idx) {
+  const title = displayTrackTitle(t.name);
+  const key = list + ":" + idx;
+  const active = state.creatorPreviewKey && state.creatorPreviewKey === key;
+  return '<button class="btn btn-ghost btn-sm creator-preview-btn' + (active ? " active" : "") + '" data-cr-preview-list="' + list +
+    '" data-cr-preview-idx="' + idx + '" type="button" title="Preview" aria-label="Preview ' + esc(title) + '">▶</button>';
+}
+
+function previewTrackFromButton(btn) {
+  const list = btn.dataset.crPreviewList;
+  const idx = Number(btn.dataset.crPreviewIdx);
+  if (list === "jimin") return (state.creatorJiminTracks || [])[idx];
+  if (list === "results") return state.creatorResults[idx];
+  return state.creatorSelected[idx];
+}
+
+/** Show Spotify's official embed player for one song, replacing any preview already open. */
+function showCreatorPreview(t, key) {
+  const panel = $("#creator-preview-panel");
+  const body = $("#creator-preview-body");
+  if (!panel || !body || !t) return;
+  if (state.creatorPreviewKey === key && !panel.hidden) return closeCreatorPreview();
+  state.creatorPreviewKey = key;
+  const title = displayTrackTitle(t.name);
+  $("#creator-preview-title").textContent = "Preview: " + title + " · " + t.artist;
+  const url = spotifyEmbedUrl(t);
+  if (!url) {
+    body.innerHTML = '<p class="creator-hint">No preview is available for this song because it has no Spotify link.</p>';
+  } else {
+    body.innerHTML = '<iframe class="creator-preview-frame" src="' + esc(url) + '" title="Spotify preview of ' + esc(title) +
+      '" width="100%" height="152" frameborder="0" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>' +
+      '<p class="creator-hint">Uses Spotify\'s own player. If Spotify shows no player here, the preview isn\'t available for this song.</p>';
+  }
+  panel.hidden = false;
+  refreshPreviewButtons();
+}
+
+function closeCreatorPreview() {
+  const panel = $("#creator-preview-panel");
+  if (panel) {
+    panel.hidden = true;
+    $("#creator-preview-body").innerHTML = "";
+  }
+  state.creatorPreviewKey = null;
+  refreshPreviewButtons();
+}
+
+function refreshPreviewButtons() {
+  $$("[data-cr-preview-list]").forEach(b => {
+    b.classList.toggle("active", Boolean(state.creatorPreviewKey) && state.creatorPreviewKey === b.dataset.crPreviewList + ":" + b.dataset.crPreviewIdx);
+  });
+}
+
+/* ---------- Target length ---------- */
+
+function currentCreatorTarget() {
+  return parseTarget($("#creator-target-preset").value, $("#creator-target-custom").value, $("#creator-target-kind").value);
+}
+
+function updateTargetCustomVisibility() {
+  const custom = $("#creator-target-preset").value === "custom";
+  $("#creator-target-custom").hidden = !custom;
+  $("#creator-target-kind").hidden = !custom;
+}
+
+/**
+ * Demo Mode only: Jimin's tracked list has no song lengths, so fill missing lengths
+ * (and album/cover when missing) from the demo catalog by Spotify ID or exact title.
+ */
+function withDemoDetails(tracks) {
+  if (state.mode !== "demo") return tracks;
+  const byId = new Map(DEMO_CATALOG.map(t => [t.id, t]));
+  const byTitle = new Map(DEMO_CATALOG.map(t => [displayTrackTitle(t.name), t]));
+  return tracks.map(t => {
+    if (Number(t.duration_ms) > 0) return t;
+    const d = byId.get(t.id) || byTitle.get(displayTrackTitle(t.name));
+    if (!d || !(Number(d.duration_ms) > 0)) return t;
+    return { ...t, duration_ms: d.duration_ms, album: t.album || d.album || "", image: t.image || d.image || "" };
+  });
+}
+
+function renderCreatorTargetStatus() {
+  const el = $("#creator-target-status");
+  if (!el) return;
+  updateTargetCustomVisibility();
+  const target = currentCreatorTarget();
+  const list = withDemoDetails(state.creatorSelected);
+  if (!target) {
+    el.textContent = "Enter a target above 0.";
+    return;
+  }
+  const unknownNow = hasUnknownDurations(list);
+  const now = list.length + (list.length === 1 ? " song" : " songs") + " · " + (unknownNow ? "about " : "") + formatTotalDurationVerbose(totalDurationMs(list));
+  const status = targetStatus(list, target);
+  const msg = status === "under" ? "under the target" : status === "over" ? "over the target" : "at the target";
+  const unknown = hasUnknownDurations(list) && target.kind === "time" ? " Some song lengths aren't known, so 3:15 is estimated for them." : "";
+  el.textContent = "Now: " + now + ". Target: " + targetLabel(target) + (list.length ? ", " + msg : "") + "." + unknown;
+}
+
+function targetFillPool() {
+  const source = $("#creator-target-source").value;
+  const jimin = state.creatorJiminTracks.length ? state.creatorJiminTracks : jiminCatalogTracks();
+  if (source === "jimin") return { pool: jimin, label: "Jimin's songs" };
+  if (source === "jimin-main") return { pool: jimin.filter(t => !isVersionTitle(t.name)), label: "Jimin's main songs" };
+  if (source === "results") return { pool: state.creatorResults, label: "the Other Songs search results" };
+  return { pool: state.creatorSelected, label: "the songs already in your playlist" };
+}
+
+function fillCreatorToTarget() {
+  const target = currentCreatorTarget();
+  if (!target) return toast("Enter a target above 0.", "error");
+  const source = $("#creator-target-source").value;
+  const { pool, label } = targetFillPool();
+  if (!pool.length) {
+    if (source === "results") return toast("Search Other Songs first, then fill with those results.", "error");
+    return toast("Add a song first, or choose Jimin's songs to fill with.", "error");
+  }
+  if (targetStatus(state.creatorSelected, target) !== "under") {
+    return toast("Your playlist already reaches " + targetLabel(target) + ".", "info");
+  }
+  const res = fillToTarget(withDemoDetails(state.creatorSelected), withDemoDetails(pool), target);
+  if (!res.added) return;
+  pushCreatorUndo();
+  state.creatorSelected = res.tracks;
+  renderCreatorSelected();
+  toast("Added " + res.added + (res.added === 1 ? " song" : " songs") + " from " + label +
+    (res.reached ? " to reach " + targetLabel(target) + "." : ", stopping at 1,000 songs."), "success");
+}
+
+function trimCreatorToTarget() {
+  const target = currentCreatorTarget();
+  if (!target) return toast("Enter a target above 0.", "error");
+  if (!state.creatorSelected.length) return toast("Your playlist is empty.", "error");
+  const res = trimToTarget(withDemoDetails(state.creatorSelected), target);
+  if (!res.removed) return toast("Your playlist isn't over " + targetLabel(target) + ".", "info");
+  pushCreatorUndo();
+  state.creatorSelected = res.tracks;
+  renderCreatorSelected();
+  toast("Removed " + res.removed + (res.removed === 1 ? " song" : " songs") + " from the end. Undo brings them back.", "success");
+}
+
+/* ---------- Repeated songs ---------- */
+
+function renderCreatorRepeats() {
+  const wrap = $("#creator-repeats-list");
+  if (!wrap) return;
+  const groups = findRepeatedSongs(state.creatorSelected);
+  if (!state.creatorSelected.length) {
+    wrap.innerHTML = '<p class="creator-hint">Add songs to see which ones repeat.</p>';
+    return;
+  }
+  if (!groups.length) {
+    wrap.innerHTML = '<p class="creator-hint">No song repeats in your playlist.</p>';
+    return;
+  }
+  wrap.innerHTML = groups.map(g =>
+    '<div class="creator-repeat-item">' +
+      '<div class="creator-repeat-info">' +
+        '<div class="track-title">' + esc(displayTrackTitle(g.track.name)) + ' <span class="creator-in-count">×' + g.count + '</span></div>' +
+        '<div class="track-sub">' + esc(g.track.artist) + " · positions " + g.positions.join(", ") + '</div>' +
+      '</div>' +
+      '<button class="btn btn-sm" data-cr-remove-extras="' + esc(g.key) + '" type="button">Remove extras</button>' +
+    '</div>'
+  ).join("") +
+    '<div class="creator-tool-row creator-repeat-all">' +
+      '<span class="creator-hint">Repeats stay unless you remove them.</span>' +
+      '<button class="btn btn-sm" id="btn-creator-remove-all-extras" type="button">Remove all extras</button>' +
+    '</div>';
+}
+
+function removeCreatorExtras(key) {
+  const before = state.creatorSelected.length;
+  const next = removeExtraCopies(state.creatorSelected, key);
+  if (next.length === before) return;
+  pushCreatorUndo();
+  state.creatorSelected = next;
+  renderCreatorSelected();
+  const n = before - next.length;
+  toast("Removed " + n + " extra " + (n === 1 ? "copy" : "copies") + ". Undo brings them back.", "success");
+}
+
+function removeCreatorAllExtras() {
+  const before = state.creatorSelected.length;
+  const next = removeAllExtraCopies(state.creatorSelected);
+  if (next.length === before) return;
+  pushCreatorUndo();
+  state.creatorSelected = next;
+  renderCreatorSelected();
+  const n = before - next.length;
+  toast("Removed " + n + " extra " + (n === 1 ? "copy" : "copies") + ". Undo brings them back.", "success");
+}
+
+/* ---------- Import an existing playlist ---------- */
+
+function renderCreatorImportOptions() {
+  const sel = $("#creator-import-select");
+  const btn = $("#btn-creator-import");
+  if (!sel) return;
+  const canImport = state.mode !== "offline" && state.client && state.playlists.length;
+  const prev = sel.value;
+  sel.innerHTML = canImport
+    ? state.playlists.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + " (" + p.trackCount + ")</option>").join("")
+    : '<option value="">' + (state.mode === "offline" ? "Connect Spotify or use Demo Mode to import" : "No playlists to import") + "</option>";
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  sel.disabled = !canImport;
+  btn.disabled = !canImport;
+  const note = $("#creator-import-note");
+  if (note) {
+    note.textContent = state.creatorImported
+      ? 'Editing "' + state.creatorImported.name + '". To save changes back to it, pick "Replace songs in" under Save to.'
+      : "Loads its songs here so you can add Jimin songs, reorder and save.";
+  }
+}
+
+async function importCreatorPlaylist() {
+  const id = $("#creator-import-select").value;
+  const pl = state.playlists.find(p => p.id === id);
+  if (!pl) return toast("Pick a playlist to import.", "error");
+  let tracks;
+  try {
+    setProgress(30);
+    tracks = prepareImportedTracks(await state.client.getPlaylistTracks(id));
+    setProgress(100);
+  } catch (err) {
+    setProgress(100);
+    return toast(err.message, "error");
+  }
+  if (!tracks.length) return toast('"' + pl.name + '" has no songs to import.', "error");
+  let mode = "replace";
+  if (state.creatorSelected.length) {
+    const choice = await askImportChoice(pl.name, tracks.length, state.creatorSelected.length);
+    if (!choice) return;
+    mode = choice;
+  }
+  pushCreatorUndo();
+  if (mode === "append") {
+    state.creatorSelected = [...state.creatorSelected, ...tracks];
+  } else {
+    state.creatorSelected = tracks;
+    if (!$("#cr-name").value.trim()) $("#cr-name").value = pl.name;
+  }
+  state.creatorImported = { id: pl.id, name: pl.name };
+  renderCreatorSelected();
+  const saveSel = $("#creator-save-target");
+  if (mode === "replace" && saveSel && [...saveSel.options].some(o => o.value === "replace:" + pl.id)) {
+    saveSel.value = "replace:" + pl.id;
+    renderCreatorSaveTargets();
+  }
+  renderCreatorImportOptions();
+  toast((mode === "append" ? "Added " : "Imported ") + tracks.length + ' songs from "' + pl.name + '".', "success");
+}
+
+/** Import choice when Your Playlist already has songs: replace, add to end, or cancel. */
+function askImportChoice(name, count, current) {
+  return new Promise(resolve => {
+    $("#modal-import-body").innerHTML = "Your Playlist already has <strong>" + current + (current === 1 ? " song" : " songs") +
+      "</strong>. Import <strong>" + count + (count === 1 ? " song" : " songs") + "</strong> from <strong>" + esc(name) +
+      "</strong> by replacing them, or add them to the end? Order and repeated songs are kept either way.";
+    openModal("modal-import");
+    const done = (value) => {
+      closeModal("modal-import");
+      $("#btn-import-replace").onclick = null;
+      $("#btn-import-append").onclick = null;
+      $("#btn-import-cancel").onclick = null;
+      resolve(value);
+    };
+    $("#btn-import-replace").onclick = () => done("replace");
+    $("#btn-import-append").onclick = () => done("append");
+    $("#btn-import-cancel").onclick = () => done(null);
+  });
+}
+
+/** Replace the songs of an existing playlist with Your Playlist, after confirmation. Keeps order and duplicates. */
+async function replaceExistingPlaylistWithCreator(playlistId) {
+  const pl = state.playlists.find(p => p.id === playlistId);
+  if (!pl) return toast("Pick a playlist to save to.", "error");
+  if (!state.creatorSelected.length) return toast("Add at least one song before saving changes.", "error");
+  const uris = replaceUris(state.creatorSelected);
+  if (!uris.length) return toast("No songs with Spotify links to save. Use Copy Tracklist or Download instead.", "error");
+  const skipped = state.creatorSelected.length - uris.length;
+  const where = state.mode === "demo" ? "your Demo Library" : "Spotify";
+  let currentCount = pl.trackCount;
+  try {
+    const fresh = await state.client.getPlaylist(playlistId);
+    if (fresh && Number.isFinite(fresh.trackCount)) currentCount = fresh.trackCount;
+  } catch {
+    // Use the count from the playlist list.
+  }
+  const ok = await askConfirm({
+    title: "Replace songs in this playlist?",
+    bodyHtml: "This replaces the " + currentCount + (currentCount === 1 ? " song" : " songs") + " now in <strong>" + esc(pl.name) +
+      "</strong> in " + where + " with the " + uris.length + (uris.length === 1 ? " song" : " songs") +
+      " in Your Playlist. The new order and any repeated songs are saved exactly as shown here." +
+      (skipped ? " " + skipped + " typed-in song" + (skipped === 1 ? "" : "s") + " without a Spotify link will be skipped." : ""),
+    confirmLabel: "Replace Songs",
+    danger: true
+  });
+  if (!ok) return;
+  try {
+    setProgress(30);
+    const res = await state.client.replacePlaylistTracks(playlistId, uris);
+    store.logActivity('Replaced songs in "' + pl.name + '"', "Confirmed " + res.totalCount + " songs saved");
+    await loadPlaylists();
+    setProgress(100);
+    renderAll();
+    toast("Saved " + res.totalCount + ' songs to "' + pl.name + '".', "success");
   } catch (err) {
     setProgress(100);
     toast(err.message, "error");
@@ -1251,11 +1591,20 @@ async function applyOrganizerTrackSequence(newTracks, actionSummary) {
   }
 }
 
+// Helpers used by the Track Focus lists (the 17:20 Track Focus update called these without defining them).
+function trackArtHtml(t) {
+  return coverHtml(t);
+}
+
+function trackDurationLabel(t) {
+  return Number(t && t.duration_ms) > 0 ? formatDuration(t.duration_ms) : "";
+}
+
 /* ==================== TRACK FOCUS BUILDER ==================== */
 
 function getFocusJiminFiltered() {
-  let list = state.focusJiminTracks.length ? state.focusJiminTracks : getFallbackJiminTracks();
-  if (state.focusHideVersions) list = filterHideVersions(list);
+  let list = state.focusJiminTracks.length ? state.focusJiminTracks : jiminCatalogTracks();
+  if (state.focusHideVersions) list = list.filter(t => !isVersionTitle(t.name));
   const q = (state.focusJiminFilter || "").trim().toLowerCase();
   if (q) {
     list = list.filter(t =>
@@ -1294,7 +1643,7 @@ function renderFocusJiminList() {
 
 async function ensureFocusJiminLoaded() {
   if (!state.focusJiminTracks.length) {
-    state.focusJiminTracks = getFallbackJiminTracks();
+    state.focusJiminTracks = jiminCatalogTracks();
     renderFocusJiminList();
   }
   try {
@@ -1308,7 +1657,7 @@ async function ensureFocusJiminLoaded() {
 
 function seedDefaultFocusIfEmpty() {
   if (state.focusItems.length === 0 && state.focusSupporting.length === 0) {
-    const jiminList = state.focusJiminTracks.length ? state.focusJiminTracks : getFallbackJiminTracks();
+    const jiminList = state.focusJiminTracks.length ? state.focusJiminTracks : jiminCatalogTracks();
     const who = jiminList.find(t => displayTrackTitle(t.name) === "WHO") || DEMO_CATALOG.find(t => t.name === "WHO");
     if (who) state.focusItems.push({ track: { ...who }, copies: 5 });
     // In Demo Mode, seed a mix of other artists + Jimin as supporting tracks.
@@ -1827,6 +2176,27 @@ function wireEvents() {
   $("#btn-creator-shuffle").addEventListener("click", shuffleCreatorPlaylist);
   $("#btn-creator-repeat").addEventListener("click", repeatCreatorSong);
   $("#creator-save-target").addEventListener("change", renderCreatorSaveTargets);
+  $("#btn-creator-import").addEventListener("click", importCreatorPlaylist);
+  $("#btn-creator-preview-close").addEventListener("click", closeCreatorPreview);
+  $("#btn-import-cancel-x").addEventListener("click", () => $("#btn-import-cancel").click());
+  ["#creator-jimin-list", "#creator-results", "#creator-selected-list"].forEach(sel => {
+    $(sel).addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cr-preview-list]");
+      if (!btn) return;
+      const t = previewTrackFromButton(btn);
+      if (t) showCreatorPreview(t, btn.dataset.crPreviewList + ":" + btn.dataset.crPreviewIdx);
+    });
+  });
+  $("#creator-target-preset").addEventListener("change", renderCreatorTargetStatus);
+  $("#creator-target-custom").addEventListener("input", renderCreatorTargetStatus);
+  $("#creator-target-kind").addEventListener("change", renderCreatorTargetStatus);
+  $("#btn-creator-fill-target").addEventListener("click", fillCreatorToTarget);
+  $("#btn-creator-trim-target").addEventListener("click", trimCreatorToTarget);
+  $("#creator-repeats-list").addEventListener("click", (e) => {
+    const one = e.target.closest("[data-cr-remove-extras]");
+    if (one) return removeCreatorExtras(one.dataset.crRemoveExtras);
+    if (e.target.closest("#btn-creator-remove-all-extras")) removeCreatorAllExtras();
+  });
   $("#creator-template-buttons").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-cr-template]");
     if (btn) useCreatorTemplate(btn.dataset.crTemplate);
