@@ -94,7 +94,7 @@
           <div class="card-head">
             <div>
               <h3 class="card-title">Connection &amp; Access Modes</h3>
-              <p class="card-sub">Connect with your own Spotify developer app, or build playlists without signing in.</p>
+              <p class="card-sub">Connect with your Spotify account, or build playlists without signing in.</p>
             </div>
           </div>
           <div id="dash-connection-status" class="notice notice-gold" style="margin-bottom:14px;">
@@ -108,7 +108,7 @@
           <div class="notice" style="font-size:0.82rem;">
             <strong>Good to know about Spotify:</strong>
             <ul style="margin:6px 0 0 18px; padding:0;">
-              <li><strong>Who can sign in:</strong> Spotify lets a personal developer app be used by its owner, who needs Spotify Premium, and up to 5 other people the owner adds. You can enter your own free Spotify Developer Client ID, or use Offline Export Mode without signing in.</li>
+              <li><strong>Who can sign in:</strong> Spotify lets a personal developer app be used by its owner, who needs Spotify Premium, and up to 5 other people the owner adds. This page uses the JIMERICA Spotify app, so you can sign in if JIMERICA has added your Spotify account. You can also use Demo Mode or Offline Export Mode without signing in.</li>
               <li><strong>Your password:</strong> You sign in on Spotify's own page, so this app never sees or stores your Spotify password. Your connection is kept only while this tab is open and is cleared when you disconnect or close the tab.</li>
               <li><strong>Suggested songs:</strong> These come from searching Spotify by artist, album and genre, because Spotify no longer offers its recommendations feature to new apps.</li>
             </ul>
@@ -548,21 +548,9 @@
         <h3 id="modal-connect-title">Connect to Spotify</h3>
         <button class="btn btn-ghost btn-sm" data-close-modal="modal-connect" type="button" aria-label="Close">✕</button>
       </div>
+      <p style="margin:0 0 12px;">You'll go to Spotify's own sign-in page and choose whether to let JIMERICA Playlist Studio manage your playlists. This page never sees or stores your Spotify password.</p>
       <div class="notice notice-gold" style="margin-bottom:12px;">
-        <strong>No Client ID is hard-coded here.</strong> Because Spotify's Personal tier limits each app to its owner (with Spotify Premium) plus up to 5 added users, enter your own Spotify Developer Client ID below, or use Demo / Offline mode without logging in.
-      </div>
-      <ol style="font-size:0.84rem; color:var(--muted); padding-left:18px; margin:0 0 14px;">
-        <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard</a> and create an app (Personal tier).</li>
-        <li>Under <strong>Redirect URIs</strong>, add this exact URL (note: for local testing, Spotify requires <code>127.0.0.1</code> rather than <code>localhost</code>):</li>
-      </ol>
-      <div class="inline-row" style="margin-bottom:14px;">
-        <div id="redirect-uri-display" class="code-box" style="flex:1;"></div>
-        <button id="btn-copy-redirect" class="btn btn-sm" type="button">Copy URI</button>
-      </div>
-      <div class="field">
-        <label for="input-client-id">Spotify Client ID (32-character hex)</label>
-        <input id="input-client-id" class="input" type="text" placeholder="Paste your Spotify Client ID" autocomplete="off" spellcheck="false">
-        <small>Only your public Client ID is saved in this browser. No client secret or password is ever used.</small>
+        Spotify lets the JIMERICA app be used by its owner and up to 5 other people the owner has added. If Spotify says your account isn't registered for this app, ask JIMERICA to add you.
       </div>
       <div id="connect-error" class="notice notice-red" hidden style="margin-top:8px;"></div>
       <div class="modal-foot">

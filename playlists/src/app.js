@@ -8,8 +8,7 @@ import {
   clearTokens,
   getDefaultRedirectUri,
   handleAuthCallback,
-  loadTokens,
-  validateClientId
+  loadTokens
 } from "./auth.js";
 import {
   createBackupPayload,
@@ -35,6 +34,9 @@ import {
   removeTrackIndices,
   sortTracks
 } from "./studio-logic.js";
+
+// Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
+const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
 
 const store = new StudioStore();
 const mockClient = new MockSpotifyClient();
@@ -191,7 +193,7 @@ function updateModeChrome() {
 async function setMode(mode) {
   state.mode = mode;
   if (mode === "live") {
-    const clientId = store.getClientId();
+    const clientId = JIMERICA_CLIENT_ID;
     state.client = new SpotifyApiClient({
       clientId,
       onProgress: ({ step, totalSteps }) => setProgress(Math.round((step / totalSteps) * 90))
@@ -1066,8 +1068,6 @@ function wireEvents() {
 
   // Connect modal & mode switches
   const openConnect = () => {
-    $("#redirect-uri-display").textContent = getDefaultRedirectUri();
-    $("#input-client-id").value = store.getClientId();
     $("#connect-error").hidden = true;
     openModal("modal-connect");
   };
@@ -1081,24 +1081,12 @@ function wireEvents() {
     setMode("demo");
   });
 
-  $("#btn-copy-redirect").addEventListener("click", () => {
-    copyTextToClipboard(getDefaultRedirectUri(), "Redirect URI copied");
-  });
-
   $("#btn-start-oauth").addEventListener("click", async () => {
-    const rawId = $("#input-client-id").value.trim();
-    const check = validateClientId(rawId);
     const errBox = $("#connect-error");
-    if (!check.valid) {
-      errBox.textContent = check.error;
-      errBox.hidden = false;
-      return;
-    }
     errBox.hidden = true;
-    store.setClientId(check.value);
     try {
       const { url } = await buildAuthorizationUrl({
-        clientId: check.value,
+        clientId: JIMERICA_CLIENT_ID,
         redirectUri: getDefaultRedirectUri()
       });
       window.location.assign(url);
@@ -1718,7 +1706,7 @@ async function init() {
       const tokens = await handleAuthCallback({
         search: window.location.search,
         redirectUri: getDefaultRedirectUri(),
-        clientId: store.getClientId()
+        clientId: JIMERICA_CLIENT_ID
       });
       window.history.replaceState({}, document.title, window.location.pathname);
       if (tokens) {
