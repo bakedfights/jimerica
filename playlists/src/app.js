@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js";
+} from "./auth.js?v=20261219-1622";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,10 +20,10 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js";
-import { SpotifyApiClient } from "./spotify-api.js";
-import { StudioStore } from "./storage.js";
+} from "./export.js?v=20261219-1622";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1622";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1622";
+import { StudioStore } from "./storage.js?v=20261219-1622";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
@@ -33,7 +33,7 @@ import {
   moveTrackInList,
   removeTrackIndices,
   sortTracks
-} from "./studio-logic.js";
+} from "./studio-logic.js?v=20261219-1622";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";

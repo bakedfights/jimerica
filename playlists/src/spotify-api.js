@@ -10,8 +10,8 @@
  * - HTTP 429 may be a transient rate limit OR "reason": "QUOTA_EXCEEDED".
  */
 
-import { isTokenExpired, loadTokens, refreshAccessToken } from "./auth.js";
-import { normalizeTrack } from "./studio-logic.js";
+import { isTokenExpired, loadTokens, refreshAccessToken } from "./auth.js?v=20261219-1622";
+import { normalizeTrack } from "./studio-logic.js?v=20261219-1622";
 
 export const SPOTIFY_API_BASE = "https://api.spotify.com/v1";
 export const MAX_ITEMS_PER_REQUEST = 100;
@@ -67,7 +67,9 @@ export class SpotifyApiClient {
   } = {}) {
     this.clientId = clientId;
     this.storage = storage;
-    this.fetchImpl = fetchImpl;
+    // Call fetch as a plain function. Calling it as this.fetchImpl(...) makes the
+    // browser reject it with "Illegal invocation".
+    this.fetchImpl = (...args) => fetchImpl(...args);
     this.sleepImpl = sleepImpl;
     this.maxRateLimitRetries = maxRateLimitRetries;
     this.onProgress = onProgress;
