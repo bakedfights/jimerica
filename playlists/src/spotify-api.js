@@ -10,8 +10,8 @@
  * - HTTP 429 may be a transient rate limit OR "reason": "QUOTA_EXCEEDED".
  */
 
-import { isTokenExpired, loadTokens, refreshAccessToken } from "./auth.js?v=20261219-1622";
-import { normalizeTrack } from "./studio-logic.js?v=20261219-1622";
+import { isTokenExpired, loadTokens, refreshAccessToken } from "./auth.js?v=20261219-1700";
+import { normalizeTrack } from "./studio-logic.js?v=20261219-1700";
 
 export const SPOTIFY_API_BASE = "https://api.spotify.com/v1";
 export const MAX_ITEMS_PER_REQUEST = 100;
@@ -363,6 +363,36 @@ export class SpotifyApiClient {
     const data = await this.request(`/search?${params.toString()}`);
     const items = data?.tracks?.items || [];
     return items.map((t, i) => normalizeTrack(t, i));
+  }
+
+  /**
+   * Look up details for known track IDs. Tries Get Several Tracks (GET /tracks?ids=, restored for
+   * the Personal tier in Dec 2026) in chunks, then GET /tracks/{id} for anything still missing.
+   * Never throws: IDs that can't be loaded are simply absent from the returned map.
+   */
+  async getTracksByIds(ids = []) {
+    const found = new Map();
+    const clean = [...new Set(ids.filter(Boolean))];
+    for (const chunk of chunkArray(clean, 50)) {
+      try {
+        const data = await this.request(`/tracks?ids=${chunk.map(encodeURIComponent).join(",")}`);
+        for (const t of data?.tracks || []) {
+          if (t && t.id) found.set(t.id, normalizeTrack(t));
+        }
+      } catch (err) {
+        if (err instanceof SpotifyApiError && err.status === 429) break;
+      }
+    }
+    const missing = clean.filter(id => !found.has(id));
+    for (const id of missing) {
+      try {
+        const t = await this.request(`/tracks/${encodeURIComponent(id)}`);
+        if (t && t.id) found.set(t.id, normalizeTrack(t));
+      } catch (err) {
+        if (err instanceof SpotifyApiError && (err.status === 429 || err.status === 401 || err.status === 403)) break;
+      }
+    }
+    return found;
   }
 
   /**

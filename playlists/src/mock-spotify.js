@@ -5,7 +5,7 @@
  * 3) Automated end-to-end tests of playlist creation, editing, sorting, merging & Track Focus
  */
 
-import { normalizeTrack } from "./studio-logic.js?v=20261219-1622";
+import { normalizeTrack } from "./studio-logic.js?v=20261219-1700";
 
 export const DEMO_CATALOG = [
   {
@@ -362,7 +362,7 @@ export class MockSpotifyClient {
     return { snapshot_id: pl.snapshot_id };
   }
 
-  async searchTracks(query, { limit = 10 } = {}) {
+  async searchTracks(query, { limit = 10, offset = 0 } = {}) {
     const q = String(query || "").toLowerCase().replace(/(artist|album|genre):"?([^"]+)"?/g, "$2").trim();
     if (!q) return DEMO_CATALOG.slice(0, limit);
     const terms = q.split(/\s+/).filter(Boolean);
@@ -370,7 +370,8 @@ export class MockSpotifyClient {
       const hay = `${t.name} ${t.artist} ${t.album} ${t.release_date}`.toLowerCase();
       return terms.some(term => hay.includes(term));
     });
-    return (matched.length ? matched : DEMO_CATALOG).slice(0, limit);
+    const start = Math.max(0, Number(offset || 0));
+    return (matched.length ? matched : DEMO_CATALOG).slice(start, start + limit);
   }
 
   async getSuggestedTracks(seedTracks = [], { excludeUris = [] } = {}) {

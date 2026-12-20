@@ -1,3 +1,4 @@
+import { displayTrackTitle } from "./jimin-catalog.js?v=20261219-1700";
 /**
  * Export & backup utilities for both connected Spotify playlists and offline tracklists.
  */
@@ -43,7 +44,7 @@ export function createBackupPayload(playlist, tracks) {
       position: index + 1,
       id: t.id || null,
       uri: t.uri || null,
-      name: t.name || "Unknown Track",
+      name: displayTrackTitle(t.name || "Unknown Track"),
       artists: Array.isArray(t.artists) ? t.artists : [t.artist || "Unknown Artist"],
       album: t.album || "",
       release_date: t.release_date || "",
@@ -79,7 +80,7 @@ export function exportAsText(playlistName, tracks) {
     const artist = Array.isArray(t.artists) ? t.artists.join(", ") : (t.artist || "Unknown Artist");
     const dur = t.duration_ms ? ` [${formatDuration(t.duration_ms)}]` : "";
     const tag = t.role === "focus" ? " ★" : "";
-    return `${i + 1}. ${t.name} — ${artist}${dur}${tag}`;
+    return `${i + 1}. ${displayTrackTitle(t.name)} — ${artist}${dur}${tag}`;
   });
   return [...header, ...lines].join("\n");
 }
@@ -103,7 +104,7 @@ export function exportAsCsv(tracks) {
   const headers = ["Position", "Title", "Artists", "Album", "Release Date", "Duration", "Spotify URI", "Role"];
   const rows = tracks.map((t, i) => [
     i + 1,
-    t.name || "",
+    displayTrackTitle(t.name || ""),
     Array.isArray(t.artists) ? t.artists.join("; ") : (t.artist || ""),
     t.album || "",
     t.release_date || "",

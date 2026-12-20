@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js?v=20261219-1622";
+} from "./auth.js?v=20261219-1700";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,10 +20,10 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js?v=20261219-1622";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1622";
-import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1622";
-import { StudioStore } from "./storage.js?v=20261219-1622";
+} from "./export.js?v=20261219-1700";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1700";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1700";
+import { StudioStore } from "./storage.js?v=20261219-1700";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
@@ -33,7 +33,16 @@ import {
   moveTrackInList,
   removeTrackIndices,
   sortTracks
-} from "./studio-logic.js?v=20261219-1622";
+} from "./studio-logic.js?v=20261219-1700";
+import {
+  appendUniqueTracks,
+  filterJiminTracksByAlbum,
+  isJiminName,
+  isJiminSearchText,
+  jiminCatalogTracks,
+  mergeJiminDetails,
+  displayTrackTitle
+} from "./jimin-catalog.js?v=20261219-1700";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -50,6 +59,7 @@ const state = {
 
   // Creator workspace
   creatorResults: [],
+  creatorPager: null, // { client, queries: [{ q, offset, done }], heading } for Load more
   creatorSelected: [],
 
   // Organizer workspace
@@ -61,6 +71,7 @@ const state = {
 
   // Track Focus workspace
   focusSearchResults: [],
+  focusPager: null, // { client, q, offset, done } for Load more
   focusItems: [], // [{ track, copies }]
   focusSupporting: [],
   focusPreview: null,
@@ -426,46 +437,106 @@ async function backupPlaylistById(playlistId) {
 
 /* ==================== PLAYLIST CREATOR ==================== */
 
+const SEARCH_PAGE_SIZE = 10;
+
+function loadMoreButtonHtml(id) {
+  return `<div class="load-more-row" style="display:flex; justify-content:center; margin-top:8px;">
+      <button id="${id}" class="btn btn-sm" type="button">Load more</button>
+    </div>`;
+}
+
+function trackDurationLabel(t) {
+  return t.duration_ms ? formatDuration(t.duration_ms) : "—";
+}
+
+/**
+ * Full list of Jimin songs tracked by JIMERICA. In signed-in mode, album, duration and
+ * availability are filled in from Spotify when possible; failures keep the embedded entries.
+ */
+async function loadJiminSongList({ song = "", album = "" } = {}) {
+  let tracks = jiminCatalogTracks({ song });
+  if (state.mode === "live" && state.client && typeof state.client.getTracksByIds === "function" && tracks.length) {
+    try {
+      const details = await state.client.getTracksByIds(tracks.map(t => t.id));
+      tracks = mergeJiminDetails(tracks, details);
+    } catch {
+      // Keep the embedded list.
+    }
+  }
+  return filterJiminTracksByAlbum(tracks, album);
+}
+
 async function runCreatorSearch() {
-  const queries = buildCreatorSearchQueries({
+  const fields = {
     artist: $("#cr-artist").value,
     song: $("#cr-song").value,
     album: $("#cr-album").value,
     genre: $("#cr-genre").value,
     mood: $("#cr-mood").value,
     description: $("#cr-desc-prompt").value
-  });
+  };
+  const queries = buildCreatorSearchQueries(fields);
 
   if (!queries.length) {
     toast("Enter an artist, song, album, genre, mood, or description to search.", "error");
     return;
   }
 
-  if (!state.client) {
-    // Offline mode searches the local quick-pick catalog
-    const results = await mockClient.searchTracks(queries[0], { limit: 10 });
-    state.creatorResults = results;
-    renderCreatorResults("Offline quick-pick catalog matches");
+  state.creatorPager = null;
+
+  if (isJiminName(fields.artist)) {
+    try {
+      setProgress(35);
+      const tracks = await loadJiminSongList({ song: fields.song, album: fields.album });
+      state.creatorResults = tracks;
+      setProgress(100);
+      renderCreatorResults(`All Jimin songs tracked by JIMERICA (${tracks.length} tracks)`);
+    } catch (err) {
+      setProgress(100);
+      toast(err.message, "error");
+    }
     return;
   }
 
+  const client = state.client || mockClient;
+  const usedQueries = state.client ? queries.slice(0, 2) : queries.slice(0, 1);
+  const pager = {
+    client,
+    queries: usedQueries.map(q => ({ q, offset: 0, done: false })),
+    heading: state.client ? "Search results" : "Offline quick-pick catalog matches"
+  };
+
   try {
     setProgress(35);
-    const seen = new Set();
-    const combined = [];
-    for (const q of queries.slice(0, 2)) {
-      const batch = await state.client.searchTracks(q, { limit: 10 });
-      for (const t of batch) {
-        const key = t.uri || `${t.name}::${t.artist}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          combined.push(t);
-        }
-      }
-    }
-    state.creatorResults = combined;
+    state.creatorResults = [];
+    await fetchCreatorPages(pager);
+    state.creatorPager = pager;
     setProgress(100);
-    renderCreatorResults(`Search results (${combined.length} tracks)`);
+    renderCreatorResults(state.client ? `Search results (${state.creatorResults.length} tracks)` : pager.heading);
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+async function fetchCreatorPages(pager) {
+  for (const entry of pager.queries) {
+    if (entry.done) continue;
+    const batch = await pager.client.searchTracks(entry.q, { limit: SEARCH_PAGE_SIZE, offset: entry.offset });
+    entry.offset += SEARCH_PAGE_SIZE;
+    if (!batch || batch.length < SEARCH_PAGE_SIZE) entry.done = true;
+    state.creatorResults = appendUniqueTracks(state.creatorResults, batch || []);
+  }
+}
+
+async function loadMoreCreatorResults() {
+  const pager = state.creatorPager;
+  if (!pager) return;
+  try {
+    setProgress(40);
+    await fetchCreatorPages(pager);
+    setProgress(100);
+    renderCreatorResults(`${pager.heading} (${state.creatorResults.length} tracks)`);
   } catch (err) {
     setProgress(100);
     toast(err.message, "error");
@@ -488,6 +559,7 @@ async function runCreatorSuggestions() {
     const client = state.client || mockClient;
     const suggested = await client.getSuggestedTracks(seed, { excludeUris, genre, mood });
     state.creatorResults = suggested;
+    state.creatorPager = null;
     setProgress(100);
     renderCreatorResults(`Suggested Tracks via catalog search (${suggested.length} tracks)`);
   } catch (err) {
@@ -503,19 +575,22 @@ function renderCreatorResults(heading = "") {
     return;
   }
   const headerHtml = heading ? `<div class="badge badge-gold" style="align-self:flex-start; margin-bottom:4px;">${esc(heading)}</div>` : "";
+  const more = state.creatorPager && state.creatorPager.queries.some(e => !e.done);
   wrap.innerHTML = headerHtml + state.creatorResults.map((t, idx) => `
     <div class="track-row">
       <span class="track-num">${idx + 1}</span>
       <div class="track-info">
-        <div class="track-title">${esc(t.name)}</div>
+        <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
         <div class="track-sub">${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ""}${t.release_date ? ` (${esc(t.release_date.slice(0, 4))})` : ""}</div>
       </div>
       <div class="track-right">
-        <span class="track-dur">${formatDuration(t.duration_ms)}</span>
+        <span class="track-dur">${trackDurationLabel(t)}</span>
         <button class="btn btn-sm" data-cr-add="${idx}" type="button">+ Add</button>
       </div>
     </div>
-  `).join("");
+  `).join("") + (more ? loadMoreButtonHtml("btn-creator-load-more") : "");
+  const moreBtn = $("#btn-creator-load-more");
+  if (moreBtn) moreBtn.addEventListener("click", loadMoreCreatorResults);
 }
 
 function renderCreatorSelected() {
@@ -532,7 +607,7 @@ function renderCreatorSelected() {
     <div class="track-row">
       <span class="track-num">${idx + 1}</span>
       <div class="track-info">
-        <div class="track-title">${esc(t.name)}</div>
+        <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
         <div class="track-sub">${esc(t.artist)}</div>
       </div>
       <div class="track-right">
@@ -708,7 +783,7 @@ function renderDuplicateReviewPanel(dupInfo) {
   const list = $("#org-dup-list");
   list.innerHTML = dupInfo.groups.map(g => `
     <div class="card" style="padding:12px 14px; background:var(--bg-subtle); box-shadow:none;">
-      <div style="font-weight:700; margin-bottom:6px;">${esc(g.track.name)} <span style="color:var(--muted); font-weight:500;">— ${esc(g.track.artist)} (${g.occurrences.length} copies)</span></div>
+      <div style="font-weight:700; margin-bottom:6px;">${esc(displayTrackTitle(g.track.name))} <span style="color:var(--muted); font-weight:500;">— ${esc(g.track.artist)} (${g.occurrences.length} copies)</span></div>
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
         ${g.occurrences.map((occ, occNum) => `
           <label class="chip" style="cursor:pointer;">
@@ -743,7 +818,7 @@ function renderOrganizerTracksList() {
       <span class="track-num">${idx + 1}</span>
       <div class="track-info">
         <div class="track-title">
-          ${esc(track.name)}
+          ${esc(displayTrackTitle(track.name))}
           ${!track.is_playable ? `<span class="badge badge-red">${esc(track.unavailableReason || "Unavailable")}</span>` : ""}
         </div>
         <div class="track-sub">${esc(track.artist)}${track.album ? ` · ${esc(track.album)}` : ""}${track.release_date ? ` · ${esc(track.release_date)}` : ""}</div>
@@ -824,7 +899,7 @@ function renderFocusWorkspace() {
     focusWrap.innerHTML = state.focusItems.map((item, idx) => `
       <div class="focus-item-row">
         <div class="track-info">
-          <div class="track-title">★ ${esc(item.track.name)}</div>
+          <div class="track-title">★ ${esc(displayTrackTitle(item.track.name))}</div>
           <div class="track-sub">${esc(item.track.artist)} · ${formatDuration(item.track.duration_ms)}</div>
         </div>
         <div class="copy-stepper">
@@ -847,7 +922,7 @@ function renderFocusWorkspace() {
       <div class="track-row">
         <span class="track-num">${idx + 1}</span>
         <div class="track-info">
-          <div class="track-title">${esc(t.name)}</div>
+          <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
           <div class="track-sub">${esc(t.artist)}</div>
         </div>
         <div class="track-right">
@@ -884,7 +959,7 @@ function renderFocusWorkspace() {
       <div class="track-row ${t.role === "focus" ? "focus-row" : ""}">
         <span class="track-num">${i + 1}</span>
         <div class="track-info">
-          <div class="track-title">${t.role === "focus" ? "★ " : ""}${esc(t.name)}</div>
+          <div class="track-title">${t.role === "focus" ? "★ " : ""}${esc(displayTrackTitle(t.name))}</div>
           <div class="track-sub">${esc(t.artist)}</div>
         </div>
         <div class="track-right">
@@ -903,20 +978,68 @@ function renderFocusSearchResults(tracks) {
     wrap.innerHTML = `<div class="empty-state">No tracks found. Try another search or enter a manual song title above.</div>`;
     return;
   }
+  const more = state.focusPager && !state.focusPager.done;
   wrap.innerHTML = tracks.map((t, idx) => `
     <div class="track-row">
       <span class="track-num">${idx + 1}</span>
       <div class="track-info">
-        <div class="track-title">${esc(t.name)}</div>
+        <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
         <div class="track-sub">${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ""}</div>
       </div>
       <div class="track-right">
-        <span class="track-dur">${formatDuration(t.duration_ms)}</span>
+        <span class="track-dur">${trackDurationLabel(t)}</span>
         <button class="btn btn-primary btn-sm" data-fs-focus="${idx}" type="button">+ Focus</button>
         <button class="btn btn-sm" data-fs-support="${idx}" type="button">+ Support</button>
       </div>
     </div>
-  `).join("");
+  `).join("") + (more ? loadMoreButtonHtml("btn-focus-load-more") : "");
+  const moreBtn = $("#btn-focus-load-more");
+  if (moreBtn) moreBtn.addEventListener("click", loadMoreFocusResults);
+}
+
+async function runFocusSearch() {
+  const q = $("#focus-search-input").value.trim();
+  state.focusPager = null;
+  if (!q) return renderFocusSearchResults(DEMO_CATALOG.filter(t => t.is_playable));
+  if (isJiminSearchText(q)) {
+    try {
+      setProgress(35);
+      const tracks = await loadJiminSongList();
+      setProgress(100);
+      renderFocusSearchResults(tracks);
+    } catch (err) {
+      setProgress(100);
+      toast(err.message, "error");
+    }
+    return;
+  }
+  try {
+    setProgress(35);
+    const client = state.client || mockClient;
+    const results = await client.searchTracks(q, { limit: SEARCH_PAGE_SIZE, offset: 0 });
+    state.focusPager = { client, q, offset: SEARCH_PAGE_SIZE, done: results.length < SEARCH_PAGE_SIZE };
+    setProgress(100);
+    renderFocusSearchResults(appendUniqueTracks([], results));
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+async function loadMoreFocusResults() {
+  const pager = state.focusPager;
+  if (!pager) return;
+  try {
+    setProgress(40);
+    const batch = await pager.client.searchTracks(pager.q, { limit: SEARCH_PAGE_SIZE, offset: pager.offset });
+    pager.offset += SEARCH_PAGE_SIZE;
+    if (!batch || batch.length < SEARCH_PAGE_SIZE) pager.done = true;
+    setProgress(100);
+    renderFocusSearchResults(appendUniqueTracks(state.focusSearchResults, batch || []));
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
 }
 
 async function saveFocusPlaylist() {
@@ -1044,7 +1167,7 @@ function showBackupPreview(backupObj) {
     <div class="track-row">
       <span class="track-num">${i + 1}</span>
       <div class="track-info">
-        <div class="track-title">${esc(t.name)}</div>
+        <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
         <div class="track-sub">${esc((t.artists || []).join(", "))}</div>
       </div>
       <span class="track-dur">${formatDuration(t.duration_ms)}</span>
@@ -1458,7 +1581,7 @@ function wireEvents() {
       const tr = state.orgTracks[i];
       const ok = await askConfirm({
         title: "Remove Track?",
-        bodyHtml: `Remove <strong>${esc(tr.name)}</strong> (position #${i + 1}) from this playlist?`,
+        bodyHtml: `Remove <strong>${esc(displayTrackTitle(tr.name))}</strong> (position #${i + 1}) from this playlist?`,
         confirmLabel: "Remove Track",
         danger: true
       });
@@ -1512,7 +1635,7 @@ function wireEvents() {
     const sourceName = sourcePl?.name || "this playlist";
     const ok = await askConfirm({
       title: "Move Track?",
-      bodyHtml: `Move <strong>${esc(tr.name)}</strong> (position #${idx + 1}) from <strong>${esc(sourceName)}</strong> to <strong>${esc(targetName)}</strong>? It will be added to ${esc(targetName)} first and removed from ${esc(sourceName)} only after Spotify confirms the addition. Other copies of this song stay in place.`,
+      bodyHtml: `Move <strong>${esc(displayTrackTitle(tr.name))}</strong> (position #${idx + 1}) from <strong>${esc(sourceName)}</strong> to <strong>${esc(targetName)}</strong>? It will be added to ${esc(targetName)} first and removed from ${esc(sourceName)} only after Spotify confirms the addition. Other copies of this song stay in place.`,
       confirmLabel: "Move Track",
       danger: true
     });
@@ -1564,22 +1687,10 @@ function wireEvents() {
   });
 
   // Track Focus events
-  $("#btn-focus-search").addEventListener("click", async () => {
-    const q = $("#focus-search-input").value.trim();
-    if (!q) return renderFocusSearchResults(DEMO_CATALOG.filter(t => t.is_playable));
-    try {
-      setProgress(35);
-      const client = state.client || mockClient;
-      const results = await client.searchTracks(q, { limit: 10 });
-      setProgress(100);
-      renderFocusSearchResults(results);
-    } catch (err) {
-      setProgress(100);
-      toast(err.message, "error");
-    }
-  });
-  $("#btn-focus-quick-jimin").addEventListener("click", () => {
-    renderFocusSearchResults(DEMO_CATALOG.filter(t => t.is_playable));
+  $("#btn-focus-search").addEventListener("click", runFocusSearch);
+  $("#btn-focus-quick-jimin").addEventListener("click", async () => {
+    state.focusPager = null;
+    renderFocusSearchResults(await loadJiminSongList());
   });
 
   const addManualFocusTrack = (role) => {
