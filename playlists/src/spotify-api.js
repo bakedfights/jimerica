@@ -10,8 +10,8 @@
  * - HTTP 429 may be a transient rate limit OR "reason": "QUOTA_EXCEEDED".
  */
 
-import { isTokenExpired, loadTokens, refreshAccessToken } from "./auth.js?v=20261219-1712";
-import { normalizeTrack } from "./studio-logic.js?v=20261219-1712";
+import { isTokenExpired, loadTokens, refreshAccessToken } from "./auth.js?v=20261219-1714";
+import { normalizeTrack } from "./studio-logic.js?v=20261219-1714";
 
 export const SPOTIFY_API_BASE = "https://api.spotify.com/v1";
 export const MAX_ITEMS_PER_REQUEST = 100;

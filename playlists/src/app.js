@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js?v=20261219-1712";
+} from "./auth.js?v=20261219-1714";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,10 +20,10 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js?v=20261219-1712";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1712";
-import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1712";
-import { StudioStore } from "./storage.js?v=20261219-1712";
+} from "./export.js?v=20261219-1714";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1714";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1714";
+import { StudioStore } from "./storage.js?v=20261219-1714";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
@@ -33,7 +33,7 @@ import {
   moveTrackInList,
   removeTrackIndices,
   sortTracks
-} from "./studio-logic.js?v=20261219-1712";
+} from "./studio-logic.js?v=20261219-1714";
 import {
   appendUniqueTracks,
   filterJiminTracksByAlbum,
@@ -42,7 +42,7 @@ import {
   jiminCatalogTracks,
   mergeJiminDetails,
   displayTrackTitle
-} from "./jimin-catalog.js?v=20261219-1712";
+} from "./jimin-catalog.js?v=20261219-1714";
 import {
   CREATOR_TEMPLATES,
   JIMIN_GROUPS,
@@ -57,7 +57,7 @@ import {
   shuffleTracks,
   spreadSongCopies,
   tracksInGroup
-} from "./creator-tools.js?v=20261219-1712";
+} from "./creator-tools.js?v=20261219-1714";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -178,7 +178,23 @@ function applyTheme(theme) {
   store.setTheme(theme);
 }
 
-function switchView(viewName) {
+const VALID_VIEWS = new Set(["dashboard", "library", "creator", "organizer", "focus"]);
+const ACTIVE_VIEW_STORAGE_KEY = "jimerica_playlist_active_view";
+
+function getSavedView() {
+  const hashView = String(window.location.hash || "").replace(/^#/, "").trim().toLowerCase();
+  if (VALID_VIEWS.has(hashView)) return hashView;
+  try {
+    const stored = String(window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY) || "").trim().toLowerCase();
+    if (VALID_VIEWS.has(stored)) return stored;
+  } catch {
+    // sessionStorage unavailable
+  }
+  return "dashboard";
+}
+
+function switchView(viewName, { updateHash = true } = {}) {
+  if (!VALID_VIEWS.has(viewName)) return;
   state.activeView = viewName;
   $$(".view").forEach(v => v.classList.toggle("active", v.id === `view-${viewName}`));
   $$(".nav-tab").forEach(tab => {
@@ -186,6 +202,21 @@ function switchView(viewName) {
     tab.classList.toggle("active", active);
     tab.setAttribute("aria-selected", String(active));
   });
+  try {
+    window.sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, viewName);
+  } catch {
+    // ignore storage errors
+  }
+  if (updateHash && !/(?:^|[#&])tracklist=/.test(window.location.hash || "")) {
+    const nextHash = `#${viewName}`;
+    if (window.location.hash !== nextHash) {
+      try {
+        window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${nextHash}`);
+      } catch {
+        // ignore history errors
+      }
+    }
+  }
   if (viewName === "organizer") renderOrganizerSelector();
   if (viewName === "focus") renderFocusWorkspace();
   updateCreatorMobileBar();
@@ -2218,21 +2249,34 @@ async function init() {
   applyTheme(store.getTheme());
   wireEvents();
 
+  const initialView = getSavedView();
+  if (initialView !== "dashboard") {
+    switchView(initialView);
+  }
+  window.addEventListener("hashchange", () => {
+    const hashView = String(window.location.hash || "").replace(/^#/, "").trim().toLowerCase();
+    if (VALID_VIEWS.has(hashView) && hashView !== state.activeView) {
+      switchView(hashView, { updateHash: false });
+    }
+  });
+
   // Handle Spotify OAuth callback if returning with ?code= or ?error=
   if (window.location.search.includes("code=") || window.location.search.includes("error=")) {
+    const cleanUrl = `${window.location.pathname}${initialView !== "dashboard" ? `#${initialView}` : ""}`;
     try {
       const tokens = await handleAuthCallback({
         search: window.location.search,
         redirectUri: getDefaultRedirectUri(),
         clientId: JIMERICA_CLIENT_ID
       });
-      window.history.replaceState({}, document.title, window.location.pathname);
+      window.history.replaceState({}, document.title, cleanUrl);
       if (tokens) {
         await setMode("live");
+        loadCreatorTracklistFromLink();
         return;
       }
     } catch (err) {
-      window.history.replaceState({}, document.title, window.location.pathname);
+      window.history.replaceState({}, document.title, cleanUrl);
       toast(err.message, "error");
     }
   }
