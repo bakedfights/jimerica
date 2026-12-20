@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js?v=20261219-1714";
+} from "./auth.js?v=20261219-1720";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,10 +20,10 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js?v=20261219-1714";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1714";
-import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1714";
-import { StudioStore } from "./storage.js?v=20261219-1714";
+} from "./export.js?v=20261219-1720";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1720";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1720";
+import { StudioStore } from "./storage.js?v=20261219-1720";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
@@ -33,7 +33,7 @@ import {
   moveTrackInList,
   removeTrackIndices,
   sortTracks
-} from "./studio-logic.js?v=20261219-1714";
+} from "./studio-logic.js?v=20261219-1720";
 import {
   appendUniqueTracks,
   filterJiminTracksByAlbum,
@@ -42,7 +42,7 @@ import {
   jiminCatalogTracks,
   mergeJiminDetails,
   displayTrackTitle
-} from "./jimin-catalog.js?v=20261219-1714";
+} from "./jimin-catalog.js?v=20261219-1720";
 import {
   CREATOR_TEMPLATES,
   JIMIN_GROUPS,
@@ -57,7 +57,7 @@ import {
   shuffleTracks,
   spreadSongCopies,
   tracksInGroup
-} from "./creator-tools.js?v=20261219-1714";
+} from "./creator-tools.js?v=20261219-1720";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -89,6 +89,9 @@ const state = {
   orgSelectedDupIndices: new Set(),
 
   // Track Focus workspace
+  focusJiminTracks: [],
+  focusJiminFilter: "",
+  focusHideVersions: false,
   focusSearchResults: [],
   focusPager: null, // { client, q, offset, done } for Load more
   focusItems: [], // [{ track, copies }]
@@ -218,7 +221,7 @@ function switchView(viewName, { updateHash = true } = {}) {
     }
   }
   if (viewName === "organizer") renderOrganizerSelector();
-  if (viewName === "focus") renderFocusWorkspace();
+  if (viewName === "focus") { renderFocusWorkspace(); ensureFocusJiminLoaded(); }
   updateCreatorMobileBar();
 }
 
@@ -311,7 +314,12 @@ function renderAll() {
   renderLibrary();
   renderCreatorSelected();
   renderOrganizerSelector();
+  if (mode === "live") {
+    state.focusSupporting = state.focusSupporting.filter(t => !String(t.id || "").startsWith("0K69172222"));
+    state.focusJiminTracks = [];
+  }
   renderFocusWorkspace();
+  if (state.activeView === "focus") ensureFocusJiminLoaded();
 }
 
 /* ==================== DASHBOARD ==================== */
@@ -1245,22 +1253,85 @@ async function applyOrganizerTrackSequence(newTracks, actionSummary) {
 
 /* ==================== TRACK FOCUS BUILDER ==================== */
 
+function getFocusJiminFiltered() {
+  let list = state.focusJiminTracks.length ? state.focusJiminTracks : getFallbackJiminTracks();
+  if (state.focusHideVersions) list = filterHideVersions(list);
+  const q = (state.focusJiminFilter || "").trim().toLowerCase();
+  if (q) {
+    list = list.filter(t =>
+      displayTrackTitle(t.name).toLowerCase().includes(q) ||
+      (t.album || "").toLowerCase().includes(q)
+    );
+  }
+  return list;
+}
+
+function renderFocusJiminList() {
+  const wrap = $("#focus-jimin-list");
+  if (!wrap) return;
+  const list = getFocusJiminFiltered();
+  const countEl = $("#focus-jimin-count");
+  if (countEl) countEl.textContent = `${list.length} song${list.length === 1 ? "" : "s"}`;
+  if (!list.length) {
+    wrap.innerHTML = `<div class="empty-state">No Jimin songs match that filter.</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map((t, idx) => `
+    <div class="track-row">
+      ${trackArtHtml(t)}
+      <div class="track-info">
+        <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
+        <div class="track-sub">${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ""}</div>
+      </div>
+      <div class="track-right">
+        <span class="track-dur">${trackDurationLabel(t)}</span>
+        <button class="btn btn-primary btn-sm" data-fj-focus="${idx}" type="button">+ Focus</button>
+        <button class="btn btn-sm" data-fj-support="${idx}" type="button">+ Support</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function ensureFocusJiminLoaded() {
+  if (!state.focusJiminTracks.length) {
+    state.focusJiminTracks = getFallbackJiminTracks();
+    renderFocusJiminList();
+  }
+  try {
+    const loaded = await loadJiminSongList();
+    state.focusJiminTracks = loaded;
+    renderFocusJiminList();
+  } catch {
+    // keep fallback list
+  }
+}
+
 function seedDefaultFocusIfEmpty() {
   if (state.focusItems.length === 0 && state.focusSupporting.length === 0) {
-    const who = DEMO_CATALOG.find(t => t.name === "WHO");
-    const beMine = DEMO_CATALOG.find(t => t.name === "Be Mine");
-    const likeCrazy = DEMO_CATALOG.find(t => t.name === "Like Crazy");
-    const slowDance = DEMO_CATALOG.find(t => t.name === "Slow Dance (feat. Sofia Carson)");
-    if (who) state.focusItems.push({ track: who, copies: 5 });
-    if (beMine) state.focusSupporting.push(beMine);
-    if (likeCrazy) state.focusSupporting.push(likeCrazy);
-    if (slowDance) state.focusSupporting.push(slowDance);
+    const jiminList = state.focusJiminTracks.length ? state.focusJiminTracks : getFallbackJiminTracks();
+    const who = jiminList.find(t => displayTrackTitle(t.name) === "WHO") || DEMO_CATALOG.find(t => t.name === "WHO");
+    if (who) state.focusItems.push({ track: { ...who }, copies: 5 });
+    // In Demo Mode, seed a mix of other artists + Jimin as supporting tracks.
+    // In Live Spotify mode, leave supporting songs clean so every saved URI is real.
+    if (state.mode !== "live") {
+      const demoSup = ["Dynamite", "Kill Bill", "Blinding Lights", "Like Crazy"]
+        .map(n => DEMO_CATALOG.find(t => t.name === n))
+        .filter(Boolean);
+      for (const tr of demoSup) state.focusSupporting.push({ ...tr });
+    }
     if (!$("#focus-pl-name").value) $("#focus-pl-name").value = "WHO Track Focus Playlist";
   }
 }
 
 function renderFocusWorkspace() {
   seedDefaultFocusIfEmpty();
+  renderFocusJiminList();
+  if (!state.focusSearchResults.length) {
+    const wrap = $("#focus-search-results");
+    if (wrap) {
+      wrap.innerHTML = `<div class="empty-state">Search any artist or song above (like BTS, SZA, The Weeknd or Jimin) to add supporting songs.</div>`;
+    }
+  }
 
   // Existing playlist target selector
   const exSel = $("#focus-existing-select");
@@ -1358,15 +1429,14 @@ function renderFocusSearchResults(tracks) {
   const more = state.focusPager && !state.focusPager.done;
   wrap.innerHTML = tracks.map((t, idx) => `
     <div class="track-row">
-      <span class="track-num">${idx + 1}</span>
+      ${trackArtHtml(t)}
       <div class="track-info">
         <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
         <div class="track-sub">${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ""}</div>
       </div>
       <div class="track-right">
         <span class="track-dur">${trackDurationLabel(t)}</span>
-        <button class="btn btn-primary btn-sm" data-fs-focus="${idx}" type="button">+ Focus</button>
-        <button class="btn btn-sm" data-fs-support="${idx}" type="button">+ Support</button>
+        <button class="btn btn-primary btn-sm" data-fs-support="${idx}" type="button">+ Support</button>
       </div>
     </div>
   `).join("") + (more ? loadMoreButtonHtml("btn-focus-load-more") : "");
@@ -2125,32 +2195,19 @@ function wireEvents() {
   });
 
   // Track Focus events
-  $("#btn-focus-search").addEventListener("click", runFocusSearch);
-  $("#btn-focus-quick-jimin").addEventListener("click", async () => {
-    state.focusPager = null;
-    renderFocusSearchResults(await loadJiminSongList());
+  $("#focus-jimin-filter").addEventListener("input", (e) => {
+    state.focusJiminFilter = e.target.value;
+    renderFocusJiminList();
   });
-
-  const addManualFocusTrack = (role) => {
-    const title = ($("#focus-manual-title").value || "").trim();
-    const artist = ($("#focus-manual-artist").value || "").trim() || "Unknown Artist";
-    if (!title) return toast("Enter a song title first.", "error");
-    const track = {
-      id: null, uri: null, name: title, artists: [artist], artist,
-      album: "", duration_ms: 195000, is_playable: true
-    };
-    if (role === "focus") state.focusItems.push({ track, copies: 5 });
-    else state.focusSupporting.push(track);
-    $("#focus-manual-title").value = "";
-    renderFocusWorkspace();
-  };
-  $("#btn-focus-add-manual-focus").addEventListener("click", () => addManualFocusTrack("focus"));
-  $("#btn-focus-add-manual-support").addEventListener("click", () => addManualFocusTrack("support"));
-
-  $("#focus-search-results").addEventListener("click", (e) => {
-    const fBtn = e.target.closest("[data-fs-focus]");
+  $("#focus-jimin-hide-versions").addEventListener("change", (e) => {
+    state.focusHideVersions = e.target.checked;
+    renderFocusJiminList();
+  });
+  $("#focus-jimin-list").addEventListener("click", (e) => {
+    const list = getFocusJiminFiltered();
+    const fBtn = e.target.closest("[data-fj-focus]");
     if (fBtn) {
-      const t = state.focusSearchResults[Number(fBtn.dataset.fsFocus)];
+      const t = list[Number(fBtn.dataset.fjFocus)];
       if (t) {
         const existing = state.focusItems.find(fi => fi.track.uri && fi.track.uri === t.uri);
         if (existing) existing.copies += 1;
@@ -2159,6 +2216,34 @@ function wireEvents() {
       }
       return;
     }
+    const sBtn = e.target.closest("[data-fj-support]");
+    if (sBtn) {
+      const t = list[Number(sBtn.dataset.fjSupport)];
+      if (t) {
+        state.focusSupporting.push({ ...t });
+        renderFocusWorkspace();
+      }
+    }
+  });
+
+  $("#btn-focus-search").addEventListener("click", runFocusSearch);
+  $("#focus-search-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); runFocusSearch(); }
+  });
+
+  $("#btn-focus-add-manual-support").addEventListener("click", () => {
+    const title = ($("#focus-manual-title").value || "").trim();
+    const artist = ($("#focus-manual-artist").value || "").trim() || "Unknown Artist";
+    if (!title) return toast("Enter a song title first.", "error");
+    state.focusSupporting.push({
+      id: null, uri: null, name: title, artists: [artist], artist,
+      album: "", duration_ms: 195000, is_playable: true
+    });
+    $("#focus-manual-title").value = "";
+    renderFocusWorkspace();
+  });
+
+  $("#focus-search-results").addEventListener("click", (e) => {
     const sBtn = e.target.closest("[data-fs-support]");
     if (sBtn) {
       const t = state.focusSearchResults[Number(sBtn.dataset.fsSupport)];

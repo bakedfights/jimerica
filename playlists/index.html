@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./styles.css?v=20261219-1714">
+  <link rel="stylesheet" href="./styles.css?v=20261219-1720">
 </head>
 <body>
   <a class="sr-only" href="#main-content">Skip to main content</a>
@@ -469,32 +469,51 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h3 class="card-title">1. Add Focus &amp; Supporting Songs</h3>
-                <p class="card-sub">Search Spotify / Demo catalog, pick from Jimin quick-picks, or type any song for offline export.</p>
+                <h3 class="card-title">1. Focus Songs (Jimin's Songs)</h3>
+                <p class="card-sub">Pick any of Jimin's songs as a focus track — or add them as supporting songs too.</p>
               </div>
+              <span id="focus-jimin-count" class="badge badge-gold">34 songs</span>
             </div>
-            <div class="inline-row" style="margin-bottom:10px;">
-              <input id="focus-search-input" class="input" type="search" placeholder="Search song or artist (e.g. WHO, Like Crazy, Jimin)…">
-              <button id="btn-focus-search" class="btn btn-primary" type="button">Search</button>
-              <button id="btn-focus-quick-jimin" class="btn btn-sm" type="button">Jimin Quick-Picks</button>
+            <div class="inline-row" style="margin-bottom:8px;">
+              <input id="focus-jimin-filter" class="input" type="search" placeholder="Filter Jimin's songs (e.g. WHO, Like Crazy, Set Me Free)…">
             </div>
-            <div class="inline-row" style="margin-bottom:12px;">
-              <input id="focus-manual-title" class="input" type="text" placeholder="Offline manual song title">
-              <input id="focus-manual-artist" class="input" type="text" placeholder="Artist" style="max-width:160px;">
-              <button id="btn-focus-add-manual-focus" class="btn btn-sm" type="button">+ Focus</button>
-              <button id="btn-focus-add-manual-support" class="btn btn-sm" type="button">+ Support</button>
-            </div>
-            <div id="focus-search-results" class="track-list scroll-list"></div>
+            <label class="creator-toggle" style="margin-bottom:10px;">
+              <input id="focus-jimin-hide-versions" type="checkbox">
+              <span>Hide remixes, instrumentals and sped-up versions</span>
+            </label>
+            <div id="focus-jimin-list" class="track-list scroll-list" style="max-height:260px;"></div>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">2. Focus Songs &amp; Copy Counts</h3>
+              <div>
+                <h3 class="card-title">2. Supporting Songs (Any Artist)</h3>
+                <p class="card-sub">Search any artist or song on Spotify to place between your Jimin focus tracks.</p>
+              </div>
+            </div>
+            <div class="inline-row" style="margin-bottom:10px;">
+              <input id="focus-search-input" class="input" type="search" placeholder="Search any artist or song (e.g. BTS, SZA, The Weeknd, Jimin)…">
+              <button id="btn-focus-search" class="btn btn-primary" type="button">Search</button>
+            </div>
+            <div id="focus-search-results" class="track-list scroll-list" style="max-height:240px;"></div>
+            <details class="creator-manual" style="margin-top:8px;">
+              <summary>Add a supporting song manually (offline export)</summary>
+              <div class="creator-manual-fields">
+                <input id="focus-manual-title" class="input" type="text" placeholder="Song title">
+                <input id="focus-manual-artist" class="input" type="text" placeholder="Artist">
+                <button id="btn-focus-add-manual-support" class="btn btn-sm" type="button">+ Support</button>
+              </div>
+            </details>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">3. Selected Focus Songs &amp; Copy Counts</h3>
             </div>
             <div id="focus-items-list" class="track-list"></div>
 
             <div class="card-head" style="margin-top:16px;">
-              <h3 class="card-title">3. Supporting Songs</h3>
+              <h3 class="card-title">4. Selected Supporting Songs</h3>
               <button id="btn-focus-clear-support" class="btn btn-ghost btn-sm" type="button">Clear</button>
             </div>
             <div id="focus-support-list" class="track-list"></div>
@@ -532,7 +551,7 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h3 class="card-title">4. Preview &amp; Save / Export</h3>
+                <h3 class="card-title">5. Preview &amp; Save / Export</h3>
                 <p id="focus-preview-summary" class="card-sub">0 tracks · 0 sec</p>
               </div>
               <span id="focus-ratio-badge" class="badge badge-gold">0 focus</span>
@@ -664,6 +683,6 @@
 
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="./src/app.js?v=20261219-1714"></script>
+  <script type="module" src="./src/app.js?v=20261219-1720"></script>
 </body>
 </html>

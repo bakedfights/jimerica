@@ -5,7 +5,7 @@
  * 3) Automated end-to-end tests of playlist creation, editing, sorting, merging & Track Focus
  */
 
-import { normalizeTrack } from "./studio-logic.js?v=20261219-1714";
+import { normalizeTrack } from "./studio-logic.js?v=20261219-1720";
 
 export const DEMO_CATALOG = [
   {
@@ -161,6 +161,51 @@ export const DEMO_CATALOG = [
     duration_ms: 194000,
     is_playable: false,
     restrictions: { reason: "market" }
+  },
+  {
+    id: "0K69172222000000000015",
+    uri: "spotify:track:0K69172222000000000015",
+    name: "Dynamite",
+    artists: [{ name: "BTS" }],
+    album: { name: "BE", release_date: "2020-08-21", images: [] },
+    duration_ms: 199053,
+    is_playable: true
+  },
+  {
+    id: "0K69172222000000000016",
+    uri: "spotify:track:0K69172222000000000016",
+    name: "Kill Bill",
+    artists: [{ name: "SZA" }],
+    album: { name: "SOS", release_date: "2022-12-09", images: [] },
+    duration_ms: 153946,
+    is_playable: true
+  },
+  {
+    id: "0K69172222000000000017",
+    uri: "spotify:track:0K69172222000000000017",
+    name: "Blinding Lights",
+    artists: [{ name: "The Weeknd" }],
+    album: { name: "After Hours", release_date: "2020-03-20", images: [] },
+    duration_ms: 200040,
+    is_playable: true
+  },
+  {
+    id: "0K69172222000000000018",
+    uri: "spotify:track:0K69172222000000000018",
+    name: "Espresso",
+    artists: [{ name: "Sabrina Carpenter" }],
+    album: { name: "Short n' Sweet", release_date: "2024-04-11", images: [] },
+    duration_ms: 175459,
+    is_playable: true
+  },
+  {
+    id: "0K69172222000000000019",
+    uri: "spotify:track:0K69172222000000000019",
+    name: "Birds of a Feather",
+    artists: [{ name: "Billie Eilish" }],
+    album: { name: "HIT ME HARD AND SOFT", release_date: "2024-05-17", images: [] },
+    duration_ms: 210373,
+    is_playable: true
   }
 ].map((t, i) => normalizeTrack(t, i));
 
