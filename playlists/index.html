@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./styles.css?v=20261220-1850">
+  <link rel="stylesheet" href="./styles.css?v=20261220-1905">
 </head>
 <body>
   <a class="sr-only" href="#main-content">Skip to main content</a>
@@ -566,6 +566,54 @@
           <div id="org-tracks-list" class="track-list"></div>
         </div>
       </div>
+
+      <div class="card" id="org-compare-card" style="margin-top:16px;">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Compare Two Playlists</h3>
+            <p class="card-sub">See which songs two playlists share and which are missing from each, then copy missing songs over in one click.</p>
+          </div>
+          <span id="compare-summary" class="badge badge-gold" hidden></span>
+        </div>
+        <div id="compare-offline-note" class="notice notice-blue" hidden>Comparing Spotify playlists requires Demo Mode or connecting Spotify.</div>
+        <div id="compare-body">
+          <div class="form-grid" style="margin-bottom:10px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="compare-a">Playlist A</label>
+              <select id="compare-a"></select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="compare-b">Playlist B</label>
+              <select id="compare-b"></select>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button id="btn-compare" class="btn btn-primary btn-sm" type="button">Compare</button>
+          </div>
+          <div id="compare-note" class="notice" hidden></div>
+          <div id="compare-results" hidden>
+            <div class="compare-groups">
+              <details class="compare-group" open>
+                <summary>In both playlists <span id="compare-both-count" class="badge">0</span></summary>
+                <ul id="compare-both-list" class="compare-list"></ul>
+              </details>
+              <details class="compare-group" open>
+                <summary>Only in Playlist A <span id="compare-onlya-count" class="badge">0</span></summary>
+                <ul id="compare-onlya-list" class="compare-list"></ul>
+              </details>
+              <details class="compare-group" open>
+                <summary>Only in Playlist B <span id="compare-onlyb-count" class="badge">0</span></summary>
+                <ul id="compare-onlyb-list" class="compare-list"></ul>
+              </details>
+            </div>
+            <div class="btn-row" style="margin-top:12px; flex-wrap:wrap;">
+              <button id="btn-compare-copy-b" class="btn btn-sm" type="button" disabled>Copy 0 missing to Playlist B</button>
+              <button id="btn-compare-copy-a" class="btn btn-sm" type="button" disabled>Copy 0 missing to Playlist A</button>
+            </div>
+            <p id="compare-readonly-note" class="card-sub" hidden style="margin-top:8px;"></p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- TRACK FOCUS BUILDER -->
@@ -812,6 +860,6 @@
 
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="./src/app.js?v=20261220-1850"></script>
+  <script type="module" src="./src/app.js?v=20261220-1905"></script>
 </body>
 </html>

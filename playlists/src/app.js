@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js?v=20261220-1850";
+} from "./auth.js?v=20261220-1905";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,10 +20,11 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js?v=20261220-1850";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261220-1850";
-import { SpotifyApiClient } from "./spotify-api.js?v=20261220-1850";
-import { StudioStore } from "./storage.js?v=20261220-1850";
+} from "./export.js?v=20261220-1905";
+import { canEditPlaylist, comparePlaylists, compareSummaryText } from "./playlist-compare.js?v=20261220-1905";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261220-1905";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261220-1905";
+import { StudioStore } from "./storage.js?v=20261220-1905";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
@@ -33,7 +34,7 @@ import {
   moveTrackInList,
   removeTrackIndices,
   sortTracks
-} from "./studio-logic.js?v=20261220-1850";
+} from "./studio-logic.js?v=20261220-1905";
 import {
   appendUniqueTracks,
   filterJiminTracksByAlbum,
@@ -42,7 +43,7 @@ import {
   jiminCatalogTracks,
   mergeJiminDetails,
   displayTrackTitle
-} from "./jimin-catalog.js?v=20261220-1850";
+} from "./jimin-catalog.js?v=20261220-1905";
 import {
   CREATOR_NOTE_MAX,
   CREATOR_TEMPLATES,
@@ -61,7 +62,7 @@ import {
   shuffleTracks,
   spreadSongCopies,
   tracksInGroup
-} from "./creator-tools.js?v=20261220-1850";
+} from "./creator-tools.js?v=20261220-1905";
 import {
   fillToTarget,
   findRepeatedSongs,
@@ -76,7 +77,7 @@ import {
   targetStatus,
   totalDurationMs,
   trimToTarget
-} from "./creator-extras.js?v=20261220-1850";
+} from "./creator-extras.js?v=20261220-1905";
 import {
   breakdownLabel,
   distinctSongs,
@@ -86,14 +87,14 @@ import {
   parseSessionHours,
   streamingSession,
   swapSong
-} from "./creator-session.js?v=20261220-1850";
+} from "./creator-session.js?v=20261220-1905";
 import {
   MIN_SONGS_BETWEEN,
   checkSpacing,
   minSongsBetween,
   spaceOutTracks,
   spacingSummary
-} from "./creator-spacing.js?v=20261220-1850";
+} from "./creator-spacing.js?v=20261220-1905";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -353,6 +354,7 @@ function renderAll() {
   renderLibrary();
   renderCreatorSelected();
   renderOrganizerSelector();
+  renderCompareCard();
   if (state.mode === "live") {
     state.focusSupporting = state.focusSupporting.filter(t => !String(t.id || "").startsWith("0K69172222"));
     state.focusJiminTracks = [];
@@ -1500,6 +1502,163 @@ function removeCreatorAllExtras() {
   toast("Removed " + n + " extra " + (n === 1 ? "copy" : "copies") + ". Undo brings them back.", "success");
 }
 
+/* ---------- Compare Two Playlists (Organizer) ---------- */
+
+const compareState = { a: null, b: null, result: null, tracksA: [], tracksB: [], busy: false };
+
+function renderCompareCard() {
+  const card = $("#org-compare-card");
+  if (!card) return;
+  const offline = state.mode === "offline" || !state.client;
+  $("#compare-offline-note").hidden = !offline;
+  $("#compare-body").hidden = offline;
+  if (offline) return;
+  const lists = state.playlists;
+  const ids = lists.map(p => p.id);
+  if (!compareState.a || !ids.includes(compareState.a)) compareState.a = ids[0] || null;
+  if (!compareState.b || !ids.includes(compareState.b)) {
+    compareState.b = ids.find(id => id !== compareState.a) || ids[0] || null;
+  }
+  const opts = lists.length
+    ? lists.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + " (" + p.trackCount + ")</option>").join("")
+    : '<option value="">No playlists available</option>';
+  for (const [sel, val] of [["#compare-a", compareState.a], ["#compare-b", compareState.b]]) {
+    const el = $(sel);
+    el.innerHTML = opts;
+    if (val) el.value = val;
+    el.disabled = !lists.length;
+  }
+  $("#btn-compare").disabled = lists.length < 2;
+}
+
+function compareListHtml(entries, side) {
+  if (!entries.length) return '<li class="compare-empty">None</li>';
+  return entries.map(e => {
+    const t = e.track;
+    let copies = "";
+    if (side === "both" && (e.countA > 1 || e.countB > 1)) copies = " (A: " + e.countA + ", B: " + e.countB + ")";
+    else if (side === "a" && e.countA > 1) copies = " (" + e.countA + " copies)";
+    else if (side === "b" && e.countB > 1) copies = " (" + e.countB + " copies)";
+    return "<li><strong>" + esc(t.name || "Untitled Track") + "</strong>" + esc(copies) +
+      '<span class="compare-artist">' + esc(t.artist || "") + "</span></li>";
+  }).join("");
+}
+
+function renderCompareResults() {
+  const r = compareState.result;
+  const box = $("#compare-results");
+  const note = $("#compare-note");
+  const summary = $("#compare-summary");
+  if (!r) { box.hidden = true; summary.hidden = true; return; }
+  note.hidden = true;
+  box.hidden = false;
+  summary.hidden = false;
+  summary.textContent = compareSummaryText(r);
+  $("#compare-both-count").textContent = String(r.bothCount);
+  $("#compare-onlya-count").textContent = String(r.onlyACount);
+  $("#compare-onlyb-count").textContent = String(r.onlyBCount);
+  $("#compare-both-list").innerHTML = compareListHtml(r.both, "both");
+  $("#compare-onlya-list").innerHTML = compareListHtml(r.onlyA, "a");
+  $("#compare-onlyb-list").innerHTML = compareListHtml(r.onlyB, "b");
+
+  const plA = state.playlists.find(p => p.id === compareState.a);
+  const plB = state.playlists.find(p => p.id === compareState.b);
+  const nameA = plA ? plA.name : "Playlist A";
+  const nameB = plB ? plB.name : "Playlist B";
+  const editB = canEditPlaylist(plB, state.user, state.mode);
+  const editA = canEditPlaylist(plA, state.user, state.mode);
+  const copyableToB = r.onlyA.filter(e => e.track.uri).length;
+  const copyableToA = r.onlyB.filter(e => e.track.uri).length;
+  const btnB = $("#btn-compare-copy-b");
+  const btnA = $("#btn-compare-copy-a");
+  btnB.textContent = "Copy " + copyableToB + " missing to Playlist B";
+  btnB.title = 'Add songs only in "' + nameA + '" to "' + nameB + '"';
+  btnB.disabled = compareState.busy || !copyableToB || !editB;
+  btnA.textContent = "Copy " + copyableToA + " missing to Playlist A";
+  btnA.title = 'Add songs only in "' + nameB + '" to "' + nameA + '"';
+  btnA.disabled = compareState.busy || !copyableToA || !editA;
+  const ro = [];
+  if (!editB && copyableToB) ro.push('"' + nameB + '" (Playlist B) is read-only because you do not own it, so songs cannot be copied into it.');
+  if (!editA && copyableToA) ro.push('"' + nameA + '" (Playlist A) is read-only because you do not own it, so songs cannot be copied into it.');
+  $("#compare-readonly-note").hidden = !ro.length;
+  $("#compare-readonly-note").textContent = ro.join(" ");
+}
+
+async function runCompare() {
+  const note = $("#compare-note");
+  compareState.a = $("#compare-a").value || null;
+  compareState.b = $("#compare-b").value || null;
+  compareState.result = null;
+  if (!state.client || !compareState.a || !compareState.b) { renderCompareResults(); return; }
+  if (compareState.a === compareState.b) {
+    renderCompareResults();
+    note.textContent = "Pick two different playlists to compare.";
+    note.hidden = false;
+    return;
+  }
+  try {
+    setProgress(35);
+    const [ta, tb] = await Promise.all([
+      state.client.getPlaylistTracks(compareState.a),
+      state.client.getPlaylistTracks(compareState.b)
+    ]);
+    setProgress(100);
+    compareState.tracksA = ta;
+    compareState.tracksB = tb;
+    compareState.result = comparePlaylists(ta, tb);
+    renderCompareResults();
+  } catch (err) {
+    setProgress(100);
+    renderCompareResults();
+    toast(err.message, "error");
+  }
+}
+
+/** direction "toB" copies songs only in A into B; "toA" copies songs only in B into A. */
+async function copyMissingSongs(direction) {
+  const r = compareState.result;
+  if (!r || !state.client || compareState.busy) return;
+  const toB = direction === "toB";
+  const targetId = toB ? compareState.b : compareState.a;
+  const target = state.playlists.find(p => p.id === targetId);
+  if (!target) return;
+  if (!canEditPlaylist(target, state.user, state.mode)) return toast('"' + target.name + '" is read-only.', "error");
+  const entries = toB ? r.onlyA : r.onlyB;
+  const uris = entries.map(e => e.track.uri).filter(Boolean);
+  if (!uris.length) return;
+  compareState.busy = true;
+  renderCompareResults();
+  try {
+    setProgress(40);
+    const added = await state.client.addTracksToPlaylist(targetId, uris);
+    setProgress(100);
+    const n = added && Number.isFinite(added.addedCount) ? added.addedCount : uris.length;
+    store.logActivity('Copied ' + n + ' missing ' + (n === 1 ? "song" : "songs") + ' to "' + target.name + '"', "From playlist compare");
+    await loadPlaylists();
+    if (state.orgPlaylistId === targetId) await loadOrganizerTracks(targetId);
+    renderLibrary();
+    renderDashboard();
+    renderCompareCard();
+    compareState.busy = false;
+    await runCompare();
+    toast("Copied " + n + " missing " + (n === 1 ? "song" : "songs") + " to " + target.name + ".", "success");
+  } catch (err) {
+    setProgress(100);
+    compareState.busy = false;
+    renderCompareResults();
+    toast(err.message, "error");
+  }
+}
+
+function wireCompareEvents() {
+  if (!$("#org-compare-card")) return;
+  $("#compare-a").addEventListener("change", () => { compareState.a = $("#compare-a").value; runCompare(); });
+  $("#compare-b").addEventListener("change", () => { compareState.b = $("#compare-b").value; runCompare(); });
+  $("#btn-compare").addEventListener("click", runCompare);
+  $("#btn-compare-copy-b").addEventListener("click", () => copyMissingSongs("toB"));
+  $("#btn-compare-copy-a").addEventListener("click", () => copyMissingSongs("toA"));
+}
+
 /* ---------- Import an existing playlist ---------- */
 
 function renderCreatorImportOptions() {
@@ -2548,6 +2707,7 @@ function wireEvents() {
 
   // Organizer events
   $("#org-playlist-select").addEventListener("change", (e) => loadOrganizerTracks(e.target.value));
+  wireCompareEvents();
   $("#btn-org-backup").addEventListener("click", () => backupPlaylistById(state.orgPlaylistId));
   $("#org-track-filter").addEventListener("input", renderOrganizerTracksList);
 
