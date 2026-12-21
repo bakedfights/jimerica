@@ -5,7 +5,7 @@
  * 3) Automated end-to-end tests of playlist creation, editing, sorting, merging & Track Focus
  */
 
-import { normalizeTrack } from "./studio-logic.js?v=20261220-1655";
+import { normalizeTrack } from "./studio-logic.js?v=20261220-1850";
 
 export const DEMO_CATALOG = [
   {

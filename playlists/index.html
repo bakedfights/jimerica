@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./styles.css?v=20261220-1655">
+  <link rel="stylesheet" href="./styles.css?v=20261220-1850">
 </head>
 <body>
   <a class="sr-only" href="#main-content">Skip to main content</a>
@@ -283,6 +283,14 @@
             </div>
           </div>
 
+          <div id="creator-breakdown" class="creator-breakdown" aria-live="polite">
+            <div class="creator-breakdown-bar" role="img" aria-label="Jimin vs. other artists">
+              <span id="creator-breakdown-jimin" class="creator-breakdown-jimin" style="width:0%"></span>
+              <span id="creator-breakdown-other" class="creator-breakdown-other" style="width:0%"></span>
+            </div>
+            <p id="creator-breakdown-text" class="creator-hint"></p>
+          </div>
+
           <div class="field">
             <label for="cr-name">Playlist name</label>
             <input id="cr-name" class="input" type="text" placeholder="My New Playlist">
@@ -369,6 +377,34 @@
                 <button id="btn-creator-space-out" class="btn btn-sm" type="button" disabled>Space out</button>
                 <span class="creator-hint">Too close means fewer than 3 songs between copies of the same song (0 songs between is back-to-back). Space out keeps every copy.</span>
               </div>
+            </div>
+            <div class="creator-tool-block" id="creator-session-block">
+              <label for="creator-session-preset" class="creator-inline-label">Streaming session calculator</label>
+              <div class="creator-tool-row">
+                <select id="creator-session-preset" class="input creator-grow">
+                  <option value="1" selected>1 hr</option>
+                  <option value="2">2 hr</option>
+                  <option value="4">4 hr</option>
+                  <option value="8">8 hr</option>
+                  <option value="custom">Custom hours…</option>
+                </select>
+                <input id="creator-session-custom" class="input creator-num" type="number" min="0.5" max="24" step="0.5" value="3" inputmode="decimal" aria-label="Custom session length in hours (0.5 to 24)" hidden>
+              </div>
+              <p class="creator-hint" id="creator-session-summary" aria-live="polite"></p>
+              <ul id="creator-session-list" class="creator-spacing-list creator-session-list" hidden></ul>
+            </div>
+            <div class="creator-tool-block" id="creator-swap-block">
+              <span class="creator-inline-label">Swap a song</span>
+              <div class="creator-tool-row">
+                <label for="creator-swap-from" class="creator-inline-label">Replace</label>
+                <select id="creator-swap-from" class="input creator-grow"></select>
+              </div>
+              <div class="creator-tool-row">
+                <label for="creator-swap-to" class="creator-inline-label">With</label>
+                <select id="creator-swap-to" class="input creator-grow"></select>
+                <button id="btn-creator-swap" class="btn btn-sm" type="button" disabled>Swap</button>
+              </div>
+              <p class="creator-hint" id="creator-swap-status" aria-live="polite"></p>
             </div>
           </details>
 
@@ -776,6 +812,6 @@
 
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="./src/app.js?v=20261220-1655"></script>
+  <script type="module" src="./src/app.js?v=20261220-1850"></script>
 </body>
 </html>

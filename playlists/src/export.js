@@ -1,4 +1,4 @@
-import { displayTrackTitle } from "./jimin-catalog.js?v=20261220-1655";
+import { displayTrackTitle } from "./jimin-catalog.js?v=20261220-1850";
 /**
  * Export & backup utilities for both connected Spotify playlists and offline tracklists.
  */

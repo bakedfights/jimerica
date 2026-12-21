@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js?v=20261220-1655";
+} from "./auth.js?v=20261220-1850";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,10 +20,10 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js?v=20261220-1655";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261220-1655";
-import { SpotifyApiClient } from "./spotify-api.js?v=20261220-1655";
-import { StudioStore } from "./storage.js?v=20261220-1655";
+} from "./export.js?v=20261220-1850";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261220-1850";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261220-1850";
+import { StudioStore } from "./storage.js?v=20261220-1850";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
@@ -33,7 +33,7 @@ import {
   moveTrackInList,
   removeTrackIndices,
   sortTracks
-} from "./studio-logic.js?v=20261220-1655";
+} from "./studio-logic.js?v=20261220-1850";
 import {
   appendUniqueTracks,
   filterJiminTracksByAlbum,
@@ -42,7 +42,7 @@ import {
   jiminCatalogTracks,
   mergeJiminDetails,
   displayTrackTitle
-} from "./jimin-catalog.js?v=20261220-1655";
+} from "./jimin-catalog.js?v=20261220-1850";
 import {
   CREATOR_NOTE_MAX,
   CREATOR_TEMPLATES,
@@ -61,7 +61,7 @@ import {
   shuffleTracks,
   spreadSongCopies,
   tracksInGroup
-} from "./creator-tools.js?v=20261220-1655";
+} from "./creator-tools.js?v=20261220-1850";
 import {
   fillToTarget,
   findRepeatedSongs,
@@ -76,14 +76,24 @@ import {
   targetStatus,
   totalDurationMs,
   trimToTarget
-} from "./creator-extras.js?v=20261220-1655";
+} from "./creator-extras.js?v=20261220-1850";
+import {
+  breakdownLabel,
+  distinctSongs,
+  formatSessionLength,
+  jiminBreakdown,
+  loopsLabel,
+  parseSessionHours,
+  streamingSession,
+  swapSong
+} from "./creator-session.js?v=20261220-1850";
 import {
   MIN_SONGS_BETWEEN,
   checkSpacing,
   minSongsBetween,
   spaceOutTracks,
   spacingSummary
-} from "./creator-spacing.js?v=20261220-1655";
+} from "./creator-spacing.js?v=20261220-1850";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -787,6 +797,117 @@ function spaceOutCreatorPlaylist() {
   }
 }
 
+/* ---------- Jimin vs. other artists breakdown, session calculator, song swap ---------- */
+
+function renderCreatorBreakdown() {
+  const text = $("#creator-breakdown-text");
+  if (!text) return;
+  const b = jiminBreakdown(state.creatorSelected, trackIsJimin);
+  text.textContent = breakdownLabel(b);
+  $("#creator-breakdown-jimin").style.width = (b.empty ? 0 : (b.jiminCount / b.total) * 100) + "%";
+  $("#creator-breakdown-other").style.width = (b.empty ? 0 : (b.otherCount / b.total) * 100) + "%";
+  $(".creator-breakdown-bar").setAttribute("aria-label", b.empty ? "Jimin vs. other artists: empty playlist" : breakdownLabel(b));
+}
+
+function currentSessionMs() {
+  const preset = $("#creator-session-preset").value;
+  const custom = $("#creator-session-custom");
+  custom.hidden = preset !== "custom";
+  return parseSessionHours(preset, custom.value);
+}
+
+function renderCreatorSession() {
+  const summary = $("#creator-session-summary");
+  const listEl = $("#creator-session-list");
+  if (!summary || !listEl) return;
+  const ms = currentSessionMs();
+  const list = state.creatorSelected;
+  listEl.hidden = true;
+  listEl.innerHTML = "";
+  if (!list.length) {
+    summary.textContent = "Add songs to see how many loops and Jimin streams a session gives you.";
+    return;
+  }
+  if (ms === null) {
+    summary.textContent = "Enter a custom session length from 0.5 to 24 hours.";
+    return;
+  }
+  const r = streamingSession(list, ms, trackIsJimin);
+  const about = r.estimated ? "about " : "";
+  let text = "In " + formatSessionLength(ms) + " your playlist (" + about + formatSessionLength(r.playlistMs) + ") plays " + loopsLabel(r) + ".";
+  if (!r.jiminSongs.length) {
+    summary.textContent = text + " There are no Jimin songs in this playlist yet.";
+    return;
+  }
+  text += " Total Jimin streams: " + about + r.totalJiminStreams + ".";
+  if (r.estimated) text += " Some song lengths aren't known, so 3:15 is estimated for them.";
+  summary.textContent = text;
+  listEl.innerHTML = r.jiminSongs.map(g => {
+    const detail = g.partial ? " (" + g.full + " from full loops + " + g.partial + " in the last loop)" : "";
+    return "<li>" + esc(displayTrackTitle(g.track.name)) + ": " + about + g.plays + (g.plays === 1 ? " stream" : " streams") + detail +
+      (g.copies > 1 ? " · " + g.copies + " copies in the playlist" : "") + "</li>";
+  }).join("");
+  listEl.hidden = false;
+}
+
+function fillSelect(sel, opts) {
+  const prev = sel.value;
+  sel.innerHTML = opts.map(o => '<option value="' + esc(o.key) + '">' + esc(o.label) + "</option>").join("");
+  if (prev && opts.some(o => o.key === prev)) sel.value = prev;
+}
+
+function renderCreatorSwap() {
+  const from = $("#creator-swap-from");
+  const to = $("#creator-swap-to");
+  const btn = $("#btn-creator-swap");
+  const status = $("#creator-swap-status");
+  if (!from || !to || !btn || !status) return;
+  const distinct = distinctSongs(state.creatorSelected);
+  fillSelect(from, distinct.map(d => ({ key: d.key, label: displayTrackTitle(d.track.name) + (trackIsJimin(d.track) ? "" : " · " + d.track.artist) +
+    " (" + d.count + (d.count === 1 ? " copy" : " copies") + ")" })));
+  const seen = new Set();
+  const opts = [];
+  for (const t of [...(state.creatorJiminTracks || []), ...state.creatorSelected, ...(state.creatorResults || [])]) {
+    const key = creatorKey(t);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    opts.push({ key, label: displayTrackTitle(t.name) + (trackIsJimin(t) ? "" : " · " + (t.artist || "")) });
+  }
+  fillSelect(to, opts);
+  from.disabled = !distinct.length;
+  to.disabled = !distinct.length;
+  if (!distinct.length) {
+    btn.disabled = true;
+    status.textContent = "Add songs to swap one for another.";
+    return;
+  }
+  if (from.value && from.value === to.value) {
+    btn.disabled = true;
+    status.textContent = "Pick a different song to swap with.";
+    return;
+  }
+  btn.disabled = false;
+  status.textContent = "Every copy of the first song is replaced in the same spots.";
+}
+
+function swapCreatorSong() {
+  const fromKey = $("#creator-swap-from").value;
+  const toKey = $("#creator-swap-to").value;
+  if (!state.creatorSelected.length) return toast("Add songs to swap one for another.", "error");
+  if (!fromKey || !toKey) return toast("Pick the song to replace and the song to swap with.", "error");
+  if (fromKey === toKey) return toast("Pick a different song to swap with.", "error");
+  const target = findCreatorSongByKey(toKey);
+  const source = distinctSongs(state.creatorSelected).find(d => d.key === fromKey);
+  if (!target || !source) return toast("That song isn't available anymore. Pick another one.", "error");
+  const res = swapSong(state.creatorSelected, fromKey, target);
+  if (!res.swapped) return;
+  pushCreatorUndo();
+  state.creatorSelected = res.tracks;
+  renderCreatorSelected();
+  toast("Swapped " + res.swapped + (res.swapped === 1 ? " copy" : " copies") + " of " + displayTrackTitle(source.track.name) +
+    " with " + displayTrackTitle(target.name) + " (Undo available).", "success");
+}
+
 /* ---------- Creator note on share links ---------- */
 
 function showCreatorNoteBanner(note) {
@@ -972,6 +1093,9 @@ function renderCreatorSelected() {
   renderCreatorTargetStatus();
   renderCreatorRepeats();
   renderCreatorSpacing();
+  renderCreatorBreakdown();
+  renderCreatorSession();
+  renderCreatorSwap();
   if (state.creatorResults.length) {
     const badge = $("#creator-results .badge");
     renderCreatorResults(badge ? badge.textContent : "");
@@ -2300,6 +2424,11 @@ function wireEvents() {
     if (btn) useCreatorStarter(btn.dataset.crStarter);
   });
   $("#btn-creator-space-out").addEventListener("click", spaceOutCreatorPlaylist);
+  $("#creator-session-preset").addEventListener("change", renderCreatorSession);
+  $("#creator-session-custom").addEventListener("input", renderCreatorSession);
+  $("#creator-swap-from").addEventListener("change", renderCreatorSwap);
+  $("#creator-swap-to").addEventListener("change", renderCreatorSwap);
+  $("#btn-creator-swap").addEventListener("click", swapCreatorSong);
   $("#btn-creator-note-dismiss").addEventListener("click", () => showCreatorNoteBanner(""));
   $("#cr-creator-note").maxLength = CREATOR_NOTE_MAX;
   $("#creator-template-buttons").addEventListener("click", (e) => {

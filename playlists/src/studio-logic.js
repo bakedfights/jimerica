@@ -5,7 +5,7 @@
  * - Playlist Creator (search query builder from artists, songs, albums, genres, moods, descriptions)
  */
 
-import { displayTrackTitle } from "./jimin-catalog.js?v=20261220-1655";
+import { displayTrackTitle } from "./jimin-catalog.js?v=20261220-1850";
 
 export function normalizeTrack(raw, index = 0) {
   if (!raw) {

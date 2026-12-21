@@ -478,3 +478,13 @@ html[data-theme="dark"] .creator-spacing-ok { color: #4ade80; }
 .creator-note-banner[hidden] { display: none; }
 .creator-note-banner-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .creator-note-banner-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+
+/* Jimin vs. other artists breakdown bar */
+.creator-breakdown { margin: 0 0 12px; display: flex; flex-direction: column; gap: 4px; }
+.creator-breakdown-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--bg-subtle); border: 1px solid var(--line-strong); }
+.creator-breakdown-jimin { background: var(--gold); transition: width 0.2s; }
+.creator-breakdown-other { background: var(--blue); transition: width 0.2s; }
+html[data-theme="dark"] .creator-breakdown-jimin { background: var(--gold-bright); }
+html[data-theme="dark"] .creator-breakdown-other { background: #6f9bea; }
+#creator-breakdown-text { margin: 0; }
+.creator-session-list { max-height: 220px; overflow-y: auto; }
