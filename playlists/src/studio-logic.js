@@ -5,7 +5,7 @@
  * - Playlist Creator (search query builder from artists, songs, albums, genres, moods, descriptions)
  */
 
-import { trackDisplayTitle } from "./jimin-catalog.js?v=20261221-0815";
+import { trackDisplayTitle } from "./jimin-catalog.js?v=20261221-0821";
 
 export function normalizeTrack(raw, index = 0) {
   if (!raw) {
@@ -338,4 +338,48 @@ export function buildCreatorSearchQueries({ artist = "", song = "", album = "", 
   }
 
   return [...new Set(queries.filter(Boolean))];
+}
+
+/**
+ * Move the item at fromIdx to toIdx (the index it ends up at after the move).
+ * Returns a new array. Invalid indices (out of range, not whole numbers) or fromIdx === toIdx
+ * return an unchanged copy, so callers can use it safely at list edges.
+ */
+export function moveTrackAt(list, fromIdx, toIdx) {
+  const copy = Array.isArray(list) ? [...list] : [];
+  const from = Number(fromIdx);
+  const to = Number(toIdx);
+  if (!Number.isInteger(from) || !Number.isInteger(to)) return copy;
+  if (from < 0 || from >= copy.length || to < 0 || to >= copy.length) return copy;
+  if (from === to) return copy;
+  const [item] = copy.splice(from, 1);
+  copy.splice(to, 0, item);
+  return copy;
+}
+
+/** Recount a Track Focus preview after the user rearranged it, keeping the same songs and copies. */
+export function summarizeFocusTracks(tracks, base = {}) {
+  const list = Array.isArray(tracks) ? tracks : [];
+  const focusCopiesTotal = list.filter(t => t && t.role === "focus").length;
+  return {
+    ...base,
+    tracks: list,
+    totalTracks: list.length,
+    focusCopiesTotal,
+    supportingCount: list.length - focusCopiesTotal,
+    totalDurationMs: list.reduce((sum, t) => sum + Number((t && t.duration_ms) || 0), 0)
+  };
+}
+
+/**
+ * Tracks a custom-ordered Track Focus preview hands to Save to Spotify, exports and
+ * "Send to Playlist Creator": the preview order exactly, duplicates kept.
+ */
+export function focusPreviewTracks(preview) {
+  return preview && Array.isArray(preview.tracks) ? preview.tracks.map(t => ({ ...t })) : [];
+}
+
+/** Spotify URIs for Save to Spotify, in preview order, duplicates kept, entries without a URI skipped. */
+export function focusPreviewUris(preview) {
+  return focusPreviewTracks(preview).map(t => t.uri).filter(Boolean);
 }

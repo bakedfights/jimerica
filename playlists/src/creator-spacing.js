@@ -5,7 +5,7 @@
  *   0 songs between = back-to-back, fewer than 3 songs between = too close.
  */
 
-import { creatorKey } from "./creator-tools.js?v=20261221-0815";
+import { creatorKey } from "./creator-tools.js?v=20261221-0821";
 
 export const MIN_SONGS_BETWEEN = 3;
 

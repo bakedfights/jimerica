@@ -3,8 +3,8 @@
  * streaming session calculator, Jimin vs. other artists breakdown, and song swap.
  */
 
-import { creatorKey } from "./creator-tools.js?v=20261221-0815";
-import { FALLBACK_DURATION_MS, hasUnknownDurations } from "./creator-extras.js?v=20261221-0815";
+import { creatorKey } from "./creator-tools.js?v=20261221-0821";
+import { FALLBACK_DURATION_MS, hasUnknownDurations } from "./creator-extras.js?v=20261221-0821";
 
 export const SESSION_PRESETS_HOURS = [1, 2, 4, 8];
 export const MIN_SESSION_HOURS = 0.5;

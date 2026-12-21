@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js?v=20261221-0815";
+} from "./auth.js?v=20261221-0821";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,21 +20,25 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js?v=20261221-0815";
-import { canEditPlaylist, comparePlaylists, compareSummaryText } from "./playlist-compare.js?v=20261221-0815";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261221-0815";
-import { SpotifyApiClient } from "./spotify-api.js?v=20261221-0815";
-import { StudioStore } from "./storage.js?v=20261221-0815";
+} from "./export.js?v=20261221-0821";
+import { canEditPlaylist, comparePlaylists, compareSummaryText } from "./playlist-compare.js?v=20261221-0821";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261221-0821";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261221-0821";
+import { StudioStore } from "./storage.js?v=20261221-0821";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
   detectDuplicates,
   detectUnavailableTracks,
+  focusPreviewTracks,
+  focusPreviewUris,
   mergeTrackLists,
+  moveTrackAt,
   moveTrackInList,
   removeTrackIndices,
-  sortTracks
-} from "./studio-logic.js?v=20261221-0815";
+  sortTracks,
+  summarizeFocusTracks
+} from "./studio-logic.js?v=20261221-0821";
 import {
   appendUniqueTracks,
   filterJiminTracksByAlbum,
@@ -43,7 +47,7 @@ import {
   jiminCatalogTracks,
   mergeJiminDetails,
   trackDisplayTitle
-} from "./jimin-catalog.js?v=20261221-0815";
+} from "./jimin-catalog.js?v=20261221-0821";
 import {
   CREATOR_NOTE_MAX,
   CREATOR_TEMPLATES,
@@ -62,7 +66,7 @@ import {
   shuffleTracks,
   spreadSongCopies,
   tracksInGroup
-} from "./creator-tools.js?v=20261221-0815";
+} from "./creator-tools.js?v=20261221-0821";
 import {
   fillToTarget,
   findRepeatedSongs,
@@ -77,7 +81,7 @@ import {
   targetStatus,
   totalDurationMs,
   trimToTarget
-} from "./creator-extras.js?v=20261221-0815";
+} from "./creator-extras.js?v=20261221-0821";
 import {
   breakdownLabel,
   distinctSongs,
@@ -87,14 +91,14 @@ import {
   parseSessionHours,
   streamingSession,
   swapSong
-} from "./creator-session.js?v=20261221-0815";
+} from "./creator-session.js?v=20261221-0821";
 import {
   MIN_SONGS_BETWEEN,
   checkSpacing,
   minSongsBetween,
   spaceOutTracks,
   spacingSummary
-} from "./creator-spacing.js?v=20261221-0815";
+} from "./creator-spacing.js?v=20261221-0821";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -137,6 +141,7 @@ const state = {
   focusItems: [], // [{ track, copies }]
   focusSupporting: [],
   focusPreview: null,
+  focusCustomOrder: null, // rearranged preview tracks, or null while the preview follows the auto order
 
   // Active backup preview
   previewBackup: null
@@ -2069,13 +2074,15 @@ function renderFocusWorkspace() {
     ? state.playlists.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${p.trackCount})</option>`).join("")
     : `<option value="">No playlists loaded</option>`;
 
-  // Focus items list
+  // Focus items list (order here decides which focus song comes first in the auto order)
   const focusWrap = $("#focus-items-list");
   if (!state.focusItems.length) {
     focusWrap.innerHTML = `<div class="empty-state">Add one or more focus songs above.</div>`;
   } else {
+    const last = state.focusItems.length - 1;
     focusWrap.innerHTML = state.focusItems.map((item, idx) => `
-      <div class="focus-item-row">
+      <div class="focus-item-row focus-setup-row" data-fl-kind="focus" data-fl-row="${idx}">
+        <span class="focus-drag" draggable="true" data-fl-drag="${idx}" title="Drag to reorder" aria-hidden="true">⠿</span>
         <div class="track-info">
           <div class="track-title">★ ${esc(trackDisplayTitle(item.track))}</div>
           <div class="track-sub">${esc(item.track.artist)} · ${formatDuration(item.track.duration_ms)}</div>
@@ -2086,18 +2093,24 @@ function renderFocusWorkspace() {
           <button class="btn btn-sm" data-focus-inc="${idx}" type="button" aria-label="Increase copies">+</button>
           <span style="font-size:0.78rem; color:var(--muted);">copies</span>
         </div>
-        <button class="btn btn-ghost btn-sm" data-focus-rm="${idx}" type="button" title="Remove focus song">✕</button>
+        <div class="focus-move">
+          <button class="btn btn-ghost btn-sm" data-fl-up="${idx}" type="button" title="Move up" aria-label="Move ${esc(trackDisplayTitle(item.track))} up" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button class="btn btn-ghost btn-sm" data-fl-down="${idx}" type="button" title="Move down" aria-label="Move ${esc(trackDisplayTitle(item.track))} down" ${idx === last ? "disabled" : ""}>↓</button>
+          <button class="btn btn-ghost btn-sm" data-focus-rm="${idx}" type="button" title="Remove focus song" aria-label="Remove ${esc(trackDisplayTitle(item.track))}">✕</button>
+        </div>
       </div>
     `).join("");
   }
 
-  // Supporting list
+  // Supporting list (order here decides which supporting song is placed first)
   const supWrap = $("#focus-support-list");
   if (!state.focusSupporting.length) {
     supWrap.innerHTML = `<div class="empty-state">Optional: add supporting songs to place between focus tracks.</div>`;
   } else {
+    const last = state.focusSupporting.length - 1;
     supWrap.innerHTML = state.focusSupporting.map((t, idx) => `
-      <div class="track-row">
+      <div class="track-row focus-setup-row" data-fl-kind="support" data-fl-row="${idx}">
+        <span class="focus-drag" draggable="true" data-fl-drag="${idx}" title="Drag to reorder" aria-hidden="true">⠿</span>
         <span class="track-num">${idx + 1}</span>
         <div class="track-info">
           <div class="track-title">${esc(trackDisplayTitle(t))}</div>
@@ -2105,36 +2118,47 @@ function renderFocusWorkspace() {
         </div>
         <div class="track-right">
           <span class="track-dur">${formatDuration(t.duration_ms)}</span>
-          <button class="btn btn-ghost btn-sm" data-sup-rm="${idx}" type="button" title="Remove">✕</button>
+          <button class="btn btn-ghost btn-sm" data-fl-up="${idx}" type="button" title="Move up" aria-label="Move ${esc(trackDisplayTitle(t))} up" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button class="btn btn-ghost btn-sm" data-fl-down="${idx}" type="button" title="Move down" aria-label="Move ${esc(trackDisplayTitle(t))} down" ${idx === last ? "disabled" : ""}>↓</button>
+          <button class="btn btn-ghost btn-sm" data-sup-rm="${idx}" type="button" title="Remove" aria-label="Remove ${esc(trackDisplayTitle(t))}">✕</button>
         </div>
       </div>
     `).join("");
   }
 
-  // Build live preview
+  // Build live preview: auto order from the settings, or the user's rearranged order
   const placement = $("#focus-placement").value;
   const supportingBetween = Number($("#focus-spacing").value);
   const cycleSupporting = $("#focus-cycle").value === "true";
 
-  const preview = buildTrackFocusPlaylist({
+  const autoPreview = buildTrackFocusPlaylist({
     focusItems: state.focusItems,
     supportingTracks: state.focusSupporting,
     placement,
     supportingBetween,
     cycleSupporting
   });
+  const custom = Array.isArray(state.focusCustomOrder) && state.focusCustomOrder.length === autoPreview.tracks.length && autoPreview.tracks.length > 0;
+  if (!custom) state.focusCustomOrder = null;
+  const preview = custom ? summarizeFocusTracks(state.focusCustomOrder, { focusBreakdown: autoPreview.focusBreakdown }) : autoPreview;
   state.focusPreview = preview;
 
   const pctFocus = preview.totalTracks ? Math.round((preview.focusCopiesTotal / preview.totalTracks) * 100) : 0;
   $("#focus-preview-summary").textContent = `${preview.totalTracks} total tracks (${preview.focusCopiesTotal} focus + ${preview.supportingCount} supporting) · Est. ${formatTotalDurationVerbose(preview.totalDurationMs)}`;
   $("#focus-ratio-badge").textContent = `${preview.focusCopiesTotal} focus (${pctFocus}%)`;
+  const orderBar = $("#focus-order-bar");
+  if (orderBar) orderBar.hidden = !custom;
+  const orderHint = $("#focus-order-hint");
+  if (orderHint) orderHint.hidden = !preview.tracks.length;
 
   const prevWrap = $("#focus-preview-list");
   if (!preview.tracks.length) {
     prevWrap.innerHTML = `<div class="empty-state">Your ordered Track Focus preview will appear here.</div>`;
   } else {
+    const last = preview.tracks.length - 1;
     prevWrap.innerHTML = preview.tracks.map((t, i) => `
-      <div class="track-row ${t.role === "focus" ? "focus-row" : ""}">
+      <div class="track-row focus-preview-row ${t.role === "focus" ? "focus-row" : ""}" data-fp-row="${i}">
+        <span class="focus-drag" draggable="true" data-fp-drag="${i}" title="Drag to reorder" aria-hidden="true">⠿</span>
         <span class="track-num">${i + 1}</span>
         <div class="track-info">
           <div class="track-title">${t.role === "focus" ? "★ " : ""}${esc(trackDisplayTitle(t))}</div>
@@ -2143,10 +2167,131 @@ function renderFocusWorkspace() {
         <div class="track-right">
           <span class="badge ${t.role === "focus" ? "badge-gold" : ""}">${t.role === "focus" ? "Focus" : "Support"}</span>
           <span class="track-dur">${formatDuration(t.duration_ms)}</span>
+          <button class="btn btn-ghost btn-sm" data-fp-up="${i}" type="button" title="Move up" aria-label="Move ${esc(trackDisplayTitle(t))} (track ${i + 1}) up" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="btn btn-ghost btn-sm" data-fp-down="${i}" type="button" title="Move down" aria-label="Move ${esc(trackDisplayTitle(t))} (track ${i + 1}) down" ${i === last ? "disabled" : ""}>↓</button>
         </div>
       </div>
     `).join("");
   }
+}
+
+/** Any change to the Track Focus setup goes back to the auto-generated order (no stale custom order). */
+function resetFocusCustomOrder() {
+  state.focusCustomOrder = null;
+}
+
+function moveFocusPreviewTrack(from, to, { refocus = null } = {}) {
+  const tracks = state.focusPreview && state.focusPreview.tracks;
+  if (!tracks || from === to || to < 0 || to >= tracks.length || from < 0 || from >= tracks.length) return;
+  state.focusCustomOrder = moveTrackAt(tracks, from, to);
+  renderFocusWorkspace();
+  if (refocus) {
+    const list = $("#focus-preview-list");
+    const btn = list.querySelector(`[data-fp-${refocus}="${to}"]`);
+    if (btn && !btn.disabled) btn.focus({ preventScroll: true });
+    else {
+      const other = list.querySelector(`[data-fp-${refocus === "up" ? "down" : "up"}="${to}"]`);
+      if (other) other.focus({ preventScroll: true });
+    }
+  }
+}
+
+function moveFocusSetupItem(kind, from, to) {
+  const list = kind === "focus" ? state.focusItems : state.focusSupporting;
+  if (from === to || to < 0 || to >= list.length || from < 0 || from >= list.length) return;
+  const next = moveTrackAt(list, from, to);
+  if (kind === "focus") state.focusItems = next;
+  else state.focusSupporting = next;
+  resetFocusCustomOrder();
+  renderFocusWorkspace();
+}
+
+/** Mouse drag (HTML5) and touch/pen drag (pointer events) for a Track Focus list. */
+function wireFocusDrag(list, rowSelector, handleSelector, indexOf, onDrop) {
+  let from = null;
+  const clearMarks = () => list.querySelectorAll(".focus-drop-target, .focus-dragging").forEach(r => r.classList.remove("focus-drop-target", "focus-dragging"));
+  list.addEventListener("dragstart", (e) => {
+    const handle = e.target.closest(handleSelector);
+    if (!handle) { e.preventDefault(); return; }
+    from = indexOf(handle);
+    try { e.dataTransfer.setData("text/plain", String(from)); e.dataTransfer.effectAllowed = "move"; } catch {}
+    const row = handle.closest(rowSelector);
+    if (row) row.classList.add("focus-dragging");
+  });
+  list.addEventListener("dragover", (e) => {
+    if (from === null) return;
+    const row = e.target.closest(rowSelector);
+    if (!row || !list.contains(row)) return;
+    e.preventDefault();
+    list.querySelectorAll(".focus-drop-target").forEach(r => r.classList.remove("focus-drop-target"));
+    row.classList.add("focus-drop-target");
+  });
+  list.addEventListener("drop", (e) => {
+    if (from === null) return;
+    const row = e.target.closest(rowSelector);
+    e.preventDefault();
+    const start = from;
+    from = null;
+    clearMarks();
+    if (row && list.contains(row)) onDrop(start, indexOf(row));
+  });
+  list.addEventListener("dragend", () => { from = null; clearMarks(); });
+
+  let touch = null;
+  const rowAt = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    const row = el ? el.closest(rowSelector) : null;
+    return row && list.contains(row) ? row : null;
+  };
+  list.addEventListener("pointerdown", (e) => {
+    const handle = e.target.closest(handleSelector);
+    if (!handle || e.pointerType === "mouse") return;
+    touch = { from: indexOf(handle), over: null };
+    const row = handle.closest(rowSelector);
+    if (row) row.classList.add("focus-dragging");
+    try { handle.setPointerCapture(e.pointerId); } catch {}
+    e.preventDefault();
+  });
+  list.addEventListener("pointermove", (e) => {
+    if (!touch) return;
+    e.preventDefault();
+    list.querySelectorAll(".focus-drop-target").forEach(r => r.classList.remove("focus-drop-target"));
+    const row = rowAt(e.clientX, e.clientY);
+    if (row) {
+      touch.over = indexOf(row);
+      row.classList.add("focus-drop-target");
+    }
+    const box = list.getBoundingClientRect();
+    if (e.clientY < box.top + 24) list.scrollTop -= 12;
+    else if (e.clientY > box.bottom - 24) list.scrollTop += 12;
+  });
+  const finish = () => {
+    if (!touch) return;
+    const { from: start, over } = touch;
+    touch = null;
+    clearMarks();
+    if (over !== null && over !== start) onDrop(start, over);
+  };
+  list.addEventListener("pointerup", finish);
+  list.addEventListener("pointercancel", finish);
+}
+
+function sendFocusToCreator() {
+  const tracks = focusPreviewTracks(state.focusPreview).map(t => {
+    const copy = { ...t };
+    delete copy.role;
+    return copy;
+  });
+  if (!tracks.length) return toast("Add at least one focus song first.", "error");
+  if (state.creatorSelected.length) pushCreatorUndo();
+  state.creatorSelected = tracks;
+  state.creatorImported = null;
+  const name = ($("#focus-pl-name").value || "").trim();
+  const nameInput = $("#cr-name");
+  if (name && nameInput) nameInput.value = name;
+  switchView("creator");
+  renderCreatorSelected();
+  toast(`Sent ${tracks.length} tracks to Playlist Creator in the preview order.`, "success");
 }
 
 function renderFocusSearchResults(tracks) {
@@ -2237,7 +2382,7 @@ async function saveFocusPlaylist() {
     return;
   }
 
-  const uris = preview.tracks.map(t => t.uri).filter(Boolean);
+  const uris = focusPreviewUris(preview);
   if (!uris.length) {
     toast("Manual offline tracks don't have Spotify URIs. Use Copy Text or CSV/JSON export, or pick tracks from Spotify search.", "error");
     return;
@@ -2468,6 +2613,7 @@ function wireEvents() {
     const focBtn = e.target.closest("[data-send-focus]");
     if (focBtn && state.client) {
       const tracks = await state.client.getPlaylistTracks(focBtn.dataset.sendFocus);
+      resetFocusCustomOrder();
       state.focusSupporting = tracks.filter(t => t.is_playable).slice(0, 12);
       switchView("focus");
       toast(`Loaded ${state.focusSupporting.length} tracks into Supporting Songs.`, "success");
@@ -2973,6 +3119,7 @@ function wireEvents() {
     if (fBtn) {
       const t = list[Number(fBtn.dataset.fjFocus)];
       if (t) {
+        resetFocusCustomOrder();
         const existing = state.focusItems.find(fi => fi.track.uri && fi.track.uri === t.uri);
         if (existing) existing.copies += 1;
         else state.focusItems.push({ track: { ...t }, copies: 5 });
@@ -2984,6 +3131,7 @@ function wireEvents() {
     if (sBtn) {
       const t = list[Number(sBtn.dataset.fjSupport)];
       if (t) {
+        resetFocusCustomOrder();
         state.focusSupporting.push({ ...t });
         renderFocusWorkspace();
       }
@@ -2999,6 +3147,7 @@ function wireEvents() {
     const title = ($("#focus-manual-title").value || "").trim();
     const artist = ($("#focus-manual-artist").value || "").trim() || "Unknown Artist";
     if (!title) return toast("Enter a song title first.", "error");
+    resetFocusCustomOrder();
     state.focusSupporting.push({
       id: null, uri: null, name: title, artists: [artist], artist,
       album: "", duration_ms: 195000, is_playable: true
@@ -3012,6 +3161,7 @@ function wireEvents() {
     if (sBtn) {
       const t = state.focusSearchResults[Number(sBtn.dataset.fsSupport)];
       if (t) {
+        resetFocusCustomOrder();
         state.focusSupporting.push({ ...t });
         renderFocusWorkspace();
       }
@@ -3022,18 +3172,19 @@ function wireEvents() {
     const dec = e.target.closest("[data-focus-dec]");
     if (dec) {
       const item = state.focusItems[Number(dec.dataset.focusDec)];
-      if (item) { item.copies = Math.max(1, item.copies - 1); renderFocusWorkspace(); }
+      if (item) { item.copies = Math.max(1, item.copies - 1); resetFocusCustomOrder(); renderFocusWorkspace(); }
       return;
     }
     const inc = e.target.closest("[data-focus-inc]");
     if (inc) {
       const item = state.focusItems[Number(inc.dataset.focusInc)];
-      if (item) { item.copies = Math.min(200, item.copies + 1); renderFocusWorkspace(); }
+      if (item) { item.copies = Math.min(200, item.copies + 1); resetFocusCustomOrder(); renderFocusWorkspace(); }
       return;
     }
     const rm = e.target.closest("[data-focus-rm]");
     if (rm) {
       state.focusItems.splice(Number(rm.dataset.focusRm), 1);
+      resetFocusCustomOrder();
       renderFocusWorkspace();
     }
   });
@@ -3044,6 +3195,7 @@ function wireEvents() {
     const item = state.focusItems[Number(inp.dataset.focusCopies)];
     if (item) {
       item.copies = Math.max(1, Math.min(200, Math.floor(Number(inp.value || 1))));
+      resetFocusCustomOrder();
       renderFocusWorkspace();
     }
   });
@@ -3052,18 +3204,67 @@ function wireEvents() {
     const rm = e.target.closest("[data-sup-rm]");
     if (rm) {
       state.focusSupporting.splice(Number(rm.dataset.supRm), 1);
+      resetFocusCustomOrder();
       renderFocusWorkspace();
     }
   });
 
   $("#btn-focus-clear-support").addEventListener("click", () => {
     state.focusSupporting = [];
+    resetFocusCustomOrder();
     renderFocusWorkspace();
   });
 
-  $("#focus-placement").addEventListener("change", renderFocusWorkspace);
-  $("#focus-spacing").addEventListener("change", renderFocusWorkspace);
-  $("#focus-cycle").addEventListener("change", renderFocusWorkspace);
+  const onFocusSettingChange = () => { resetFocusCustomOrder(); renderFocusWorkspace(); };
+  $("#focus-placement").addEventListener("change", onFocusSettingChange);
+  $("#focus-spacing").addEventListener("change", onFocusSettingChange);
+  $("#focus-cycle").addEventListener("change", onFocusSettingChange);
+
+  // Preview reordering: up/down buttons, mouse drag and touch drag
+  $("#focus-preview-list").addEventListener("click", (e) => {
+    const up = e.target.closest("[data-fp-up]");
+    if (up) {
+      const i = Number(up.dataset.fpUp);
+      moveFocusPreviewTrack(i, i - 1, { refocus: "up" });
+      return;
+    }
+    const down = e.target.closest("[data-fp-down]");
+    if (down) {
+      const i = Number(down.dataset.fpDown);
+      moveFocusPreviewTrack(i, i + 1, { refocus: "down" });
+    }
+  });
+  wireFocusDrag($("#focus-preview-list"), "[data-fp-row]", "[data-fp-drag]",
+    el => Number((el.dataset.fpDrag ?? el.dataset.fpRow)),
+    (from, to) => moveFocusPreviewTrack(from, to));
+  $("#btn-focus-reset-order").addEventListener("click", () => {
+    resetFocusCustomOrder();
+    renderFocusWorkspace();
+    toast("Preview is back to the auto order.", "success");
+  });
+
+  // Setup lists (Focus Songs and Supporting Songs) reordering
+  for (const [sel, kind] of [["#focus-items-list", "focus"], ["#focus-support-list", "support"]]) {
+    const listEl = $(sel);
+    listEl.addEventListener("click", (e) => {
+      const up = e.target.closest("[data-fl-up]");
+      if (up) {
+        const i = Number(up.dataset.flUp);
+        moveFocusSetupItem(kind, i, i - 1);
+        return;
+      }
+      const down = e.target.closest("[data-fl-down]");
+      if (down) {
+        const i = Number(down.dataset.flDown);
+        moveFocusSetupItem(kind, i, i + 1);
+      }
+    });
+    wireFocusDrag(listEl, "[data-fl-row]", "[data-fl-drag]",
+      el => Number((el.dataset.flDrag ?? el.dataset.flRow)),
+      (from, to) => moveFocusSetupItem(kind, from, to));
+  }
+
+  $("#btn-focus-send-creator").addEventListener("click", sendFocusToCreator);
   $("#focus-target-mode").addEventListener("change", () => {
     const existing = $("#focus-target-mode").value === "existing";
     $("#focus-existing-wrap").hidden = !existing;

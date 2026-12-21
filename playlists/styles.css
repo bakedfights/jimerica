@@ -498,3 +498,25 @@ html[data-theme="dark"] .creator-breakdown-other { background: #6f9bea; }
 .compare-list li .compare-artist { display: block; opacity: 0.7; font-size: 0.78rem; }
 .compare-list li.compare-empty { opacity: 0.6; font-style: italic; }
 @media (max-width: 860px) { .compare-groups { grid-template-columns: minmax(0, 1fr); } }
+
+/* ===== Track Focus reordering (preview + setup lists) ===== */
+.focus-drag { cursor: grab; color: var(--muted); font-size: 1rem; text-align: center; touch-action: none; user-select: none; padding: 4px 0; line-height: 1; }
+.focus-drag:active { cursor: grabbing; }
+.track-row.focus-dragging, .focus-item-row.focus-dragging { opacity: 0.45; }
+.track-row.focus-drop-target, .focus-item-row.focus-drop-target { outline: 2px dashed var(--gold); outline-offset: -1px; box-shadow: inset 0 3px 0 var(--gold); }
+#focus-preview-list .track-row.focus-preview-row { grid-template-columns: 20px 26px minmax(0, 1fr) auto; gap: 8px; }
+#focus-support-list .track-row.focus-setup-row { grid-template-columns: 20px 24px minmax(0, 1fr) auto; gap: 8px; }
+.focus-item-row.focus-setup-row { grid-template-columns: 20px minmax(0, 1fr) auto auto; }
+.focus-move { display: inline-flex; align-items: center; gap: 4px; }
+.focus-order-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px 10px; border: 1px dashed var(--gold); border-radius: var(--radius-sm); background: var(--gold-soft); }
+.focus-order-bar[hidden] { display: none; }
+.focus-order-note { font-size: 0.8rem; color: var(--muted); flex: 1 1 160px; }
+.focus-order-hint { font-size: 0.78rem; color: var(--muted); margin: 0 0 8px; }
+@media (max-width: 600px) {
+  #focus-preview-list .track-row.focus-preview-row { grid-template-columns: 18px 22px minmax(0, 1fr); }
+  #focus-preview-list .track-row.focus-preview-row .track-right { padding-left: 0; }
+  #focus-support-list .track-row.focus-setup-row { grid-template-columns: 18px 20px minmax(0, 1fr); }
+  #focus-support-list .track-row.focus-setup-row .track-right { padding-left: 0; }
+  .focus-item-row.focus-setup-row { grid-template-columns: 18px minmax(0, 1fr); }
+  .focus-item-row.focus-setup-row .copy-stepper, .focus-item-row.focus-setup-row .focus-move { grid-column: 2; }
+}

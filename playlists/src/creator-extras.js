@@ -4,7 +4,7 @@
  * and Spotify embed previews (one song at a time).
  */
 
-import { creatorKey } from "./creator-tools.js?v=20261221-0815";
+import { creatorKey } from "./creator-tools.js?v=20261221-0821";
 
 /** Used only when a song's length is unknown, so a time target can still be estimated. */
 export const FALLBACK_DURATION_MS = 195000;
