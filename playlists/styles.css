@@ -465,3 +465,16 @@ tbody tr:last-child td { border-bottom: 0; }
   .creator-preview-btn { min-width: 34px; padding: 6px 8px; }
   .creator-repeat-item { flex-wrap: wrap; }
 }
+
+/* ===== Spacing check, starter templates, creator notes ===== */
+.creator-starters { margin-top: -6px; }
+.creator-spacing-list { margin: 0; padding-left: 18px; font-size: 0.8rem; display: flex; flex-direction: column; gap: 2px; }
+.creator-spacing-warn { color: #b45309; font-weight: 600; }
+.creator-spacing-ok { color: #15803d; }
+html[data-theme="dark"] .creator-spacing-warn { color: #fbbf24; }
+html[data-theme="dark"] .creator-spacing-ok { color: #4ade80; }
+.creator-note-field textarea { resize: vertical; min-height: 52px; }
+.creator-note-banner { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; border: 1px solid var(--gold); border-left-width: 4px; border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; background: var(--bg-elevated); }
+.creator-note-banner[hidden] { display: none; }
+.creator-note-banner-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.creator-note-banner-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }

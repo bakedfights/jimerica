@@ -138,12 +138,22 @@ function fromBase64Url(s) {
 }
 
 /** Encode a tracklist (order and duplicates kept) for a link fragment. */
-export function encodeTracklistLink(name, tracks) {
+export const CREATOR_NOTE_MAX = 240;
+
+/** Creator note trimmed and cut to the limit. */
+export function cleanCreatorNote(note) {
+  return String(note ?? "").trim().slice(0, CREATOR_NOTE_MAX);
+}
+
+/** Encode a tracklist (order and duplicates kept) for a link fragment. A creator note is added only when there is one. */
+export function encodeTracklistLink(name, tracks, note = "") {
   const payload = {
     v: 1,
     n: String(name || ""),
     t: tracks.map(t => [t.uri || "", t.name || "", t.artist || "", t.album || "", Number(t.duration_ms || 0)])
   };
+  const cleanNote = cleanCreatorNote(note);
+  if (cleanNote) payload.c = cleanNote;
   return toBase64Url(JSON.stringify(payload));
 }
 
@@ -160,10 +170,61 @@ export function decodeTracklistLink(code) {
         is_playable: true, is_local: false, image: "", position: i
       };
     });
-    return { name: String(data.n || ""), tracks };
+    return { name: String(data.n || ""), tracks, note: typeof data.c === "string" ? cleanCreatorNote(data.c) : "" };
   } catch {
     return null;
   }
+}
+
+/**
+ * Starter templates: one-click playlists built only from the tracked Jimin list (by exact title).
+ * WHO Focus Rotation puts WHO in every 4th spot, so 3 other songs sit between each copy of WHO.
+ */
+export const STARTER_TEMPLATES = [
+  {
+    id: "starter-who-rotation",
+    name: "WHO Focus Rotation",
+    description: "WHO in every 4th spot, with 3 other Jimin songs between each copy.",
+    kind: "rotation",
+    focus: "WHO",
+    fillers: ["Like Crazy", "Set Me Free Pt.2", "Be Mine", "Closer Than This", "Face-off", "Promise",
+      "Alone", "With you", "Like Crazy (English Version)", "Interlude : Showtime", "Christmas Love", "Interlude : Dive"],
+    copies: 5
+  },
+  {
+    id: "starter-muse",
+    name: "MUSE Album Mix",
+    description: "The songs from Jimin's MUSE album, in album order.",
+    kind: "titles",
+    titles: ["Rebirth (Intro)", "Interlude : Showtime", "Smeraldo Garden Marching Band (feat. Loco)",
+      "Slow Dance (feat. Sofia Carson)", "Be Mine", "WHO", "Closer Than This"]
+  },
+  {
+    id: "starter-essentials",
+    name: "Jimin Solo Essentials",
+    description: "A mix of Jimin's signature solo songs.",
+    kind: "titles",
+    titles: ["WHO", "Like Crazy", "Set Me Free Pt.2", "Smeraldo Garden Marching Band (feat. Loco)", "Promise",
+      "Be Mine", "Face-off", "Closer Than This", "Alone", "With you", "Like Crazy (English Version)", "Christmas Love"]
+  }
+];
+
+export function buildStarterTemplate(template, catalogTracks) {
+  const byTitle = new Map((catalogTracks || []).map(t => [t.name, t]));
+  const pick = title => byTitle.get(title);
+  if (template.kind === "rotation") {
+    const focus = pick(template.focus);
+    const fillers = template.fillers.map(pick).filter(Boolean);
+    if (!focus || !fillers.length) return [];
+    const out = [];
+    let f = 0;
+    for (let c = 0; c < template.copies; c++) {
+      out.push({ ...focus });
+      for (let k = 0; k < 3 && f < fillers.length; k++) out.push({ ...fillers[f++] });
+    }
+    return out;
+  }
+  return (template.titles || []).map(pick).filter(Boolean).map(t => ({ ...t }));
 }
 
 /** Ready-made playlists built only from the tracked Jimin list (by exact title). */

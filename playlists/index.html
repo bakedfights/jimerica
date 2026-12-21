@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./styles.css?v=20261219-1750">
+  <link rel="stylesheet" href="./styles.css?v=20261220-1655">
 </head>
 <body>
   <a class="sr-only" href="#main-content">Skip to main content</a>
@@ -207,6 +207,19 @@
         <span id="creator-template-buttons" class="creator-chip-row"></span>
       </div>
 
+      <div id="creator-note-banner" class="creator-note-banner" role="note" hidden>
+        <div class="creator-note-banner-text">
+          <span class="creator-note-banner-label">Creator note</span>
+          <span id="creator-note-banner-body"></span>
+        </div>
+        <button id="btn-creator-note-dismiss" class="btn btn-ghost btn-sm" type="button" aria-label="Dismiss creator note">✕</button>
+      </div>
+
+      <div class="creator-templates creator-starters" id="creator-starters" aria-label="Starter templates">
+        <span class="creator-templates-label">Starter templates:</span>
+        <span id="creator-starter-buttons" class="creator-chip-row"></span>
+      </div>
+
       <div class="creator-layout">
         <!-- Left: Jimin's Songs -->
         <div class="card creator-col creator-col-jimin">
@@ -348,6 +361,15 @@
               <span class="creator-inline-label">Repeated songs</span>
               <div id="creator-repeats-list" class="creator-repeats-list"></div>
             </div>
+            <div class="creator-tool-block" id="creator-spacing-block">
+              <span class="creator-inline-label">Streaming spacing check</span>
+              <p class="creator-hint" id="creator-spacing-status" aria-live="polite"></p>
+              <ul id="creator-spacing-list" class="creator-spacing-list" hidden></ul>
+              <div class="creator-tool-row">
+                <button id="btn-creator-space-out" class="btn btn-sm" type="button" disabled>Space out</button>
+                <span class="creator-hint">Too close means fewer than 3 songs between copies of the same song (0 songs between is back-to-back). Space out keeps every copy.</span>
+              </div>
+            </div>
           </details>
 
           <div class="field creator-save-to">
@@ -355,6 +377,11 @@
             <select id="creator-save-target">
               <option value="new">A new playlist</option>
             </select>
+          </div>
+
+          <div class="field creator-note-field">
+            <label for="cr-creator-note">Creator note <span class="creator-hint">(optional, shown to anyone who opens your share link)</span></label>
+            <textarea id="cr-creator-note" class="input" rows="2" maxlength="240" placeholder='Optional streaming tip, like "Turn off shuffle and autoplay"'></textarea>
           </div>
 
           <div class="btn-row creator-actions">
@@ -749,6 +776,6 @@
 
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="./src/app.js?v=20261219-1750"></script>
+  <script type="module" src="./src/app.js?v=20261220-1655"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js?v=20261219-1750";
+} from "./auth.js?v=20261220-1655";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,10 +20,10 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js?v=20261219-1750";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261219-1750";
-import { SpotifyApiClient } from "./spotify-api.js?v=20261219-1750";
-import { StudioStore } from "./storage.js?v=20261219-1750";
+} from "./export.js?v=20261220-1655";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261220-1655";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261220-1655";
+import { StudioStore } from "./storage.js?v=20261220-1655";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
@@ -33,7 +33,7 @@ import {
   moveTrackInList,
   removeTrackIndices,
   sortTracks
-} from "./studio-logic.js?v=20261219-1750";
+} from "./studio-logic.js?v=20261220-1655";
 import {
   appendUniqueTracks,
   filterJiminTracksByAlbum,
@@ -42,10 +42,14 @@ import {
   jiminCatalogTracks,
   mergeJiminDetails,
   displayTrackTitle
-} from "./jimin-catalog.js?v=20261219-1750";
+} from "./jimin-catalog.js?v=20261220-1655";
 import {
+  CREATOR_NOTE_MAX,
   CREATOR_TEMPLATES,
   JIMIN_GROUPS,
+  STARTER_TEMPLATES,
+  buildStarterTemplate,
+  cleanCreatorNote,
   buildTemplateTracks,
   creatorKey,
   decodeTracklistLink,
@@ -57,7 +61,7 @@ import {
   shuffleTracks,
   spreadSongCopies,
   tracksInGroup
-} from "./creator-tools.js?v=20261219-1750";
+} from "./creator-tools.js?v=20261220-1655";
 import {
   fillToTarget,
   findRepeatedSongs,
@@ -72,7 +76,14 @@ import {
   targetStatus,
   totalDurationMs,
   trimToTarget
-} from "./creator-extras.js?v=20261219-1750";
+} from "./creator-extras.js?v=20261220-1655";
+import {
+  MIN_SONGS_BETWEEN,
+  checkSpacing,
+  minSongsBetween,
+  spaceOutTracks,
+  spacingSummary
+} from "./creator-spacing.js?v=20261220-1655";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -96,7 +107,8 @@ const state = {
   creatorUndo: [],
   creatorDragFrom: null,
   creatorImported: null, // { id, name } of the existing playlist loaded into the creator
-  creatorPreviewKey: null, // song shown in the one-at-a-time preview player
+  creatorPreviewKey: null,
+  creatorNoteFromLink: "", // song shown in the one-at-a-time preview player
 
   // Organizer workspace
   orgPlaylistId: null,
@@ -589,6 +601,7 @@ async function loadCreatorJiminColumn() {
     state.creatorJiminTracks = jiminCatalogTracks();
   }
   renderCreatorTemplates();
+  renderCreatorStarters();
   renderCreatorJiminList();
   renderCreatorSelected();
 }
@@ -703,6 +716,86 @@ async function useCreatorTemplate(id) {
   if (!$("#cr-name").value.trim()) $("#cr-name").value = tp.name;
   renderCreatorSelected();
   toast("Loaded " + tp.name + ". Add, remove or reorder songs as you like.", "success");
+}
+
+function renderCreatorStarters() {
+  const wrap = $("#creator-starter-buttons");
+  if (!wrap || wrap.children.length) return;
+  wrap.innerHTML = STARTER_TEMPLATES.map(tp =>
+    '<button class="creator-chip" type="button" data-cr-starter="' + tp.id + '" title="' + esc(tp.description) + '">' + esc(tp.name) + '</button>'
+  ).join("");
+}
+
+function useCreatorStarter(id) {
+  const tp = STARTER_TEMPLATES.find(x => x.id === id);
+  if (!tp) return;
+  const base = state.creatorJiminTracks.length ? state.creatorJiminTracks : jiminCatalogTracks();
+  const tracks = buildStarterTemplate(tp, base);
+  if (!tracks.length) return toast("That starter template isn't available right now.", "error");
+  pushCreatorUndo();
+  state.creatorSelected = tracks;
+  const nameEl = $("#cr-name");
+  const current = nameEl.value.trim();
+  if (!current || current === "My New Playlist" || CREATOR_TEMPLATES.some(x => x.name === current) || STARTER_TEMPLATES.some(x => x.name === current)) {
+    nameEl.value = tp.name;
+  }
+  renderCreatorSelected();
+  toast("Applied template " + tp.name + " (" + tracks.length + " songs). Undo available.", "success");
+}
+
+/* ---------- Streaming spacing check ---------- */
+
+function renderCreatorSpacing() {
+  const status = $("#creator-spacing-status");
+  const listEl = $("#creator-spacing-list");
+  const btn = $("#btn-creator-space-out");
+  if (!status || !listEl || !btn) return;
+  const list = state.creatorSelected;
+  if (!list.length) {
+    status.textContent = "Add songs to check how far apart repeated copies are.";
+    status.className = "creator-hint";
+    listEl.hidden = true;
+    listEl.innerHTML = "";
+    btn.disabled = true;
+    return;
+  }
+  const res = checkSpacing(list, MIN_SONGS_BETWEEN);
+  status.textContent = spacingSummary(res);
+  status.className = res.pairs.length ? "creator-hint creator-spacing-warn" : "creator-hint creator-spacing-ok";
+  const shown = res.pairs.slice(0, 8);
+  listEl.innerHTML = shown.map(p =>
+    '<li>' + esc(displayTrackTitle(p.track.name)) + ': positions ' + p.a + ' and ' + p.b + ' (' +
+      (p.backToBack ? "back-to-back, 0 songs between" : p.between + (p.between === 1 ? " song" : " songs") + " between") + ')</li>'
+  ).join("") + (res.pairs.length > shown.length ? '<li>and ' + (res.pairs.length - shown.length) + ' more</li>' : "");
+  listEl.hidden = !res.pairs.length;
+  btn.disabled = !res.pairs.length;
+}
+
+function spaceOutCreatorPlaylist() {
+  const list = state.creatorSelected;
+  if (!checkSpacing(list, MIN_SONGS_BETWEEN).pairs.length) return;
+  const next = spaceOutTracks(list);
+  pushCreatorUndo();
+  state.creatorSelected = next;
+  renderCreatorSelected();
+  const gap = minSongsBetween(next);
+  if (gap >= MIN_SONGS_BETWEEN) {
+    toast("Spaced out. Every repeated song now has at least 3 songs between copies. Undo brings back the old order.", "success");
+  } else {
+    toast("Spaced out as evenly as possible. The closest copies now have " + gap + (gap === 1 ? " song" : " songs") +
+      " between them. Add more filler songs for at least 3 songs between every copy. Undo brings back the old order.", "info");
+  }
+}
+
+/* ---------- Creator note on share links ---------- */
+
+function showCreatorNoteBanner(note) {
+  const banner = $("#creator-note-banner");
+  const body = $("#creator-note-banner-body");
+  if (!banner || !body) return;
+  state.creatorNoteFromLink = note || "";
+  body.textContent = state.creatorNoteFromLink;
+  banner.hidden = !state.creatorNoteFromLink;
 }
 
 /** Middle column: search for other songs. Same search behavior as before in every mode. */
@@ -878,6 +971,7 @@ function renderCreatorSelected() {
   renderCreatorImportOptions();
   renderCreatorTargetStatus();
   renderCreatorRepeats();
+  renderCreatorSpacing();
   if (state.creatorResults.length) {
     const badge = $("#creator-results .badge");
     renderCreatorResults(badge ? badge.textContent : "");
@@ -923,7 +1017,8 @@ function repeatCreatorSong() {
 }
 
 function creatorShareLink() {
-  const code = encodeTracklistLink($("#cr-name").value || "", state.creatorSelected);
+  const noteEl = $("#cr-creator-note");
+  const code = encodeTracklistLink($("#cr-name").value || "", state.creatorSelected, noteEl ? cleanCreatorNote(noteEl.value) : "");
   return location.origin + location.pathname + "#tracklist=" + code;
 }
 
@@ -938,6 +1033,9 @@ function loadCreatorTracklistFromLink() {
   state.creatorSelected = data.tracks;
   state.creatorUndo = [];
   if (data.name) $("#cr-name").value = data.name;
+  const noteField = $("#cr-creator-note");
+  if (noteField) noteField.value = data.note || "";
+  showCreatorNoteBanner(data.note || "");
   switchView("creator");
   renderCreatorSelected();
   toast("Opened the shared tracklist (" + data.tracks.length + " songs).", "success");
@@ -2197,6 +2295,13 @@ function wireEvents() {
     if (one) return removeCreatorExtras(one.dataset.crRemoveExtras);
     if (e.target.closest("#btn-creator-remove-all-extras")) removeCreatorAllExtras();
   });
+  $("#creator-starter-buttons").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cr-starter]");
+    if (btn) useCreatorStarter(btn.dataset.crStarter);
+  });
+  $("#btn-creator-space-out").addEventListener("click", spaceOutCreatorPlaylist);
+  $("#btn-creator-note-dismiss").addEventListener("click", () => showCreatorNoteBanner(""));
+  $("#cr-creator-note").maxLength = CREATOR_NOTE_MAX;
   $("#creator-template-buttons").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-cr-template]");
     if (btn) useCreatorTemplate(btn.dataset.crTemplate);
