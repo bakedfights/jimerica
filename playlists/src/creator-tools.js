@@ -8,7 +8,8 @@ export function creatorKey(t) {
   return (t && (t.uri || (t.name + "::" + t.artist))) || "";
 }
 
-const VERSION_RE = /\bremix\b|\binstrumental\b|\bsped up\b/i;
+// "Remixes ver." is the main WHO recording on the WHO (Remixes) album, not a remix, so it is not a version.
+const VERSION_RE = /\bremix\b(?!es\b)|\binstrumental\b|\bsped up\b/i;
 
 /** Remixes, instrumentals and sped-up versions, judged by the song title. */
 export function isVersionTitle(name) {

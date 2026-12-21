@@ -5,7 +5,7 @@
  * 3) Automated end-to-end tests of playlist creation, editing, sorting, merging & Track Focus
  */
 
-import { normalizeTrack } from "./studio-logic.js?v=20261220-1905";
+import { normalizeTrack } from "./studio-logic.js?v=20261221-0815";
 
 export const DEMO_CATALOG = [
   {
@@ -14,6 +14,33 @@ export const DEMO_CATALOG = [
     name: "WHO",
     artists: [{ name: "Jimin" }],
     album: { name: "MUSE", release_date: "2024-07-19", images: [] },
+    duration_ms: 170887,
+    is_playable: true
+  },
+  {
+    id: "32lSgbCqRcIOyUSnfuUZEQ",
+    uri: "spotify:track:32lSgbCqRcIOyUSnfuUZEQ",
+    name: "WHO (WANDER ver.)",
+    artists: [{ name: "Jimin" }],
+    album: { name: "MUSE (WANDER ver.)", release_date: "2024-07-23", images: [] },
+    duration_ms: 170887,
+    is_playable: true
+  },
+  {
+    id: "5wPnPIZS8wr4lPNLz4qvHK",
+    uri: "spotify:track:5wPnPIZS8wr4lPNLz4qvHK",
+    name: "WHO (WONDER ver.)",
+    artists: [{ name: "Jimin" }],
+    album: { name: "MUSE (WONDER ver.)", release_date: "2024-07-23", images: [] },
+    duration_ms: 170887,
+    is_playable: true
+  },
+  {
+    id: "1yqdD2ScjkqvaNBUzPQ4vR",
+    uri: "spotify:track:1yqdD2ScjkqvaNBUzPQ4vR",
+    name: "WHO (Remixes ver.)",
+    artists: [{ name: "Jimin" }],
+    album: { name: "WHO (Remixes)", release_date: "2024-07-23", images: [] },
     duration_ms: 170887,
     is_playable: true
   },

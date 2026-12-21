@@ -5,7 +5,7 @@
  * - Playlist Creator (search query builder from artists, songs, albums, genres, moods, descriptions)
  */
 
-import { displayTrackTitle } from "./jimin-catalog.js?v=20261220-1905";
+import { trackDisplayTitle } from "./jimin-catalog.js?v=20261221-0815";
 
 export function normalizeTrack(raw, index = 0) {
   if (!raw) {
@@ -51,7 +51,7 @@ export function normalizeTrack(raw, index = 0) {
   return {
     id: item.id || null,
     uri: item.uri || null,
-    name: displayTrackTitle(item.name || "Untitled Track"),
+    name: trackDisplayTitle({ id: item.id, uri: item.uri, name: item.name || "Untitled Track" }),
     artists,
     artist: artists.join(", "),
     album: albumName,

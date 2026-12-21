@@ -9,7 +9,7 @@ import {
   getDefaultRedirectUri,
   handleAuthCallback,
   loadTokens
-} from "./auth.js?v=20261220-1905";
+} from "./auth.js?v=20261221-0815";
 import {
   createBackupPayload,
   exportAsCsv,
@@ -20,11 +20,11 @@ import {
   parseBackupJson,
   slugifyFilename,
   triggerDownload
-} from "./export.js?v=20261220-1905";
-import { canEditPlaylist, comparePlaylists, compareSummaryText } from "./playlist-compare.js?v=20261220-1905";
-import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261220-1905";
-import { SpotifyApiClient } from "./spotify-api.js?v=20261220-1905";
-import { StudioStore } from "./storage.js?v=20261220-1905";
+} from "./export.js?v=20261221-0815";
+import { canEditPlaylist, comparePlaylists, compareSummaryText } from "./playlist-compare.js?v=20261221-0815";
+import { DEMO_CATALOG, MockSpotifyClient } from "./mock-spotify.js?v=20261221-0815";
+import { SpotifyApiClient } from "./spotify-api.js?v=20261221-0815";
+import { StudioStore } from "./storage.js?v=20261221-0815";
 import {
   buildCreatorSearchQueries,
   buildTrackFocusPlaylist,
@@ -34,7 +34,7 @@ import {
   moveTrackInList,
   removeTrackIndices,
   sortTracks
-} from "./studio-logic.js?v=20261220-1905";
+} from "./studio-logic.js?v=20261221-0815";
 import {
   appendUniqueTracks,
   filterJiminTracksByAlbum,
@@ -42,8 +42,8 @@ import {
   isJiminSearchText,
   jiminCatalogTracks,
   mergeJiminDetails,
-  displayTrackTitle
-} from "./jimin-catalog.js?v=20261220-1905";
+  trackDisplayTitle
+} from "./jimin-catalog.js?v=20261221-0815";
 import {
   CREATOR_NOTE_MAX,
   CREATOR_TEMPLATES,
@@ -62,7 +62,7 @@ import {
   shuffleTracks,
   spreadSongCopies,
   tracksInGroup
-} from "./creator-tools.js?v=20261220-1905";
+} from "./creator-tools.js?v=20261221-0815";
 import {
   fillToTarget,
   findRepeatedSongs,
@@ -77,7 +77,7 @@ import {
   targetStatus,
   totalDurationMs,
   trimToTarget
-} from "./creator-extras.js?v=20261220-1905";
+} from "./creator-extras.js?v=20261221-0815";
 import {
   breakdownLabel,
   distinctSongs,
@@ -87,14 +87,14 @@ import {
   parseSessionHours,
   streamingSession,
   swapSong
-} from "./creator-session.js?v=20261220-1905";
+} from "./creator-session.js?v=20261221-0815";
 import {
   MIN_SONGS_BETWEEN,
   checkSpacing,
   minSongsBetween,
   spaceOutTracks,
   spacingSummary
-} from "./creator-spacing.js?v=20261220-1905";
+} from "./creator-spacing.js?v=20261221-0815";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -629,7 +629,7 @@ function visibleJiminSongs() {
   const filter = ($("#creator-jimin-filter").value || "").trim().toLowerCase();
   const hide = creatorHideVersions();
   return all.map((t, idx) => ({ t, idx })).filter(({ t }) =>
-    (!filter || displayTrackTitle(t.name).toLowerCase().includes(filter)) &&
+    (!filter || trackDisplayTitle(t).toLowerCase().includes(filter)) &&
     (!hide || !isVersionTitle(t.name))
   );
 }
@@ -667,11 +667,11 @@ function renderCreatorJiminList() {
       '<span class="track-num">' + (idx + 1) + '</span>' +
       coverHtml(t) +
       '<div class="track-info">' +
-        '<div class="track-title">' + esc(displayTrackTitle(t.name)) + '</div>' +
+        '<div class="track-title">' + esc(trackDisplayTitle(t)) + '</div>' +
         '<div class="track-sub">' + esc(t.artist) + (t.album ? " · " + esc(t.album) : "") + '</div>' +
       '</div>' +
       '<div class="track-right">' + inPlaylistBadge(t) + previewButtonHtml(t, "jimin", idx) +
-        '<button class="btn btn-sm" data-cr-jimin-add="' + idx + '" type="button" aria-label="Add ' + esc(displayTrackTitle(t.name)) + '">+ Add</button>' +
+        '<button class="btn btn-sm" data-cr-jimin-add="' + idx + '" type="button" aria-label="Add ' + esc(trackDisplayTitle(t)) + '">+ Add</button>' +
       '</div>' +
     '</div>'
   ).join("");
@@ -776,7 +776,7 @@ function renderCreatorSpacing() {
   status.className = res.pairs.length ? "creator-hint creator-spacing-warn" : "creator-hint creator-spacing-ok";
   const shown = res.pairs.slice(0, 8);
   listEl.innerHTML = shown.map(p =>
-    '<li>' + esc(displayTrackTitle(p.track.name)) + ': positions ' + p.a + ' and ' + p.b + ' (' +
+    '<li>' + esc(trackDisplayTitle(p.track)) + ': positions ' + p.a + ' and ' + p.b + ' (' +
       (p.backToBack ? "back-to-back, 0 songs between" : p.between + (p.between === 1 ? " song" : " songs") + " between") + ')</li>'
   ).join("") + (res.pairs.length > shown.length ? '<li>and ' + (res.pairs.length - shown.length) + ' more</li>' : "");
   listEl.hidden = !res.pairs.length;
@@ -846,7 +846,7 @@ function renderCreatorSession() {
   summary.textContent = text;
   listEl.innerHTML = r.jiminSongs.map(g => {
     const detail = g.partial ? " (" + g.full + " from full loops + " + g.partial + " in the last loop)" : "";
-    return "<li>" + esc(displayTrackTitle(g.track.name)) + ": " + about + g.plays + (g.plays === 1 ? " stream" : " streams") + detail +
+    return "<li>" + esc(trackDisplayTitle(g.track)) + ": " + about + g.plays + (g.plays === 1 ? " stream" : " streams") + detail +
       (g.copies > 1 ? " · " + g.copies + " copies in the playlist" : "") + "</li>";
   }).join("");
   listEl.hidden = false;
@@ -865,7 +865,7 @@ function renderCreatorSwap() {
   const status = $("#creator-swap-status");
   if (!from || !to || !btn || !status) return;
   const distinct = distinctSongs(state.creatorSelected);
-  fillSelect(from, distinct.map(d => ({ key: d.key, label: displayTrackTitle(d.track.name) + (trackIsJimin(d.track) ? "" : " · " + d.track.artist) +
+  fillSelect(from, distinct.map(d => ({ key: d.key, label: trackDisplayTitle(d.track) + (trackIsJimin(d.track) ? "" : " · " + d.track.artist) +
     " (" + d.count + (d.count === 1 ? " copy" : " copies") + ")" })));
   const seen = new Set();
   const opts = [];
@@ -873,7 +873,7 @@ function renderCreatorSwap() {
     const key = creatorKey(t);
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    opts.push({ key, label: displayTrackTitle(t.name) + (trackIsJimin(t) ? "" : " · " + (t.artist || "")) });
+    opts.push({ key, label: trackDisplayTitle(t) + (trackIsJimin(t) ? "" : " · " + (t.artist || "")) });
   }
   fillSelect(to, opts);
   from.disabled = !distinct.length;
@@ -906,8 +906,8 @@ function swapCreatorSong() {
   pushCreatorUndo();
   state.creatorSelected = res.tracks;
   renderCreatorSelected();
-  toast("Swapped " + res.swapped + (res.swapped === 1 ? " copy" : " copies") + " of " + displayTrackTitle(source.track.name) +
-    " with " + displayTrackTitle(target.name) + " (Undo available).", "success");
+  toast("Swapped " + res.swapped + (res.swapped === 1 ? " copy" : " copies") + " of " + trackDisplayTitle(source.track) +
+    " with " + trackDisplayTitle(target) + " (Undo available).", "success");
 }
 
 /* ---------- Creator note on share links ---------- */
@@ -1002,11 +1002,11 @@ function renderCreatorResults(heading = "") {
       '<span class="track-num">' + (idx + 1) + '</span>' +
       coverHtml(t) +
       '<div class="track-info">' +
-        '<div class="track-title">' + esc(displayTrackTitle(t.name)) + '</div>' +
+        '<div class="track-title">' + esc(trackDisplayTitle(t)) + '</div>' +
         '<div class="track-sub">' + esc(t.artist) + (t.album ? " · " + esc(t.album) : "") + (t.release_date ? " (" + esc(t.release_date.slice(0, 4)) + ")" : "") + '</div>' +
       '</div>' +
       '<div class="track-right">' + inPlaylistBadge(t) + previewButtonHtml(t, "results", idx) +
-        '<button class="btn btn-sm" data-cr-add="' + idx + '" type="button" aria-label="Add ' + esc(displayTrackTitle(t.name)) + '">+ Add</button>' +
+        '<button class="btn btn-sm" data-cr-add="' + idx + '" type="button" aria-label="Add ' + esc(trackDisplayTitle(t)) + '">+ Add</button>' +
       '</div>' +
     '</div>'
   ).join("") + (more ? loadMoreButtonHtml("btn-creator-load-more") : "");
@@ -1026,7 +1026,7 @@ function renderCreatorRepeatOptions() {
     const key = creatorKey(t);
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    opts.push({ key, label: displayTrackTitle(t.name) + (trackIsJimin(t) ? "" : " · " + t.artist) });
+    opts.push({ key, label: trackDisplayTitle(t) + (trackIsJimin(t) ? "" : " · " + t.artist) });
   }
   sel.innerHTML = opts.map(o => '<option value="' + esc(o.key) + '">' + esc(o.label) + "</option>").join("");
   if (prev && opts.some(o => o.key === prev)) sel.value = prev;
@@ -1077,13 +1077,13 @@ function renderCreatorSelected() {
         '<span class="track-num">' + (idx + 1) + '</span>' +
         coverHtml(t) +
         '<div class="track-info">' +
-          '<div class="track-title">' + esc(displayTrackTitle(t.name)) + '</div>' +
+          '<div class="track-title">' + esc(trackDisplayTitle(t)) + '</div>' +
           '<div class="track-sub">' + esc(t.artist) + '</div>' +
         '</div>' +
         '<div class="track-right">' + previewButtonHtml(t, "playlist", idx) +
           '<button class="btn btn-ghost btn-sm" data-cr-up="' + idx + '" type="button" title="Move up" aria-label="Move up">↑</button>' +
           '<button class="btn btn-ghost btn-sm" data-cr-down="' + idx + '" type="button" title="Move down" aria-label="Move down">↓</button>' +
-          '<button class="btn btn-ghost btn-sm" data-cr-rm="' + idx + '" type="button" title="Remove" aria-label="Remove ' + esc(displayTrackTitle(t.name)) + '">✕</button>' +
+          '<button class="btn btn-ghost btn-sm" data-cr-rm="' + idx + '" type="button" title="Remove" aria-label="Remove ' + esc(trackDisplayTitle(t)) + '">✕</button>' +
         '</div>' +
       '</div>'
     ).join("");
@@ -1139,7 +1139,7 @@ function repeatCreatorSong() {
   pushCreatorUndo();
   state.creatorSelected = spreadSongCopies(state.creatorSelected, song, copies);
   renderCreatorSelected();
-  toast(displayTrackTitle(song.name) + " is now in your playlist " + copies + " time" + (copies === 1 ? "" : "s") + ", spread through it.", "success");
+  toast(trackDisplayTitle(song) + " is now in your playlist " + copies + " time" + (copies === 1 ? "" : "s") + ", spread through it.", "success");
 }
 
 function creatorShareLink() {
@@ -1311,7 +1311,7 @@ async function addCreatorSongsToExistingPlaylist(playlistId) {
 
 /** Small preview button for one song. */
 function previewButtonHtml(t, list, idx) {
-  const title = displayTrackTitle(t.name);
+  const title = trackDisplayTitle(t);
   const key = list + ":" + idx;
   const active = state.creatorPreviewKey && state.creatorPreviewKey === key;
   return '<button class="btn btn-ghost btn-sm creator-preview-btn' + (active ? " active" : "") + '" data-cr-preview-list="' + list +
@@ -1333,7 +1333,7 @@ function showCreatorPreview(t, key) {
   if (!panel || !body || !t) return;
   if (state.creatorPreviewKey === key && !panel.hidden) return closeCreatorPreview();
   state.creatorPreviewKey = key;
-  const title = displayTrackTitle(t.name);
+  const title = trackDisplayTitle(t);
   $("#creator-preview-title").textContent = "Preview: " + title + " · " + t.artist;
   const url = spotifyEmbedUrl(t);
   if (!url) {
@@ -1382,10 +1382,10 @@ function updateTargetCustomVisibility() {
 function withDemoDetails(tracks) {
   if (state.mode !== "demo") return tracks;
   const byId = new Map(DEMO_CATALOG.map(t => [t.id, t]));
-  const byTitle = new Map(DEMO_CATALOG.map(t => [displayTrackTitle(t.name), t]));
+  const byTitle = new Map(DEMO_CATALOG.map(t => [trackDisplayTitle(t), t]));
   return tracks.map(t => {
     if (Number(t.duration_ms) > 0) return t;
-    const d = byId.get(t.id) || byTitle.get(displayTrackTitle(t.name));
+    const d = byId.get(t.id) || byTitle.get(trackDisplayTitle(t));
     if (!d || !(Number(d.duration_ms) > 0)) return t;
     return { ...t, duration_ms: d.duration_ms, album: t.album || d.album || "", image: t.image || d.image || "" };
   });
@@ -1468,7 +1468,7 @@ function renderCreatorRepeats() {
   wrap.innerHTML = groups.map(g =>
     '<div class="creator-repeat-item">' +
       '<div class="creator-repeat-info">' +
-        '<div class="track-title">' + esc(displayTrackTitle(g.track.name)) + ' <span class="creator-in-count">×' + g.count + '</span></div>' +
+        '<div class="track-title">' + esc(trackDisplayTitle(g.track)) + ' <span class="creator-in-count">×' + g.count + '</span></div>' +
         '<div class="track-sub">' + esc(g.track.artist) + " · positions " + g.positions.join(", ") + '</div>' +
       '</div>' +
       '<button class="btn btn-sm" data-cr-remove-extras="' + esc(g.key) + '" type="button">Remove extras</button>' +
@@ -1889,7 +1889,7 @@ function renderDuplicateReviewPanel(dupInfo) {
   const list = $("#org-dup-list");
   list.innerHTML = dupInfo.groups.map(g => `
     <div class="card" style="padding:12px 14px; background:var(--bg-subtle); box-shadow:none;">
-      <div style="font-weight:700; margin-bottom:6px;">${esc(displayTrackTitle(g.track.name))} <span style="color:var(--muted); font-weight:500;">— ${esc(g.track.artist)} (${g.occurrences.length} copies)</span></div>
+      <div style="font-weight:700; margin-bottom:6px;">${esc(trackDisplayTitle(g.track))} <span style="color:var(--muted); font-weight:500;">— ${esc(g.track.artist)} (${g.occurrences.length} copies)</span></div>
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
         ${g.occurrences.map((occ, occNum) => `
           <label class="chip" style="cursor:pointer;">
@@ -1911,7 +1911,7 @@ function renderOrganizerTracksList() {
     .map((track, idx) => ({ track, idx }))
     .filter(({ track }) => {
       if (!filter) return true;
-      return `${track.name} ${track.artist} ${track.album}`.toLowerCase().includes(filter);
+      return `${trackDisplayTitle(track)} ${track.name} ${track.artist} ${track.album}`.toLowerCase().includes(filter);
     });
 
   if (!rows.length) {
@@ -1924,7 +1924,7 @@ function renderOrganizerTracksList() {
       <span class="track-num">${idx + 1}</span>
       <div class="track-info">
         <div class="track-title">
-          ${esc(displayTrackTitle(track.name))}
+          ${esc(trackDisplayTitle(track))}
           ${!track.is_playable ? `<span class="badge badge-red">${esc(track.unavailableReason || "Unavailable")}</span>` : ""}
         </div>
         <div class="track-sub">${esc(track.artist)}${track.album ? ` · ${esc(track.album)}` : ""}${track.release_date ? ` · ${esc(track.release_date)}` : ""}</div>
@@ -1989,7 +1989,7 @@ function getFocusJiminFiltered() {
   const q = (state.focusJiminFilter || "").trim().toLowerCase();
   if (q) {
     list = list.filter(t =>
-      displayTrackTitle(t.name).toLowerCase().includes(q) ||
+      trackDisplayTitle(t).toLowerCase().includes(q) ||
       (t.album || "").toLowerCase().includes(q)
     );
   }
@@ -2010,7 +2010,7 @@ function renderFocusJiminList() {
     <div class="track-row">
       ${trackArtHtml(t)}
       <div class="track-info">
-        <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
+        <div class="track-title">${esc(trackDisplayTitle(t))}</div>
         <div class="track-sub">${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ""}</div>
       </div>
       <div class="track-right">
@@ -2039,7 +2039,7 @@ async function ensureFocusJiminLoaded() {
 function seedDefaultFocusIfEmpty() {
   if (state.focusItems.length === 0 && state.focusSupporting.length === 0) {
     const jiminList = state.focusJiminTracks.length ? state.focusJiminTracks : jiminCatalogTracks();
-    const who = jiminList.find(t => displayTrackTitle(t.name) === "WHO") || DEMO_CATALOG.find(t => t.name === "WHO");
+    const who = jiminList.find(t => trackDisplayTitle(t) === "WHO") || DEMO_CATALOG.find(t => t.name === "WHO");
     if (who) state.focusItems.push({ track: { ...who }, copies: 5 });
     // In Demo Mode, seed a mix of other artists + Jimin as supporting tracks.
     // In Live Spotify mode, leave supporting songs clean so every saved URI is real.
@@ -2077,7 +2077,7 @@ function renderFocusWorkspace() {
     focusWrap.innerHTML = state.focusItems.map((item, idx) => `
       <div class="focus-item-row">
         <div class="track-info">
-          <div class="track-title">★ ${esc(displayTrackTitle(item.track.name))}</div>
+          <div class="track-title">★ ${esc(trackDisplayTitle(item.track))}</div>
           <div class="track-sub">${esc(item.track.artist)} · ${formatDuration(item.track.duration_ms)}</div>
         </div>
         <div class="copy-stepper">
@@ -2100,7 +2100,7 @@ function renderFocusWorkspace() {
       <div class="track-row">
         <span class="track-num">${idx + 1}</span>
         <div class="track-info">
-          <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
+          <div class="track-title">${esc(trackDisplayTitle(t))}</div>
           <div class="track-sub">${esc(t.artist)}</div>
         </div>
         <div class="track-right">
@@ -2137,7 +2137,7 @@ function renderFocusWorkspace() {
       <div class="track-row ${t.role === "focus" ? "focus-row" : ""}">
         <span class="track-num">${i + 1}</span>
         <div class="track-info">
-          <div class="track-title">${t.role === "focus" ? "★ " : ""}${esc(displayTrackTitle(t.name))}</div>
+          <div class="track-title">${t.role === "focus" ? "★ " : ""}${esc(trackDisplayTitle(t))}</div>
           <div class="track-sub">${esc(t.artist)}</div>
         </div>
         <div class="track-right">
@@ -2161,7 +2161,7 @@ function renderFocusSearchResults(tracks) {
     <div class="track-row">
       ${trackArtHtml(t)}
       <div class="track-info">
-        <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
+        <div class="track-title">${esc(trackDisplayTitle(t))}</div>
         <div class="track-sub">${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ""}</div>
       </div>
       <div class="track-right">
@@ -2344,7 +2344,7 @@ function showBackupPreview(backupObj) {
     <div class="track-row">
       <span class="track-num">${i + 1}</span>
       <div class="track-info">
-        <div class="track-title">${esc(displayTrackTitle(t.name))}</div>
+        <div class="track-title">${esc(trackDisplayTitle(t))}</div>
         <div class="track-sub">${esc((t.artists || []).join(", "))}</div>
       </div>
       <span class="track-dur">${formatDuration(t.duration_ms)}</span>
@@ -2853,7 +2853,7 @@ function wireEvents() {
       const tr = state.orgTracks[i];
       const ok = await askConfirm({
         title: "Remove Track?",
-        bodyHtml: `Remove <strong>${esc(displayTrackTitle(tr.name))}</strong> (position #${i + 1}) from this playlist?`,
+        bodyHtml: `Remove <strong>${esc(trackDisplayTitle(tr))}</strong> (position #${i + 1}) from this playlist?`,
         confirmLabel: "Remove Track",
         danger: true
       });
@@ -2907,7 +2907,7 @@ function wireEvents() {
     const sourceName = sourcePl?.name || "this playlist";
     const ok = await askConfirm({
       title: "Move Track?",
-      bodyHtml: `Move <strong>${esc(displayTrackTitle(tr.name))}</strong> (position #${idx + 1}) from <strong>${esc(sourceName)}</strong> to <strong>${esc(targetName)}</strong>? It will be added to ${esc(targetName)} first and removed from ${esc(sourceName)} only after Spotify confirms the addition. Other copies of this song stay in place.`,
+      bodyHtml: `Move <strong>${esc(trackDisplayTitle(tr))}</strong> (position #${idx + 1}) from <strong>${esc(sourceName)}</strong> to <strong>${esc(targetName)}</strong>? It will be added to ${esc(targetName)} first and removed from ${esc(sourceName)} only after Spotify confirms the addition. Other copies of this song stay in place.`,
       confirmLabel: "Move Track",
       danger: true
     });

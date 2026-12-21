@@ -1,11 +1,17 @@
 /**
- * Jimin songs tracked by JIMERICA (same 34 titles and verified Spotify track IDs as
- * ../spotify-tracks.js SPOTIFY_TRACKS on jimerica.wiki). Used so a Jimin search shows
+ * Jimin songs in JIMERICA Playlist Studio: the 34 titles and verified Spotify track IDs from
+ * ../spotify-tracks.js SPOTIFY_TRACKS on jimerica.wiki, plus the 3 other official Spotify
+ * releases of the main WHO recording (MUSE (WANDER ver.), MUSE (WONDER ver.), WHO (Remixes)),
+ * listed right after WHO. Spotify titles all 4 of them "Who", so each extra release carries
+ * its own label here. Used so a Jimin search shows
  * every tracked song even though Spotify search returns at most 10 results per request.
  */
 
 export const JIMIN_TRACKED_SONGS = [
   ["WHO", "7tI8dRuH2Yc6RuoTjxo4dU"],
+  ["WHO (WANDER ver.)", "32lSgbCqRcIOyUSnfuUZEQ"],
+  ["WHO (WONDER ver.)", "5wPnPIZS8wr4lPNLz4qvHK"],
+  ["WHO (Remixes ver.)", "1yqdD2ScjkqvaNBUzPQ4vR"],
   ["Like Crazy", "3Ua0m0YmEjrMi9XErKcNiR"],
   ["Set Me Free Pt.2", "1fpj1CJPxY3YvN3AMAEYvt"],
   ["Be Mine", "3LWVXp636uLT356Rj08Jaz"],
@@ -49,6 +55,29 @@ export function displayTrackTitle(name) {
 export function isJiminName(value) {
   const v = String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
   return v === "jimin" || v === "지민" || v === "jimin of bts";
+}
+
+/**
+ * Extra WHO releases whose Spotify title is just "Who". Keyed by Spotify track ID so a
+ * playlist loaded from Spotify, a share link or search still shows the version label.
+ */
+export const WHO_VERSION_TITLES = new Map([
+  ["32lSgbCqRcIOyUSnfuUZEQ", "WHO (WANDER ver.)"],
+  ["5wPnPIZS8wr4lPNLz4qvHK", "WHO (WONDER ver.)"],
+  ["1yqdD2ScjkqvaNBUzPQ4vR", "WHO (Remixes ver.)"]
+]);
+
+/**
+ * Title to show for a track. The 3 extra WHO releases get their version label by Spotify ID;
+ * every other song keeps its title with a leading "Who" written "WHO".
+ */
+export function trackDisplayTitle(track) {
+  if (track) {
+    const id = track.id || (String(track.uri || "").startsWith("spotify:track:") ? String(track.uri).slice(14) : "");
+    const label = WHO_VERSION_TITLES.get(id);
+    if (label) return label;
+  }
+  return displayTrackTitle(track ? track.name : "");
 }
 
 /** Track Focus search: "Jimin", "지민", or "artist:Jimin" (optionally quoted). */
