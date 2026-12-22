@@ -4,7 +4,7 @@
 // data.js, history.js, feed.js, official.js, achievements.js, search-index.js, spotify-tracks.js, any other script/CSS, images or any page: those always come from the
 // network, so stats are never stale. Page navigations are network-first; the offline page is used only when the network fails.
 // BUMP `CACHE` whenever SHELL changes (sw.js is not touched by stamp_assets.py).
-const CACHE='jimerica-shell-v1';
+const CACHE='jimerica-shell-v2';
 const SHELL=['./offline.html','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./favicon.svg'];
 const SHELL_PATHS=SHELL.map(p=>new URL(p,self.location).pathname);
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())); });

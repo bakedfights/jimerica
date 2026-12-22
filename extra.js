@@ -290,11 +290,12 @@ function songPage(){
 function ytSongKey(t){ return String(t).replace(/^Who(?=$| - | \()/,'WHO'); }
 function songYouTube(s){
   const box=el('song-yt'); if(!box) return;
-  const lang=document.documentElement.lang==='ko'||document.documentElement.lang==='es'?document.documentElement.lang:'en';
+  const lang=document.documentElement.lang==='pt-BR'?'pt':document.documentElement.lang==='ko'||document.documentElement.lang==='es'?document.documentElement.lang:'en';
   const T={
     en:{h:'YouTube',views:'YouTube views',all:'All official videos →',none:'No official upload on the channels this page tracks, so this song is not listed on the YouTube page.',total:'Total plays',combo:'Spotify + YouTube',k:{mv:'Official MV',lyric:'Official lyric video',audio:'Official audio'}},
     ko:{h:'유튜브',views:'유튜브 조회수',all:'모든 공식 영상 보기 →',none:'이 페이지가 추적하는 채널에 공식 영상이 없어 유튜브 페이지 목록에 없습니다.',total:'총 재생',combo:'Spotify + 유튜브',k:{mv:'공식 뮤직비디오',lyric:'공식 가사 영상',audio:'공식 오디오'}},
-    es:{h:'YouTube',views:'Vistas en YouTube',all:'Todos los videos oficiales →',none:'No hay una subida oficial en los canales que sigue esta página, así que esta canción no aparece en la página de YouTube.',total:'Reproducciones combinadas',combo:'Spotify + YouTube',k:{mv:'Videoclip oficial',lyric:'Video con letra oficial',audio:'Audio oficial'}}
+    es:{h:'YouTube',views:'Vistas en YouTube',all:'Todos los videos oficiales →',none:'No hay una subida oficial en los canales que sigue esta página, así que esta canción no aparece en la página de YouTube.',total:'Reproducciones combinadas',combo:'Spotify + YouTube',k:{mv:'Videoclip oficial',lyric:'Video con letra oficial',audio:'Audio oficial'}},
+    pt:{h:'YouTube',views:'visualizações no YouTube',all:'Todos os vídeos oficiais →',none:'Não há upload oficial nos canais que esta página acompanha, então esta música não aparece na página do YouTube.',total:'Reproduções combinadas',combo:'Spotify + YouTube',k:{mv:'MV oficial',lyric:'Lyric video oficial',audio:'Áudio oficial'}}
   }[lang];
   box.textContent='';
   box.append(node('h2',T.h));
@@ -529,9 +530,9 @@ function listenersCard(){
 }
 function newThisWeek(){
   const box=el('new-list'); if(!box) return;
-  const lang=()=>{let l=null;try{l=localStorage.getItem('jimerica-lang');}catch{}if(!l)l=el('lang-select')?.value;return ['ko','es'].includes(l)?l:'en';};
-  const all=[...(typeof FEED!=='undefined'?FEED:[]).map(f=>({date:f.date,url:f.url,src:f.platform==='tiktok'?'Jimin on TikTok':f.platform==='x'?'Jimin on X':'Jimin on Instagram',title:{en:f.title||(f.platform==='tiktok'?'New TikTok video':f.platform==='x'?'New X post':'New Instagram post'),ko:f.title_ko,es:f.title_es},kind:'sns'})),
-    ...(typeof OFFICIAL!=='undefined'?OFFICIAL:[]).map(f=>({date:f.date,url:f.url,src:(f.platform==='x'?'X':'Instagram')+' · @'+f.account,title:{en:f.title,ko:f.title_ko,es:f.title_es},kind:'official',ts:f.created_at_utc||''}))]
+  const lang=()=>{let l=null;try{l=localStorage.getItem('jimerica-lang');}catch{}if(!l)l=el('lang-select')?.value;return ['ko','es','pt'].includes(l)?l:'en';};
+  const all=[...(typeof FEED!=='undefined'?FEED:[]).map(f=>({date:f.date,url:f.url,src:f.platform==='tiktok'?'Jimin on TikTok':f.platform==='x'?'Jimin on X':'Jimin on Instagram',title:{en:f.title||(f.platform==='tiktok'?'New TikTok video':f.platform==='x'?'New X post':'New Instagram post'),ko:f.title_ko,es:f.title_es,pt:f.title_pt},kind:'sns'})),
+    ...(typeof OFFICIAL!=='undefined'?OFFICIAL:[]).map(f=>({date:f.date,url:f.url,src:(f.platform==='x'?'X':'Instagram')+' · @'+f.account,title:{en:f.title,ko:f.title_ko,es:f.title_es,pt:f.title_pt},kind:'official',ts:f.created_at_utc||''}))]
     .sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||'').localeCompare(a.ts||''));
   const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
   const weekAgo=addDays(today,-7); const fresh=all.filter(x=>x.date>=weekAgo);
@@ -539,7 +540,7 @@ function newThisWeek(){
   el('new-cap').textContent=fresh.length?'The newest posts from Jimin and official accounts in the last 7 days.':'Nothing new this week, so here are the latest posts.';
   const render=()=>{const L=lang();box.replaceChildren(...list.map(x=>{const a=node('a',null,'new-item');a.href=x.url;a.target='_blank';a.rel='noopener';
     const meta=node('span',null,'new-meta');meta.append(node('span',x.src),' · ',node('span',longDate(x.date)));
-    const t=node('strong',x.title[L]||x.title.en, x.kind==='official'||x.title.ko||x.title.es?'no-tr':null);
+    const t=node('strong',x.title[L]||x.title.en, x.kind==='official'||x.title.ko||x.title.es||x.title.pt?'no-tr':null);
     a.append(meta,t,node('span','Open ↗','new-open'));return a;}));};
   render(); const sel=el('lang-select'); if(sel) sel.addEventListener('change',()=>setTimeout(render,0));
 }

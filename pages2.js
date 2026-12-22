@@ -174,10 +174,11 @@ function icsFold(line){
 function calIcs(){
   const ev=typeof calEvents==='function'?calEvents():CAL;
   const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
-  const lang=document.documentElement.lang==='ko'||document.documentElement.lang==='es'?document.documentElement.lang:'en';
+  const lang=document.documentElement.lang==='pt-BR'?'pt':document.documentElement.lang==='ko'||document.documentElement.lang==='es'?document.documentElement.lang:'en';
   const tr=s=>{
     if(lang==='ko'&&typeof translateStr==='function') return translateStr(s);
     if(lang==='es'&&typeof translateEs==='function') return translateEs(s);
+    if(lang==='pt'&&typeof translatePt==='function') return translatePt(s);
     return s;
   };
   const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//JIMERICA//Jimin Calendar//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+icsEscape(tr('Jimin calendar'))];
@@ -205,7 +206,7 @@ if(_icsBtn) _icsBtn.addEventListener('click',downloadCalIcs);
 
 function ytRecords(){
   const box=document.getElementById('yt-records-body'); if(!box) return;
-  const lang=document.documentElement.lang==='ko'||document.documentElement.lang==='es'?document.documentElement.lang:'en';
+  const lang=document.documentElement.lang==='pt-BR'?'pt':document.documentElement.lang==='ko'||document.documentElement.lang==='es'?document.documentElement.lang:'en';
   const T={
     en:{h:'YouTube records',cap:'Source: YouTube. Figures are from official uploads on HYBE LABELS, BANGTANTV, Jimin - Topic, THEBLACKLABEL, YAMYAM ENTERTAINMENT, JVKE and NLE CHOPPA, as of the latest reading.',
         mv:'Most-viewed official MV',aud:'Most-viewed official audio',liked:'Most-liked video',gain:'Fastest gainer today',avg:'Highest average views per day',
@@ -215,7 +216,10 @@ function ytRecords(){
         views:'조회수',likes:'좋아요',perDay:'일평균 조회수',noGain:'일일 증가는 11월 18일부터 표시됩니다'},
     es:{h:'Récords de YouTube',cap:'Fuente: YouTube. Cifras de las subidas oficiales en HYBE LABELS, BANGTANTV, Jimin - Topic, THEBLACKLABEL, YAMYAM ENTERTAINMENT, JVKE y NLE CHOPPA, según la última lectura.',
         mv:'Videoclip oficial más visto',aud:'Audio oficial más visto',liked:'Video con más me gusta',gain:'Mayor aumento de hoy',avg:'Mayor media de vistas por día',
-        views:'vistas',likes:'me gusta',perDay:'vistas/día',noGain:'Los aumentos diarios empiezan el 18 de noviembre'}
+        views:'vistas',likes:'me gusta',perDay:'vistas/día',noGain:'Los aumentos diarios empiezan el 18 de noviembre'},
+    pt:{h:'Recordes no YouTube',cap:'Fonte: YouTube. Os números são dos uploads oficiais da HYBE LABELS, BANGTANTV, Jimin - Topic, THEBLACKLABEL, YAMYAM ENTERTAINMENT, JVKE e NLE CHOPPA, conforme a leitura mais recente.',
+        mv:'MV oficial mais visto',aud:'Áudio oficial mais visto',liked:'Vídeo com mais curtidas',gain:'Maior ganho de hoje',avg:'Maior média de visualizações por dia',
+        views:'visualizações',likes:'curtidas',perDay:'visualizações/dia',noGain:'Os ganhos diários aparecem a partir de 18 de novembro'}
   }[lang];
   const h=document.getElementById('yt-records-h'); if(h) h.textContent=T.h;
   const cap=document.getElementById('yt-records-cap'); if(cap) cap.textContent=T.cap;

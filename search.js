@@ -1,6 +1,6 @@
 "use strict";
 // Site-wide search: songs, discography, calendar events, achievement rows. Index from search-index.js.
-// Korean/Spanish search terms live in search-i18n.js and are fetched on first focus or typing in the box.
+// Korean/Spanish/Portuguese search terms live in search-i18n.js and are fetched on first focus or typing in the box.
 (function(){
   const box=document.getElementById('site-search');
   const list=document.getElementById('site-search-results');
@@ -22,12 +22,12 @@
     document.head.append(s);
   }));
   const hay=it=>{
-    const parts=[it.t,it.kind,it.ko||'',it.es||''];
+    const parts=[it.t,it.kind,it.ko||'',it.es||'',it.pt||''];
     try{
       if(typeof KO==='object'&&KO[it.t]) parts.push(KO[it.t]);
       if(typeof ES==='object'&&ES[it.t]) parts.push(ES[it.t]);
       const tr=typeof SEARCH_I18N==='object'&&SEARCH_I18N[it.t];
-      if(tr){ if(tr.ko) parts.push(tr.ko); if(tr.es) parts.push(tr.es); }
+      if(tr){ if(tr.ko) parts.push(tr.ko); if(tr.es) parts.push(tr.es); if(tr.pt) parts.push(tr.pt); }
     }catch{}
     return parts.join(' ').toLowerCase();
   };

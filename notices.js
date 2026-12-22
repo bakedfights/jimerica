@@ -12,7 +12,8 @@ const TODAY_NOTICES = [
     text: {
       en: 'Jimin is registered with KOMCA as lyricist and composer of BTS\'s "Into the Sun" (25 song credits)',
       ko: '지민이 방탄소년단의 "Into the Sun" 작사·작곡가로 KOMCA에 등록되었습니다 (등록 저작물 25곡)',
-      es: 'Jimin figura en KOMCA como letrista y compositor de "Into the Sun" de BTS (25 canciones registradas)'
+      es: 'Jimin figura en KOMCA como letrista y compositor de "Into the Sun" de BTS (25 canciones registradas)',
+      pt: 'Jimin está registrado na KOMCA como letrista e compositor de "Into the Sun", do BTS (25 créditos em músicas)'
     }
   }
 ];

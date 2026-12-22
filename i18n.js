@@ -1,5 +1,5 @@
 "use strict";
-// Core site script (English only, small). Korean/Spanish text lives in i18n-tr.js and is fetched only when a visitor picks that language.
+// Core site script (English only, small). Korean/Spanish/Portuguese text lives in i18n-tr.js and is fetched only when a visitor picks that language.
 const JI_SRC=(document.currentScript&&document.currentScript.src)||'/i18n.js';
 window.loadI18n=()=>window.__i18nP||(window.__i18nP=new Promise((ok,no)=>{const s=document.createElement('script');s.src=JI_SRC.replace(/i18n\.js/,'i18n-tr.js');s.onload=ok;s.onerror=()=>{window.__i18nP=null;no();};document.head.append(s);}));
 // Flat tabs: on narrow screens tabs scroll sideways; show fade + arrow hints where more tabs exist.
@@ -27,8 +27,8 @@ window.addEventListener('load',()=>{
 
 window.addEventListener('load',()=>{
   let lang='en'; try{lang=localStorage.getItem('jimerica-lang')||'en';}catch{}
-  const go=l=>{ if((l==='ko'||l==='es')&&window.__i18nReady) window.applyLang(l); else if(l==='ko'||l==='es') window.loadI18n().then(()=>{ if(window.__i18nReady) window.applyLang(l); else {window.__i18nReady=1; window.__i18nInit(l);} }).catch(()=>{}); else { document.documentElement.lang='en'; if(window.__i18nReady) window.applyLang('en'); const sel=document.getElementById('lang-select'); if(sel) sel.value='en'; } };
-  const sel=document.getElementById('lang-select'); if(sel){ sel.value=(lang==='ko'||lang==='es')?lang:'en'; sel.addEventListener('change',()=>{const l=['ko','es'].includes(sel.value)?sel.value:'en';try{localStorage.setItem('jimerica-lang',l);}catch{}go(l);}); }
+  const go=l=>{ if((l==='ko'||l==='es'||l==='pt')&&window.__i18nReady) window.applyLang(l); else if(l==='ko'||l==='es'||l==='pt') window.loadI18n().then(()=>{ if(window.__i18nReady) window.applyLang(l); else {window.__i18nReady=1; window.__i18nInit(l);} }).catch(()=>{}); else { document.documentElement.lang='en'; if(window.__i18nReady) window.applyLang('en'); const sel=document.getElementById('lang-select'); if(sel) sel.value='en'; } };
+  const sel=document.getElementById('lang-select'); if(sel){ sel.value=['ko','es','pt'].includes(lang)?lang:'en'; sel.addEventListener('change',()=>{const l=['ko','es','pt'].includes(sel.value)?sel.value:'en';try{localStorage.setItem('jimerica-lang',l);}catch{}go(l);}); }
   document.querySelectorAll('.navgrp').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)document.querySelectorAll('.navgrp').forEach(o=>o!==d&&(o.open=false));}));
   document.addEventListener('click',e=>{if(!e.target.closest('.navgrp')&&window.innerWidth>600)document.querySelectorAll('.navgrp').forEach(o=>o.open=false);});
   go(lang);

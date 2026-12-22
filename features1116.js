@@ -15,8 +15,8 @@ const Q=new URLSearchParams(location.search), doc=document.documentElement;
 if(Q.get('shot')==='1') doc.classList.add('shot');
 const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 const AUTO=!!navigator.webdriver&&!Q.get('anim'); // automated browsers (the daily screenshot routines) always see final numbers, no animation
-const lang=()=>{const l=doc.lang;return l==='ko'||l==='es'?l:'en';};
-const tx=s=>{try{return lang()==='ko'&&typeof translateStr==='function'?translateStr(s):lang()==='es'&&typeof translateEs==='function'?translateEs(s):s;}catch{return s;}};
+const lang=()=>{const l=doc.lang;return l==='pt-BR'?'pt':l==='ko'||l==='es'?l:'en';};
+const tx=s=>{try{return lang()==='ko'&&typeof translateStr==='function'?translateStr(s):lang()==='es'&&typeof translateEs==='function'?translateEs(s):lang()==='pt'&&typeof translatePt==='function'?translatePt(s):s;}catch{return s;}};
 const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const $1=id=>document.getElementById(id);
 const ready=fn=>document.readyState==='complete'?setTimeout(fn,0):window.addEventListener('load',()=>setTimeout(fn,0));

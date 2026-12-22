@@ -77,9 +77,9 @@ function recapCompute(hist,dates,updated){
   const yt=ytWeekGainers();
   const bits=[grid,chartWrap];
   if(yt){
-    const lang=document.documentElement.lang==='ko'||document.documentElement.lang==='es'?document.documentElement.lang:'en';
-    const L={en:'Top YouTube gainers this week',ko:'이번 주 유튜브 최다 증가',es:'Mayores aumentos de YouTube esta semana'}[lang];
-    const unit={en:'views',ko:'조회수',es:'vistas'}[lang];
+    const lang=document.documentElement.lang==='pt-BR'?'pt':document.documentElement.lang==='ko'||document.documentElement.lang==='es'?document.documentElement.lang:'en';
+    const L={en:'Top YouTube gainers this week',ko:'이번 주 유튜브 최다 증가',es:'Mayores aumentos de YouTube esta semana',pt:'Maiores ganhos no YouTube esta semana'}[lang];
+    const unit={en:'views',ko:'조회수',es:'vistas',pt:'visualizações'}[lang];
     const wrap=document.createElement('div');wrap.className='recap-yt no-tr';wrap.id='recap-yt';
     const h=document.createElement('h3');h.className='recap-chart-title';h.textContent=L;wrap.append(h);
     const ol=document.createElement('ol');ol.className='recap-yt-list';

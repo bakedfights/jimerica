@@ -7,7 +7,7 @@
 if(typeof YT_VIDEOS==='undefined') return;
 const doc=document.documentElement, Q=new URLSearchParams(location.search);
 if(Q.get('shot')==='1') doc.classList.add('shot');
-const L=()=>doc.lang==='ko'||doc.lang==='es'?doc.lang:'en';
+const L=()=>doc.lang==='pt-BR'?'pt':doc.lang==='ko'||doc.lang==='es'?doc.lang:'en';
 const S={
  en:{views:'views',likes:'likes',combined:'Combined YouTube views',across:n=>`across ${n} official videos and audio uploads`,gainSince:d=>`since ${d}`,
      noGain:d=>`Daily gains start ${d}`,noGainShort:d=>`Gain from ${d}`,totalLikes:'Combined likes',videos:'Videos tracked',split:(m,l,a)=>[`${m} MVs`,l?`${l} lyric video${l>1?'s':''}`:'',`${a} official audio`].filter(Boolean).join(' · '),songs:(n,t)=>`${n} of ${t} songs`,songsL:'Songs covered',topVid:'Most viewed',
@@ -47,19 +47,34 @@ const S={
      topGain:'Mayor aumento de hoy',nextMs:'Siguiente',toGo:n=>`faltan ${n}`,est:d=>`previsto: ${d}`,
      trendSoon:'La tendencia aparece a los 7 días',
      missing:'Angel Pt. 1 - Sped Up no aparece porque no tiene una subida oficial en los canales que sigue esta página.',
-     k:{mv:'Videoclip oficial',lyric:'Video con letra oficial',audio:'Audio oficial'}}
+     k:{mv:'Videoclip oficial',lyric:'Video con letra oficial',audio:'Audio oficial'}},
+ pt:{views:'visualizações',likes:'curtidas',combined:'Visualizações combinadas no YouTube',across:n=>`somando ${n} vídeos e áudios oficiais`,gainSince:d=>`desde ${d}`,
+     noGain:d=>`Os ganhos diários aparecem a partir de ${d}`,noGainShort:d=>`Ganho a partir de ${d}`,totalLikes:'Curtidas combinadas',videos:'Vídeos acompanhados',split:(m,l,a)=>[`${m} MVs`,l?`${l} lyric video${l>1?'s':''}`:'',`${a} ${a>1?'áudios oficiais':'áudio oficial'}`].filter(Boolean).join(' · '),songs:(n,t)=>`${n} de ${t} músicas`,songsL:'Músicas incluídas',topVid:'Mais visto',
+     mvTitle:'Clipes oficiais',mvSub:'MVs oficiais e lyric video oficial, por total de visualizações no YouTube.',topTitle:'Todos os MVs e áudios oficiais',topSub:'Um áudio oficial por música (Jimin - Topic ou o upload do selo) e todos os MVs e lyric videos oficiais, só de canais oficiais: HYBE LABELS, BANGTANTV, Jimin - Topic, THEBLACKLABEL, YAMYAM ENTERTAINMENT, JVKE e NLE CHOPPA.',
+     sortBy:'Ordenar vídeos',sViews:'Visualizações',sGain:'Ganho diário',sLikes:'Curtidas',sComments:'Comentários',sNew:'Mais recentes',sAvg:'Média por dia',sAZ:'A–Z',filt:'Filtrar vídeos',fAll:'Todos',fMv:'MV',fAud:'Áudio',
+     read:(d,t)=>`Visualizações lidas no YouTube em ${d}, às ${t} PT.`,gainNote:(a,b)=>`Ganho diário = visualizações de agora menos a leitura de ${a}.`,
+     firstNote:(d)=>`O acompanhamento começou em ${d}. Os ganhos diários aparecem a partir da segunda leitura diária; até lá, nenhum ganho é mostrado.`,
+     stale:d=>`Não deu para ler hoje; mostrando a última leitura, de ${d}.`,
+     wm:(d,t)=>`Visualizações em ${d}, ${t} PT · Fonte: YouTube`,watch:'Assistir no YouTube',on:'em',published:'Lançado',shown:n=>`${n} vídeos`,noViews:'Não disponível',comments:'Comentários',
+     commentsNote:'Os números de comentários são os números públicos arredondados do YouTube, não totais exatos.',
+     topGain:'Maior ganho de hoje',nextMs:'Próximo',toGo:n=>`faltam ${n}`,est:d=>`est. ${d}`,
+     trendSoon:'A tendência aparece depois de 7 dias',
+     missing:'Angel Pt. 1 - Sped Up não aparece: não tem upload oficial nos canais que esta página acompanha.',
+     k:{mv:'MV oficial',lyric:'Lyric video oficial',audio:'Áudio oficial'}}
 };
 const TITLE_KO={'Promise':'Promise (약속)'};
 const TITLE_ES={};
+const MON_PT=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'], MONL_PT=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const MON_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], MON_ES=['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'];
 const MONL_EN=['January','February','March','April','May','June','July','August','September','October','November','December'], MONL_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function fd(iso,long){ if(!iso) return ''; const [y,m,d]=iso.slice(0,10).split('-').map(Number); const l=L();
   if(l==='ko') return long===false?`${m}월 ${d}일`:`${y}년 ${m}월 ${d}일`;
   if(l==='es') return long===false?`${d} de ${MONL_ES[m-1]}`:`${d} de ${MONL_ES[m-1]} de ${y}`;
+  if(l==='pt') return long===false?`${d} de ${MONL_PT[m-1]}`:`${d} de ${MONL_PT[m-1]} de ${y}`;
   return long===false?`${MONL_EN[m-1]} ${d}`:`${MONL_EN[m-1]} ${d}, ${y}`; }
 function fdShort(iso){ const [y,m,d]=iso.slice(0,10).split('-').map(Number); const l=L();
-  return l==='ko'?`${y}. ${m}. ${d}.`:l==='es'?`${d} ${MON_ES[m-1]} ${y}`:`${MON_EN[m-1]} ${d}, ${y}`; }
-function fdShort2(iso,short){ if(!short) return fd(iso,false); const [y,m,d]=iso.split('-').map(Number); const l=L(); return l==='ko'?`${m}월 ${d}일`:l==='es'?`${d} ${MON_ES[m-1]}`:`${MON_EN[m-1]} ${d}`; }
+  return l==='ko'?`${y}. ${m}. ${d}.`:l==='es'?`${d} ${MON_ES[m-1]} ${y}`:l==='pt'?`${d} de ${MON_PT[m-1]} de ${y}`:`${MON_EN[m-1]} ${d}, ${y}`; }
+function fdShort2(iso,short){ if(!short) return fd(iso,false); const [y,m,d]=iso.split('-').map(Number); const l=L(); return l==='ko'?`${m}월 ${d}일`:l==='es'?`${d} ${MON_ES[m-1]}`:l==='pt'?`${d} de ${MON_PT[m-1]}`:`${MON_EN[m-1]} ${d}`; }
 function ft(iso){ const [h,mi]=iso.slice(11,16).split(':').map(Number); const l=L();
   if(l==='en') return `${(h%12)||12}:${String(mi).padStart(2,'0')} ${h<12?'AM':'PM'}`;
   if(l==='ko') return `${h<12?'오전':'오후'} ${(h%12)||12}:${String(mi).padStart(2,'0')}`;
