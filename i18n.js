@@ -19,7 +19,7 @@ window.addEventListener('load',()=>{
   const h=document.querySelector('.site-header');
   const refreshed=(typeof REFRESHED==='undefined'?UPDATED:REFRESHED);
   if(h&&!document.getElementById('official-grid')&&typeof refreshed!=='undefined'&&!document.querySelector('.upd-badge')){const b=document.createElement('div');b.className='upd-badge';
-    b.textContent='Data updated '+new Date(refreshed+'T12:00:00').toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});const nx=document.createElement('span');nx.className='upd-next';nx.textContent='Next update about 12-1 PM PT';b.append(nx);h.append(b);}
+    b.textContent='Data updated '+new Date(refreshed+'T12:00:00').toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});const nx=document.createElement('span');nx.className='upd-next';nx.textContent='Next update about 5-6 AM KST';b.append(nx);h.append(b);}
   const t=document.createElement('button');t.type='button';t.className='to-top';t.setAttribute('aria-label','Back to top');t.textContent='↑';
   t.addEventListener('click',()=>window.scrollTo({top:0}));document.body.append(t);
   const f=()=>t.classList.toggle('show',window.scrollY>600);window.addEventListener('scroll',f,{passive:true});f();

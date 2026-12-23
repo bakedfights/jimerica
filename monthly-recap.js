@@ -1,6 +1,6 @@
 "use strict";
 // Feature: Monthly recap card on the Overview (#mrecap), after the Weekly leaderboard. Self-contained, same look as the Weekly recap (reuses its "recap" CSS).
-// Shows the latest COMPLETE Pacific calendar month, only once it has ended (first appears Dec 1, 2026 for November), computed from history.js snapshots
+// Shows the latest COMPLETE KST calendar month, only once it has ended (first appears Dec 1, 2026 for November), computed from history.js snapshots
 // (daily gain for day D = total(D) - total(D-1), per song, same rule as every other card). Before a month ends the section stays hidden.
 // Real data only / honest coverage: snapshots began on Nov 2, 2026, so November covers Nov 3 - Nov 30 (28 of 30 days) and is labelled "partial".
 // The previous-month comparison appears only when BOTH months are fully covered (first possible: January 2027 vs December 2026, shown on Feb 1, 2027).
@@ -83,7 +83,7 @@ function monthlyRecapRender(r,box,opts){
     chartWrap.append(svg);
   }
   const src=document.createElement('p');src.className='caption recap-src';
-  src.textContent='Source: Spotify. Daily gains use Pacific dates and the same daily snapshots as the rest of the site.';
+  src.textContent='Source: Spotify. Daily gains use KST dates and the same daily snapshots as the rest of the site.';
   const kids=[grid,chartWrap];
   if(!r.full){const note=document.createElement('p');note.className='caption recap-src recap-partial';note.textContent='Partial month: the snapshots cover only '+r.days.length+' of '+r.length+' days, so totals and the chart include only those days.';kids.push(note);}
   kids.push(src);

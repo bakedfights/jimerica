@@ -1,11 +1,11 @@
 // Daily Spotify data. UPDATED and WHO_DATE are source dataset dates, never the retrieval time.
-// REFRESHED is the Pacific (America/Los_Angeles) calendar date the daily routine last published this file.
-// LIVE_AS_OF is the Pacific date and time the displayed song totals were read from Spotify's live play counts.
+// REFRESHED is the KST (Asia/Seoul) calendar date the daily routine last published this file.
+// LIVE_AS_OF is the KST date and time the displayed song totals were read from Spotify's live play counts.
 // SONGS: [title, total streams, daily gain or null, is feature]
 // WHO: [country code, rank, movement, peak or null, daily streams, daily change or null]
 const UPDATED = "2026-12-22";
-const LIVE_AS_OF = "2026-12-22 14:24 PT";
-const REFRESHED = "2026-12-22";
+const LIVE_AS_OF = "2026-12-23 07:24 KST";
+const REFRESHED = "2026-12-23";
 const TOTALS = {
   "streams": 8845698183,
   "daily": 2187165,

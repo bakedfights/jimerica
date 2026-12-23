@@ -1,13 +1,13 @@
 "use strict";
 // Feature: "On this day" card on the Overview (#otd). Self-contained trial (Nov 11, 2026); see FANSITE.md for removal.
 // Only real, already-published site data: calEvents() from pages2.js (the Calendar page's events: releases, birthday, service dates,
-// plus the #1 brand-reputation dates from achievements.js). Shows events whose month/day equal today's Pacific (PT) date and whose
+// plus the #1 brand-reputation dates from achievements.js). Shows events whose month/day equal today's KST date and whose
 // year is earlier than this year. Hidden when there are none. Nothing is generated or guessed.
 (function onThisDay(){
   const box=document.getElementById('otd'); if(!box||typeof calEvents!=='function') return;
-  const ptToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
+  const ptToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
   const MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  // iso = 'YYYY-MM-DD' (a PT date). Returns [{year,kind,label,src,ago}] oldest first.
+  // iso = 'YYYY-MM-DD' (a KST date). Returns [{year,kind,label,src,ago}] oldest first.
   function otdCompute(iso){
     const md=iso.slice(5), y=+iso.slice(0,4);
     return calEvents().filter(e=>e[0]===md&&e[1]<y).sort((a,b)=>a[1]-b[1]||String(a[3]).localeCompare(String(b[3])))

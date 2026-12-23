@@ -1,7 +1,7 @@
 // Temporary Overview notices for the "What changed today" box.
 // Not touched by the daily data.js / history.js refresh.
 // To take a notice down early, delete it from TODAY_NOTICES or set until to yesterday.
-// start and until are inclusive dates in America/Los_Angeles.
+// start and until are inclusive dates in Asia/Seoul (KST).
 const TODAY_NOTICES = [
   {
     id: 'into-the-sun-komca-2026',
@@ -18,7 +18,7 @@ const TODAY_NOTICES = [
   }
 ];
 function pacificTodayISO(){
-  return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 }
 function activeTodayNotices(){
   if(typeof TODAY_NOTICES==='undefined'||!TODAY_NOTICES.length) return [];

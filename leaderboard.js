@@ -1,6 +1,6 @@
 "use strict";
 // Feature: Weekly leaderboard on the Overview (#leaderboard). Self-contained (Nov 11, 2026); see FANSITE.md for removal.
-// Ranks songs by streams gained in the last 7 days (Pacific dates, ending on UPDATED, from the daily snapshots in history.js).
+// Ranks songs by streams gained in the last 7 days (KST dates, ending on UPDATED, from the daily snapshots in history.js).
 // Complements the Weekly recap card: the recap gives week totals and a chart, this ranks every song.
 // Up/down arrows compare each song's rank with the 7 days before; they appear only when 14 consecutive days of snapshots exist (otherwise hidden, never guessed).
 function lbCompute(hist,dates,updated,limit){
@@ -52,7 +52,7 @@ function lbCompute(hist,dates,updated,limit){
   note.replaceChildren();
   if(!r.hasPrev){ note.append(el('span',null,'Rank arrows need 14 days of history. Available from '+sd(r.firstCompare)+'.')); }
   else note.append(el('span',null,'Arrows compare each rank with the previous 7 days.'));
-  const s=el('span',null,' Source: Spotify. Pacific dates, same daily snapshots as the Weekly recap.'); note.append(s);
+  const s=el('span',null,' Source: Spotify. KST dates, same daily snapshots as the Weekly recap.'); note.append(s);
   box.hidden=false;
   window.lbCompute=lbCompute;
 })();

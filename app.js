@@ -3,20 +3,20 @@ const COUNTRY_NAMES = {"Global":"🌍 Global","US":"🇺🇸 United States","TH"
 const format = n => n.toLocaleString('en-US');
 const signedGain = n => (n>0?'+':'') + format(n);
 const gainClass = n => n>0?'chg-up':n<0?'chg-down':'chg-zero';
-// Parse at noon as a calendar date: no UTC-midnight shift to the previous PT day.
+// Parse at noon as a calendar date: no UTC-midnight shift to the previous day.
 const longDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'});
-// LIVE_AS_OF is "YYYY-MM-DD HH:MM PT". Displayed dates use this calendar day (else REFRESHED), not UPDATED.
+// LIVE_AS_OF is "YYYY-MM-DD HH:MM KST". Displayed dates use this calendar day (else REFRESHED), not UPDATED.
 // UPDATED stays the daily-gain / snapshot date for calculations and freshness checks.
 const refreshFallback = () => (typeof REFRESHED !== 'undefined' && REFRESHED) ? REFRESHED : UPDATED;
 const liveAsOfLabel = () => {
   if (typeof LIVE_AS_OF === 'undefined' || !LIVE_AS_OF) return longDate(refreshFallback());
-  const m = String(LIVE_AS_OF).match(/^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}) PT$/);
+  const m = String(LIVE_AS_OF).match(/^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}) (KST|PT)$/);
   if (!m) return String(LIVE_AS_OF);
   const date = new Date(m[1] + 'T12:00:00').toLocaleDateString('en-US', {year:'numeric', month:'long', day:'numeric'});
   let h = +m[2];
   const ap = h >= 12 ? 'PM' : 'AM';
   h = h % 12 || 12;
-  return `${date}, ${h}:${m[3]} ${ap} PT`;
+  return `${date}, ${h}:${m[3]} ${ap} ${m[4]}`;
 };
 // Calendar date of the live totals / site refresh (YYYY-MM-DD). Milestone estimates and displayed dates use this, not UPDATED.
 const liveAsOfDate = () => {

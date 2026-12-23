@@ -85,7 +85,7 @@ function discPage(){
 // Calendar events: [MM-DD, year, kind, label, source]
 const CAL=[
  ['10-13',1995,'Birthday',"Jimin's birthday",'https://en.wikipedia.org/wiki/Jimin'],
- ['12-30',2018,'Release','"Promise"','https://btsblog.ibighit.com/m/383'],
+ ['12-31',2018,'Release','"Promise"','https://btsblog.ibighit.com/m/383'],
  ['12-24',2020,'Release','"Christmas Love"','https://btsblog.ibighit.com/m/407'],
  ['03-17',2023,'Release','"Set Me Free Pt.2" pre-release single','https://en.wikipedia.org/wiki/Face_(Jimin_album)'],
  ['03-24',2023,'Release','FACE (first solo album) and "Like Crazy"',SP+'4xc3Lc9yASZgEJGH7acWMB'],
@@ -107,7 +107,7 @@ function calEvents(){
 function calPage(){
   const box=document.getElementById('cal-months'); if(!box) return;
   const ev=calEvents();
-  const todayIso=new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
+  const todayIso=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
   const today=new Date(todayIso+'T12:00:00'); const ty=today.getFullYear();
   const loc=document.documentElement.lang==='ko'?'ko-KR':document.documentElement.lang==='es'?'es-ES':'en-US';
   const next=e=>{let d=new Date(ty+'-'+e[0]+'T12:00:00');if(d<today)d=new Date((ty+1)+'-'+e[0]+'T12:00:00');return d;};

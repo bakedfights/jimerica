@@ -13,10 +13,10 @@ const S={
      noGain:d=>`Daily gains start ${d}`,noGainShort:d=>`Gain from ${d}`,totalLikes:'Combined likes',videos:'Videos tracked',split:(m,l,a)=>[`${m} MVs`,l?`${l} lyric video${l>1?'s':''}`:'',`${a} official audio`].filter(Boolean).join(' · '),songs:(n,t)=>`${n} of ${t} songs`,songsL:'Songs covered',topVid:'Most viewed',
      mvTitle:'Official music videos',mvSub:'Official MVs and lyric video, ranked by total views on YouTube.',topTitle:'Every official MV and audio',topSub:'One official audio per song (Jimin - Topic or the label upload) plus every official MV and lyric video, from official channels only: HYBE LABELS, BANGTANTV, Jimin - Topic, THEBLACKLABEL, YAMYAM ENTERTAINMENT, JVKE and NLE CHOPPA.',
      sortBy:'Sort videos',sViews:'Views',sGain:'Daily gain',sLikes:'Likes',sComments:'Comments',sNew:'Newest',sAvg:'Avg. per day',sAZ:'A–Z',filt:'Filter videos',fAll:'All',fMv:'MV',fAud:'Audio',
-     read:(d,t)=>`Views read from YouTube on ${d} at ${t} PT.`,gainNote:(a,b)=>`Daily gain = views now minus the reading on ${a}.`,
+     read:(d,t)=>`Views read from YouTube on ${d} at ${t} KST.`,gainNote:(a,b)=>`Daily gain = views now minus the reading on ${a}.`,
      firstNote:(d)=>`Tracking started ${d}. Daily gains appear from the second daily reading; until then no gain is shown.`,
      stale:d=>`Could not be read today; showing the last reading from ${d}.`,
-     wm:(d,t)=>`Views as of ${d}, ${t} PT · Source: YouTube`,watch:'Watch on YouTube',on:'on',published:'Released',shown:n=>`${n} videos`,noViews:'Not available',comments:'Comments',
+     wm:(d,t)=>`Views as of ${d}, ${t} KST · Source: YouTube`,watch:'Watch on YouTube',on:'on',published:'Released',shown:n=>`${n} videos`,noViews:'Not available',comments:'Comments',
      commentsNote:'Comment counts are YouTube\'s rounded public figures, not exact totals.',
      topGain:'Top gainer today',nextMs:'Next',toGo:n=>`${n} to go`,est:d=>`est. ${d}`,
      trendSoon:'Trend appears after 7 days',
@@ -26,10 +26,10 @@ const S={
      noGain:d=>`일일 증가는 ${d}부터 표시됩니다`,noGainShort:d=>`${d}부터 증가 표시`,totalLikes:'좋아요 합계',videos:'추적 영상',split:(m,l,a)=>[`뮤비 ${m}`,l?`가사 영상 ${l}`:'',`오디오 ${a}`].filter(Boolean).join(' · '),songs:(n,t)=>`${t}곡 중 ${n}곡`,songsL:'포함된 곡',topVid:'최다 조회',
      mvTitle:'공식 뮤직비디오',mvSub:'공식 뮤직비디오와 가사 영상의 유튜브 누적 조회수 순위입니다.',topTitle:'모든 공식 뮤직비디오와 오디오',topSub:'곡마다 공식 오디오 1개(Jimin - Topic 또는 레이블 업로드)와 모든 공식 뮤직비디오·가사 영상. 공식 채널만 집계: HYBE LABELS, BANGTANTV, Jimin - Topic, THEBLACKLABEL, YAMYAM ENTERTAINMENT, JVKE, NLE CHOPPA.',
      sortBy:'영상 정렬',sViews:'조회수',sGain:'일일 증가',sLikes:'좋아요',sComments:'댓글',sNew:'최신순',sAvg:'일평균',sAZ:'가나다',filt:'영상 필터',fAll:'전체',fMv:'뮤직비디오',fAud:'오디오',
-     read:(d,t)=>`${d} ${t}(PT)에 유튜브에서 읽은 조회수입니다.`,gainNote:(a,b)=>`일일 증가 = 현재 조회수 − ${a} 기록.`,
+     read:(d,t)=>`${d} ${t}(KST)에 유튜브에서 읽은 조회수입니다.`,gainNote:(a,b)=>`일일 증가 = 현재 조회수 − ${a} 기록.`,
      firstNote:(d)=>`${d}부터 추적을 시작했습니다. 일일 증가는 두 번째 기록부터 표시되며, 그전에는 표시하지 않습니다.`,
      stale:d=>`오늘은 읽지 못해 ${d} 기록을 표시합니다.`,
-     wm:(d,t)=>`${d} ${t}(PT) 기준 조회수 · 출처: YouTube`,watch:'유튜브에서 보기',on:'',published:'공개',shown:n=>`영상 ${n}개`,noViews:'정보 없음',comments:'댓글',
+     wm:(d,t)=>`${d} ${t}(KST) 기준 조회수 · 출처: YouTube`,watch:'유튜브에서 보기',on:'',published:'공개',shown:n=>`영상 ${n}개`,noViews:'정보 없음',comments:'댓글',
      commentsNote:'댓글 수는 유튜브가 공개하는 반올림 숫자이며, 정확한 합계가 아닙니다.',
      topGain:'오늘 최다 증가',nextMs:'다음',toGo:n=>`${n} 남음`,est:d=>`예상 ${d}`,
      trendSoon:'추이는 7일 후 표시됩니다',
@@ -39,10 +39,10 @@ const S={
      noGain:d=>`Los aumentos diarios empiezan el ${d}`,noGainShort:d=>`Aumento desde el ${d}`,totalLikes:'Me gusta combinados',videos:'Videos seguidos',split:(m,l,a)=>[`${m} videoclips`,l?`${l} video${l>1?'s':''} con letra`:'',`${a} audios oficiales`].filter(Boolean).join(' · '),songs:(n,t)=>`${n} de ${t} canciones`,songsL:'Canciones incluidas',topVid:'Más visto',
      mvTitle:'Videoclips oficiales',mvSub:'Videoclips y video con letra oficiales, ordenados por vistas totales en YouTube.',topTitle:'Todos los videoclips y audios oficiales',topSub:'Un audio oficial por canción (Jimin - Topic o la subida del sello) y cada videoclip y video con letra oficial, solo de canales oficiales: HYBE LABELS, BANGTANTV, Jimin - Topic, THEBLACKLABEL, YAMYAM ENTERTAINMENT, JVKE y NLE CHOPPA.',
      sortBy:'Ordenar videos',sViews:'Vistas',sGain:'Aumento diario',sLikes:'Me gusta',sComments:'Comentarios',sNew:'Más recientes',sAvg:'Media diaria',sAZ:'A–Z',filt:'Filtrar videos',fAll:'Todos',fMv:'Videoclips',fAud:'Audio',
-     read:(d,t)=>`Vistas leídas en YouTube el ${d} a las ${t} PT.`,gainNote:(a,b)=>`Aumento diario = vistas actuales menos la lectura del ${a}.`,
+     read:(d,t)=>`Vistas leídas en YouTube el ${d} a las ${t} KST.`,gainNote:(a,b)=>`Aumento diario = vistas actuales menos la lectura del ${a}.`,
      firstNote:(d)=>`El seguimiento empezó el ${d}. Los aumentos diarios aparecen desde la segunda lectura diaria; hasta entonces no se muestra ninguno.`,
      stale:d=>`No se pudo leer hoy; se muestra la última lectura del ${d}.`,
-     wm:(d,t)=>`Vistas al ${d}, ${t} PT · Fuente: YouTube`,watch:'Ver en YouTube',on:'en',published:'Publicado',shown:n=>`${n} videos`,noViews:'No disponible',comments:'Comentarios',
+     wm:(d,t)=>`Vistas al ${d}, ${t} KST · Fuente: YouTube`,watch:'Ver en YouTube',on:'en',published:'Publicado',shown:n=>`${n} videos`,noViews:'No disponible',comments:'Comentarios',
      commentsNote:'Las cifras de comentarios son las cifras públicas redondeadas de YouTube, no totales exactos.',
      topGain:'Mayor aumento de hoy',nextMs:'Siguiente',toGo:n=>`faltan ${n}`,est:d=>`previsto: ${d}`,
      trendSoon:'La tendencia aparece a los 7 días',
@@ -52,10 +52,10 @@ const S={
      noGain:d=>`Os ganhos diários aparecem a partir de ${d}`,noGainShort:d=>`Ganho a partir de ${d}`,totalLikes:'Curtidas combinadas',videos:'Vídeos acompanhados',split:(m,l,a)=>[`${m} MVs`,l?`${l} lyric video${l>1?'s':''}`:'',`${a} ${a>1?'áudios oficiais':'áudio oficial'}`].filter(Boolean).join(' · '),songs:(n,t)=>`${n} de ${t} músicas`,songsL:'Músicas incluídas',topVid:'Mais visto',
      mvTitle:'Clipes oficiais',mvSub:'MVs oficiais e lyric video oficial, por total de visualizações no YouTube.',topTitle:'Todos os MVs e áudios oficiais',topSub:'Um áudio oficial por música (Jimin - Topic ou o upload do selo) e todos os MVs e lyric videos oficiais, só de canais oficiais: HYBE LABELS, BANGTANTV, Jimin - Topic, THEBLACKLABEL, YAMYAM ENTERTAINMENT, JVKE e NLE CHOPPA.',
      sortBy:'Ordenar vídeos',sViews:'Visualizações',sGain:'Ganho diário',sLikes:'Curtidas',sComments:'Comentários',sNew:'Mais recentes',sAvg:'Média por dia',sAZ:'A–Z',filt:'Filtrar vídeos',fAll:'Todos',fMv:'MV',fAud:'Áudio',
-     read:(d,t)=>`Visualizações lidas no YouTube em ${d}, às ${t} PT.`,gainNote:(a,b)=>`Ganho diário = visualizações de agora menos a leitura de ${a}.`,
+     read:(d,t)=>`Visualizações lidas no YouTube em ${d}, às ${t} KST.`,gainNote:(a,b)=>`Ganho diário = visualizações de agora menos a leitura de ${a}.`,
      firstNote:(d)=>`O acompanhamento começou em ${d}. Os ganhos diários aparecem a partir da segunda leitura diária; até lá, nenhum ganho é mostrado.`,
      stale:d=>`Não deu para ler hoje; mostrando a última leitura, de ${d}.`,
-     wm:(d,t)=>`Visualizações em ${d}, ${t} PT · Fonte: YouTube`,watch:'Assistir no YouTube',on:'em',published:'Lançado',shown:n=>`${n} vídeos`,noViews:'Não disponível',comments:'Comentários',
+     wm:(d,t)=>`Visualizações em ${d}, ${t} KST · Fonte: YouTube`,watch:'Assistir no YouTube',on:'em',published:'Lançado',shown:n=>`${n} vídeos`,noViews:'Não disponível',comments:'Comentários',
      commentsNote:'Os números de comentários são os números públicos arredondados do YouTube, não totais exatos.',
      topGain:'Maior ganho de hoje',nextMs:'Próximo',toGo:n=>`faltam ${n}`,est:d=>`est. ${d}`,
      trendSoon:'A tendência aparece depois de 7 dias',
@@ -234,7 +234,7 @@ function heads(t){
 function render(){ const t=S[L()]; heads(t); hero(t); mvs(t); list(t); notes(t); }
 document.querySelectorAll('[data-yt-sort]').forEach(b=>b.addEventListener('click',()=>{sort=b.dataset.ytSort; list(S[L()]);}));
 document.querySelectorAll('[data-yt-type]').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.ytType; list(S[L()]);}));
-{const h=document.querySelector('.site-header'); if(h&&!document.querySelector('.upd-badge')){const b=mk('div','upd-badge'); const [y,m,d]=YT_UPDATED.split('-').map(Number); b.textContent='Data updated '+MONL_EN[m-1]+' '+d+', '+y; const nx=mk('span','upd-next','Next update about 12-1 PM PT'); b.append(nx); h.append(b);}} // YouTube reading date, not the Spotify date
+{const h=document.querySelector('.site-header'); if(h&&!document.querySelector('.upd-badge')){const b=mk('div','upd-badge'); const [y,m,d]=YT_UPDATED.split('-').map(Number); b.textContent='Data updated '+MONL_EN[m-1]+' '+d+', '+y; const nx=mk('span','upd-next','Next update about 5-6 AM KST'); b.append(nx); h.append(b);}} // YouTube reading date, not the Spotify date
 render();
 new MutationObserver(render).observe(doc,{attributes:true,attributeFilter:['lang']});
 window.JIMYT={render,shots:['yt-hero','yt-mv','yt-top']};

@@ -91,7 +91,7 @@ function recapCompute(hist,dates,updated){
     bits.push(wrap);
   }
   const src=document.createElement('p');src.className='caption recap-src';
-  src.textContent=yt?'Source: Spotify and YouTube. Daily gains use Pacific dates and the same daily snapshots as the rest of the site.':'Source: Spotify. Daily gains use Pacific dates and the same daily snapshots as the rest of the site.';
+  src.textContent=yt?'Source: Spotify and YouTube. Daily gains use KST dates and the same daily snapshots as the rest of the site.':'Source: Spotify. Daily gains use KST dates and the same daily snapshots as the rest of the site.';
   body.replaceChildren(...bits,src);
 })();
 function ytWeekGainers(){

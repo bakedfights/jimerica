@@ -1,7 +1,7 @@
 "use strict";
 // Feature: "Era timeline" on Discography (#timeline). Self-contained trial (Nov 11, 2026); see FANSITE.md for removal.
 // Solo releases from the debut single to the latest release. Release dates are the ones on the Discography/Calendar pages (Spotify album pages;
-// "Promise" uses the Pacific date, see the Calendar note). Stream numbers are computed live from data.js (SONGS) and chart peaks from achievements.js
+// "Promise" uses the KST date, Dec 31, 2018). Stream numbers are computed live from data.js (SONGS) and chart peaks from achievements.js
 // (Spotify Charts), so the daily refresh updates them with no extra step. Highlight sentences are copied word for word from the Achievements page.
 // Covers: Spotify's own cover images (same ids as DISC); Promise and Christmas Love covers were checked via Spotify's oEmbed for each track.
 (function eraTimeline(){
@@ -14,7 +14,7 @@
   };
   // big = full era card; otherwise a compact single. album = DISC title (cover, tracks, Spotify link); img for releases not on the Discography page.
   const ERAS=[
-    {big:1,t:'Promise',type:'Single',date:'2018-12-30',img:'ab67616d0000b27321d21c44fa7a2495c37ce088',tracks:['Promise']},
+    {big:1,t:'Promise',type:'Single',date:'2018-12-31',img:'ab67616d0000b27321d21c44fa7a2495c37ce088',tracks:['Promise']},
     {big:1,t:'Christmas Love',type:'Single',date:'2020-12-24',img:'ab67616d0000b2736102fbfee73db153a32d02ab',tracks:['Christmas Love']},
     {big:1,t:'FACE',type:'Album',date:'2023-03-24',album:'FACE',hl:['like','face']},
     {t:'Closer Than This',type:'Single',date:'2023-12-22',album:'Closer Than This',tracks:['Closer Than This']},
