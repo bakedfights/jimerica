@@ -180,6 +180,9 @@
         </div>
       </div>
 
+      <div id="library-bulk-bar" class="bulk-bar lib-bulk-bar" role="region" aria-label="Update selected playlists" hidden></div>
+      <p id="library-bulk-status" class="creator-hint lib-bulk-status" aria-live="polite"></p>
+
       <div id="library-grid" class="playlist-grid" style="margin-top:16px;"></div>
 
       <div class="card" style="margin-top:18px;">
@@ -500,6 +503,8 @@
             <textarea id="cr-creator-note" class="input" rows="2" maxlength="240" placeholder='Optional streaming tip, like "Turn off shuffle and autoplay"'></textarea>
           </div>
 
+          <div id="creator-final-check" class="final-check" aria-live="polite"></div>
+
           <div class="btn-row creator-actions">
             <button id="btn-creator-save" class="btn btn-primary" type="button">Save to Spotify</button>
             <button id="btn-creator-copy" class="btn" type="button">Copy Tracklist</button>
@@ -581,6 +586,7 @@
         <div class="inline-row">
           <label class="sr-only" for="org-playlist-select">Select playlist</label>
           <select id="org-playlist-select" style="min-width:240px;"></select>
+          <button id="btn-org-refresh-order" class="btn" type="button" title="Reshuffle supporting songs and keep Jimin songs and locked songs in place">Refresh order</button>
           <button id="btn-org-backup" class="btn" type="button">Download Backup</button>
         </div>
       </div>
@@ -968,6 +974,8 @@
                 </select>
               </div>
             </div>
+
+            <div id="focus-final-check" class="final-check" aria-live="polite"></div>
 
             <div class="btn-row" style="margin-bottom:12px;">
               <button id="btn-focus-save-spotify" class="btn btn-primary" type="button">Save to Spotify</button>

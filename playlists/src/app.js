@@ -173,6 +173,24 @@ import {
   versionFamilyOf,
   versionName
 } from "./batch4-tools.js?v=20261221-0821";
+import {
+  bulkAddSong,
+  bulkRemoveSong,
+  bulkSetCategory,
+  finalCheck,
+  findUnavailable,
+  freshnessInfo,
+  loadFreshness,
+  pluralPlaylists,
+  refreshOrder,
+  replacementChoices,
+  replaceTrackAt,
+  sameSong,
+  seedDemoFreshness,
+  setFreshness,
+  songsAcrossPlaylists,
+  unavailableReasonFor
+} from "./batch5-tools.js?v=20261221-0821";
 import { DEMO_CATALOG as DEMO_SONGS_FOR_PASTE } from "./mock-spotify.js?v=20261221-0821";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
@@ -194,6 +212,21 @@ let focusVersionIndex = 0;
 let creatorParts = [];
 let creatorPartIndex = 0;
 const focusSupportSelection = new Set();
+
+/* Batch 5 state (declared early because the first render runs before the Batch 5 code below). */
+const librarySelection = new Set();
+let libraryVisibleIds = [];
+let libraryBulkPanel = ""; // "", "add", "remove" or "category"
+let libraryBulkUndo = null; // { label, entries: [{ id, uris, categories, freshness }] }
+let libraryBulkBusy = false;
+const libraryTrackCache = new Map(); // playlist id -> tracks, for the Remove a song list
+let refreshUndo = null; // { id, uris, freshness, name }
+const replacePickers = new Map(); // "org:3" / "creator:3" / "focus:3" -> { query }
+const finalCheckUndo = { creator: null, focus: null };
+let creatorDemoUnavailableAdded = false;
+let orgUndoTracks = null;
+const focusSetupUndo = [];
+
 
 const store = new StudioStore();
 const mockClient = new MockSpotifyClient();
@@ -565,11 +598,19 @@ function renderLibrary() {
     grid.innerHTML = items.map(pl => {
       const modDate = pl.meta.modifiedAt ? new Date(pl.meta.modifiedAt).toLocaleDateString() : "Tracked today";
       const catsHtml = (pl.meta.categories || []).map(c => `<span class="badge badge-gold">${esc(c)}</span>`).join("");
+      const fresh = libraryFreshness(pl);
+      const picked = librarySelection.has(pl.id);
       return `
-        <article class="pl-card">
+        <article class="pl-card${picked ? " is-picked" : ""}" data-lib-card="${esc(pl.id)}">
           <div class="pl-card-top">
             <h3 class="pl-name">${esc(pl.name)}</h3>
-            <span class="badge ${pl.public ? "badge-green" : ""}">${pl.public ? "Public" : "Private"}</span>
+            <span class="pl-pick-wrap">
+              <span class="badge ${pl.public ? "badge-green" : ""}">${pl.public ? "Public" : "Private"}</span>
+              <label class="pl-pick" title="Select this playlist to update it together with others">
+                <input type="checkbox" data-lib-select="${esc(pl.id)}" aria-label="Select ${esc(pl.name)}"${picked ? " checked" : ""}>
+                <span>Select</span>
+              </label>
+            </span>
           </div>
           <p class="pl-desc">${esc(pl.description || "No description")}</p>
           <div class="pl-meta">
@@ -577,9 +618,13 @@ function renderLibrary() {
             <span>·</span>
             <span>Updated ${esc(modDate)}</span>
           </div>
+          <div class="fresh-row">
+            <span class="fresh-badge ${fresh.stale ? "is-stale" : fresh.days === 0 ? "is-fresh" : ""}" title="Last updated ${esc(fresh.date)} KST">${esc(fresh.label)}</span>
+          </div>
           ${catsHtml ? `<div class="chip-list">${catsHtml}</div>` : ""}
           <div class="pl-actions">
             <button class="btn btn-primary btn-sm" data-open-org="${esc(pl.id)}" type="button">Organize</button>
+            <button class="btn btn-sm" data-refresh-order="${esc(pl.id)}" type="button" title="Reshuffle supporting songs and keep Jimin songs and locked songs in place">Refresh order</button>
             <button class="btn btn-sm" data-backup-pl="${esc(pl.id)}" type="button">Backup</button>
             <button class="btn btn-ghost btn-sm" data-send-focus="${esc(pl.id)}" type="button">Use in Focus</button>
           </div>
@@ -589,6 +634,7 @@ function renderLibrary() {
   }
 
   renderBackupsList();
+  renderLibraryBulkBar(items.map(p => p.id));
 }
 
 function renderBackupsList() {
@@ -1225,6 +1271,7 @@ function renderCreatorSelected() {
   renderCreatorSession();
   renderCreatorSwap();
   scheduleDraftSave("creator");
+  renderFinalCheck("creator");
   if (state.creatorResults.length) {
     const badge = $("#creator-results .badge");
     renderCreatorResults(badge ? badge.textContent : "");
@@ -2006,6 +2053,7 @@ function renderOrganizerWorkspace() {
   }
 
   $("#org-health-alerts").innerHTML = alerts.join("");
+  renderOrganizerUnavailable();
   renderDuplicateReviewPanel(dupInfo);
   renderOrganizerTracksList();
 }
@@ -2310,6 +2358,7 @@ function renderFocusWorkspace() {
   renderFocusBulkBar();
   renderFocusRotator();
   fillQuickBuildSongs();
+  renderFinalCheck("focus");
 }
 
 /** Any change to the Track Focus setup goes back to the auto-generated order (no stale custom order). */
@@ -4676,6 +4725,7 @@ async function init() {
   initBatch2();
   initBatch3();
   initBatch4();
+  initBatch5();
 }
 
 init();
@@ -5281,4 +5331,856 @@ function initBatch4() {
   renderFocusRotator();
   renderCreatorRotator();
   wireBatch4Events();
+}
+
+/* ==================== BATCH 5 ==================== */
+/* Update several playlists at once, final check before saving, replace unavailable songs, freshness tracker. */
+
+
+function b5Connected() {
+  return state.mode === "live";
+}
+
+function b5Catalog() {
+  return b4Catalog();
+}
+
+function b5Favorites() {
+  return loadFavorites();
+}
+
+function b5Blocked(t) {
+  return Boolean(doNotUseReason(t, doNotUseList));
+}
+
+function playlistNameById(id) {
+  const pl = state.playlists.find(p => p.id === id);
+  return pl ? pl.name : "playlist";
+}
+
+/* ---------- 24. Freshness ---------- */
+
+function libraryFreshness(pl) {
+  let map = loadFreshness();
+  if (state.mode === "demo") {
+    map = seedDemoFreshness(state.playlists.map(p => p.id), "pl_late_night");
+  }
+  const at = map[pl.id] || pl.meta?.modifiedAt || null;
+  return freshnessInfo(at, Date.now());
+}
+
+function touchFreshness(id) {
+  setFreshness(id, Date.now());
+}
+
+/** Demo Mode: catalog songs can carry real Spotify IDs that the sample library stores under demo IDs. */
+function demoUriFor(song) {
+  if (state.mode !== "demo" || !song) return song;
+  if (DEMO_CATALOG.some(t => t.uri === song.uri)) return song;
+  const title = trackDisplayTitle(song);
+  const hit = DEMO_CATALOG.find(t => trackDisplayTitle(t) === title);
+  return hit ? { ...song, id: hit.id, uri: hit.uri } : song;
+}
+
+async function refreshPlaylistOrderById(id) {
+  if (!state.client || !id || libraryBulkBusy) return;
+  const name = playlistNameById(id);
+  try {
+    libraryBulkBusy = true;
+    setProgress(30);
+    const tracks = await state.client.getPlaylistTracks(id);
+    const res = refreshOrder(tracks, trackIsJimin);
+    if (!res.changed) {
+      libraryBulkBusy = false;
+      setProgress(100);
+      return toast('"' + name + '" has fewer than 2 supporting songs that can move, so the order stays the same.', "info");
+    }
+    const before = loadFreshness()[id] || null;
+    const saved = await state.client.replacePlaylistTracks(id, res.tracks.map(t => t.uri).filter(Boolean));
+    store.upsertPlaylistMeta(id, { lastSnapshotId: saved.snapshot_id, modifiedAt: new Date().toISOString() });
+    refreshUndo = { id, uris: tracks.map(t => t.uri).filter(Boolean), freshness: before, name };
+    touchFreshness(id);
+    libraryTrackCache.delete(id);
+    store.logActivity('Refreshed order of "' + name + '"', "Supporting songs reshuffled, Jimin songs kept in place");
+    await loadPlaylists();
+    if (state.orgPlaylistId === id) await loadOrganizerTracks(id);
+    setProgress(100);
+    renderLibrary();
+    renderDashboard();
+    setLibraryBulkStatus('Refreshed the order of "' + name + '". Focus songs and locked songs stayed in place. <button class="btn-link" type="button" data-refresh-undo>Undo</button>');
+    toast('Refreshed the order of "' + name + '".', "success");
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  } finally {
+    libraryBulkBusy = false;
+  }
+}
+
+async function undoRefreshOrder() {
+  if (!refreshUndo || !state.client) return;
+  const u = refreshUndo;
+  refreshUndo = null;
+  try {
+    setProgress(30);
+    await state.client.replacePlaylistTracks(u.id, u.uris);
+    setFreshness(u.id, u.freshness);
+    libraryTrackCache.delete(u.id);
+    await loadPlaylists();
+    if (state.orgPlaylistId === u.id) await loadOrganizerTracks(u.id);
+    setProgress(100);
+    renderLibrary();
+    setLibraryBulkStatus('Put "' + u.name + '" back in its old order.');
+    toast("Refresh undone.", "info");
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+/* ---------- 9. Update several playlists at once ---------- */
+
+function setLibraryBulkStatus(html) {
+  const el = $("#library-bulk-status");
+  if (el) el.innerHTML = html || "";
+}
+
+function selectedLibraryIds() {
+  const known = new Set(state.playlists.map(p => p.id));
+  for (const id of [...librarySelection]) if (!known.has(id)) librarySelection.delete(id);
+  return state.playlists.map(p => p.id).filter(id => librarySelection.has(id));
+}
+
+function songOptionLabel(t) {
+  return trackDisplayTitle(t) + (t.artist ? " · " + t.artist : "");
+}
+
+function renderLibraryBulkBar(visibleIds) {
+  const bar = $("#library-bulk-bar");
+  if (!bar) return;
+  if (Array.isArray(visibleIds)) libraryVisibleIds = visibleIds;
+  const ids = selectedLibraryIds();
+  if (!ids.length) {
+    bar.hidden = true;
+    bar.innerHTML = "";
+    libraryBulkPanel = "";
+    return;
+  }
+  bar.hidden = false;
+  const allVisiblePicked = libraryVisibleIds.length > 0 && libraryVisibleIds.every(id => librarySelection.has(id));
+  let html =
+    '<span class="lib-bulk-count">' + pluralPlaylists(ids.length) + ' selected</span>' +
+    '<button class="btn btn-sm" type="button" data-lib-bulk="all"' + (allVisiblePicked ? " disabled" : "") + '>Select all</button>' +
+    '<button class="btn btn-sm" type="button" data-lib-bulk="clear">Clear</button>' +
+    '<button class="btn btn-sm' + (libraryBulkPanel === "add" ? " btn-primary" : "") + '" type="button" data-lib-bulk="add" aria-expanded="' + (libraryBulkPanel === "add") + '">Add a song</button>' +
+    '<button class="btn btn-sm' + (libraryBulkPanel === "remove" ? " btn-primary" : "") + '" type="button" data-lib-bulk="remove" aria-expanded="' + (libraryBulkPanel === "remove") + '">Remove a song</button>' +
+    '<button class="btn btn-sm' + (libraryBulkPanel === "category" ? " btn-primary" : "") + '" type="button" data-lib-bulk="category" aria-expanded="' + (libraryBulkPanel === "category") + '">Set category</button>';
+  if (libraryBulkUndo) html += '<button class="btn btn-ghost btn-sm" type="button" data-lib-bulk="undo">Undo</button>';
+
+  if (libraryBulkPanel === "add") {
+    const favs = b5Favorites().filter(t => !b5Blocked(t));
+    const cat = b5Catalog().filter(t => !b5Blocked(t));
+    html += '<div class="lib-bulk-panel"><label for="lib-bulk-add-song">Song to add</label>' +
+      '<select id="lib-bulk-add-song" class="input">' +
+      (favs.length ? '<optgroup label="Favorite supporting songs">' + favs.map((t, i) => '<option value="fav:' + i + '">' + esc(songOptionLabel(t)) + '</option>').join("") + '</optgroup>' : "") +
+      '<optgroup label="Jimin songs">' + cat.map((t, i) => '<option value="cat:' + i + '">' + esc(songOptionLabel(t)) + '</option>').join("") + '</optgroup>' +
+      '</select>' +
+      '<button class="btn btn-primary btn-sm" type="button" data-lib-bulk="apply-add">Add to selected</button></div>';
+  } else if (libraryBulkPanel === "remove") {
+    const loaded = ids.every(id => libraryTrackCache.has(id));
+    let opts = "";
+    if (loaded) {
+      const songs = songsAcrossPlaylists(ids.map(id => libraryTrackCache.get(id)));
+      opts = songs.length
+        ? songs.map((s, i) => '<option value="' + i + '">' + esc(songOptionLabel(s.track)) + " (in " + pluralPlaylists(s.count) + ')</option>').join("")
+        : '<option value="">No songs in the selected playlists</option>';
+    } else {
+      opts = '<option value="">Loading songs…</option>';
+      loadLibraryTracksForSelection(ids);
+    }
+    html += '<div class="lib-bulk-panel"><label for="lib-bulk-remove-song">Song to remove</label>' +
+      '<select id="lib-bulk-remove-song" class="input">' + opts + '</select>' +
+      '<button class="btn btn-danger btn-sm" type="button" data-lib-bulk="apply-remove"' + (loaded ? "" : " disabled") + '>Remove from selected</button></div>';
+  } else if (libraryBulkPanel === "category") {
+    const cats = store.getCategories();
+    html += '<div class="lib-bulk-panel"><label for="lib-bulk-category">Category</label>' +
+      '<select id="lib-bulk-category" class="input">' +
+      cats.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join("") +
+      '<option value="">Clear all categories</option>' +
+      '</select>' +
+      '<button class="btn btn-primary btn-sm" type="button" data-lib-bulk="apply-category">Apply to selected</button></div>';
+  }
+  bar.innerHTML = html;
+}
+
+async function loadLibraryTracksForSelection(ids) {
+  if (!state.client) return;
+  try {
+    for (const id of ids) {
+      if (!libraryTrackCache.has(id)) libraryTrackCache.set(id, await state.client.getPlaylistTracks(id));
+    }
+    if (libraryBulkPanel === "remove") renderLibraryBulkBar();
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+
+async function snapshotLibraryEntries(ids) {
+  const fresh = loadFreshness();
+  const entries = [];
+  for (const id of ids) {
+    const tracks = await state.client.getPlaylistTracks(id);
+    entries.push({ id, uris: tracks.map(t => t.uri).filter(Boolean), tracks, categories: (store.getPlaylistMeta(id).categories || []).slice(), freshness: fresh[id] || null });
+  }
+  return entries;
+}
+
+async function runLibraryBulkAdd() {
+  const ids = selectedLibraryIds();
+  const sel = $("#lib-bulk-add-song");
+  if (!ids.length || !sel || !state.client) return;
+  const [src, idxStr] = String(sel.value || "").split(":");
+  const idx = Number(idxStr);
+  let song = src === "fav" ? b5Favorites().filter(t => !b5Blocked(t))[idx] : b5Catalog().filter(t => !b5Blocked(t))[idx];
+  if (!song || !song.uri) return toast("Pick a song to add.", "error");
+  song = demoUriFor(song);
+  try {
+    setProgress(25);
+    const entries = await snapshotLibraryEntries(ids);
+    let updated = 0;
+    let skipped = 0;
+    // One playlist at a time, so Spotify sees clean sequential changes.
+    for (const e of entries) {
+      const res = bulkAddSong(e.tracks, song);
+      if (!res.added) { skipped++; continue; }
+      await state.client.addTracksToPlaylist(e.id, [song.uri]);
+      touchFreshness(e.id);
+      libraryTrackCache.delete(e.id);
+      updated++;
+    }
+    libraryBulkUndo = updated ? { label: "add", entries } : libraryBulkUndo;
+    await loadPlaylists();
+    if (state.orgPlaylistId && ids.includes(state.orgPlaylistId)) await loadOrganizerTracks(state.orgPlaylistId);
+    setProgress(100);
+    renderLibrary();
+    renderDashboard();
+    const msg = "Added " + trackDisplayTitle(song) + " to " + pluralPlaylists(updated) + "." +
+      (skipped ? " " + pluralPlaylists(skipped) + " already had it." : "") +
+      (updated ? ' <button class="btn-link" type="button" data-lib-bulk="undo">Undo</button>' : "");
+    setLibraryBulkStatus(msg);
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+async function runLibraryBulkRemove() {
+  const ids = selectedLibraryIds();
+  const sel = $("#lib-bulk-remove-song");
+  if (!ids.length || !sel || !state.client) return;
+  if (!ids.every(id => libraryTrackCache.has(id))) return;
+  const songs = songsAcrossPlaylists(ids.map(id => libraryTrackCache.get(id)));
+  const pick = songs[Number(sel.value)];
+  if (!pick) return toast("Pick a song to remove.", "error");
+  try {
+    setProgress(25);
+    const entries = await snapshotLibraryEntries(ids);
+    let updated = 0;
+    let copies = 0;
+    for (const e of entries) {
+      const res = bulkRemoveSong(e.tracks, pick.track);
+      if (!res.removed) continue;
+      await state.client.replacePlaylistTracks(e.id, res.tracks.map(t => t.uri).filter(Boolean));
+      touchFreshness(e.id);
+      libraryTrackCache.delete(e.id);
+      updated++;
+      copies += res.removed;
+    }
+    if (updated) libraryBulkUndo = { label: "remove", entries };
+    await loadPlaylists();
+    if (state.orgPlaylistId && ids.includes(state.orgPlaylistId)) await loadOrganizerTracks(state.orgPlaylistId);
+    setProgress(100);
+    renderLibrary();
+    renderDashboard();
+    setLibraryBulkStatus(updated
+      ? "Removed " + trackDisplayTitle(pick.track) + " from " + pluralPlaylists(updated) + " (" + copies + (copies === 1 ? " copy" : " copies") + '). <button class="btn-link" type="button" data-lib-bulk="undo">Undo</button>'
+      : "None of the selected playlists had " + esc(trackDisplayTitle(pick.track)) + ".");
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+function runLibraryBulkCategory() {
+  const ids = selectedLibraryIds();
+  const sel = $("#lib-bulk-category");
+  if (!ids.length || !sel) return;
+  const cat = sel.value;
+  const entries = ids.map(id => ({ id, uris: null, categories: (store.getPlaylistMeta(id).categories || []).slice(), freshness: loadFreshness()[id] || null }));
+  let updated = 0;
+  for (const e of entries) {
+    const next = bulkSetCategory(e.categories, cat, "add");
+    if (next.length === e.categories.length && next.every((c, i) => c === e.categories[i])) continue;
+    store.upsertPlaylistMeta(e.id, { categories: next });
+    updated++;
+  }
+  if (updated) libraryBulkUndo = { label: "category", entries };
+  renderCategorySelects();
+  renderLibrary();
+  renderDashboard();
+  setLibraryBulkStatus((cat
+    ? "Set category " + esc(cat) + " on " + pluralPlaylists(updated) + "."
+    : "Cleared categories on " + pluralPlaylists(updated) + ".") +
+    (updated ? ' <button class="btn-link" type="button" data-lib-bulk="undo">Undo</button>' : " Nothing needed changing."));
+}
+
+async function undoLibraryBulk() {
+  if (!libraryBulkUndo) return;
+  const u = libraryBulkUndo;
+  libraryBulkUndo = null;
+  try {
+    setProgress(30);
+    for (const e of u.entries) {
+      if (u.label !== "category" && Array.isArray(e.uris)) {
+        await state.client.replacePlaylistTracks(e.id, e.uris);
+        setFreshness(e.id, e.freshness);
+        libraryTrackCache.delete(e.id);
+      }
+      store.upsertPlaylistMeta(e.id, { categories: e.categories });
+    }
+    await loadPlaylists();
+    if (state.orgPlaylistId) await loadOrganizerTracks(state.orgPlaylistId);
+    setProgress(100);
+    renderCategorySelects();
+    renderLibrary();
+    renderDashboard();
+    setLibraryBulkStatus("Undid the last update to " + pluralPlaylists(u.entries.length) + ".");
+  } catch (err) {
+    setProgress(100);
+    toast(err.message, "error");
+  }
+}
+
+/* ---------- 13. Replace unavailable songs ---------- */
+
+function b5UnavailableOpts() {
+  return { connected: b5Connected() };
+}
+
+function replacePickerHtml(where, index, track) {
+  const key = where + ":" + index;
+  const st = replacePickers.get(key) || { query: "" };
+  const choices = replacementChoices(track, { catalog: b5Catalog(), favorites: b5Favorites(), query: st.query, isBlocked: b5Blocked }).slice(0, 12);
+  return '<div class="replace-picker" data-replace-picker="' + esc(key) + '">' +
+    '<input class="input" type="search" data-replace-search="' + esc(key) + '" placeholder="Search Jimin songs and favorites" aria-label="Search for a replacement song" value="' + esc(st.query) + '">' +
+    '<div class="replace-choices">' +
+    (choices.length ? choices.map((c, i) =>
+      '<div class="replace-choice"><span class="replace-name">' + esc(trackDisplayTitle(c.track)) + ' <small>· ' + esc(c.track.artist || "") + (c.source === "favorite" ? " · favorite" : "") + '</small>' +
+      (c.titleMatch ? '<span class="replace-match">Same title</span>' : "") + '</span>' +
+      '<button class="btn btn-sm" type="button" data-replace-pick="' + esc(key) + '" data-replace-choice="' + i + '">Use this</button></div>'
+    ).join("") : '<span class="creator-hint">No songs match that search.</span>') +
+    '</div>' +
+    '<div><button class="btn btn-ghost btn-sm" type="button" data-replace-cancel="' + esc(key) + '">Cancel</button></div>' +
+    '</div>';
+}
+
+function unavailableRowsHtml(where, tracks) {
+  const bad = findUnavailable(tracks, b5UnavailableOpts());
+  if (!bad.length) return "";
+  return '<div class="unavail-list">' + bad.map(({ index, track, reason }) => {
+    const key = where + ":" + index;
+    return '<div class="unavail-row"><span class="unavail-name">#' + (index + 1) + " " + esc(trackDisplayTitle(track)) +
+      '<span class="unavail-reason">' + esc(reason) + '</span></span>' +
+      '<button class="btn btn-sm" type="button" data-replace-open="' + esc(key) + '" aria-expanded="' + replacePickers.has(key) + '">Replace</button></div>' +
+      (replacePickers.has(key) ? replacePickerHtml(where, index, track) : "");
+  }).join("") + "</div>";
+}
+
+function b5TracksFor(where) {
+  if (where === "org") return state.orgTracks;
+  if (where === "creator") return state.creatorSelected;
+  return state.focusPreview ? state.focusPreview.tracks : [];
+}
+
+/* Replace inside Track Focus by editing the setup, so the preview rebuild keeps the change. */
+function replaceInFocus(index, replacement) {
+  const tracks = state.focusPreview ? state.focusPreview.tracks : [];
+  const old = tracks[index];
+  if (!old) return false;
+  const next = replaceTrackAt(tracks, index, replacement);
+  if (old.role === "focus") {
+    const item = state.focusItems.find(it => sameSong(it.track, old));
+    if (item) {
+      if (item.copies > 1) {
+        item.copies -= 1;
+        state.focusItems.push({ track: { ...replacement }, copies: 1 });
+      } else {
+        item.track = { ...replacement };
+      }
+    }
+  } else {
+    const i = state.focusSupporting.findIndex(t => sameSong(t, old));
+    if (i >= 0) state.focusSupporting[i] = { ...replacement };
+  }
+  if (Array.isArray(state.focusCustomOrder)) state.focusCustomOrder = next;
+  renderFocusWorkspace();
+  return true;
+}
+
+function removeFromFocus(pred) {
+  const tracks = state.focusPreview ? state.focusPreview.tracks : [];
+  const removed = tracks.filter(pred);
+  if (!removed.length) return 0;
+  for (const old of removed) {
+    if (old.role === "focus") {
+      const item = state.focusItems.find(it => sameSong(it.track, old));
+      if (item) item.copies -= 1;
+    } else {
+      const i = state.focusSupporting.findIndex(t => sameSong(t, old));
+      if (i >= 0) state.focusSupporting.splice(i, 1);
+    }
+  }
+  state.focusItems = state.focusItems.filter(it => it.copies > 0);
+  if (Array.isArray(state.focusCustomOrder)) {
+    const keep = tracks.filter(t => !pred(t));
+    state.focusCustomOrder = keep;
+  }
+  renderFocusWorkspace();
+  return removed.length;
+}
+
+async function applyReplacement(where, index, replacement) {
+  const clean = { ...demoUriFor(replacement) };
+  delete clean.role;
+  if (where === "org") {
+    const next = replaceTrackAt(state.orgTracks, index, clean);
+    await applyOrganizerTrackSequence(next, "Replaced " + trackDisplayTitle(state.orgTracks[index]) + " with " + trackDisplayTitle(clean));
+    touchFreshness(state.orgPlaylistId);
+    renderLibrary();
+    return;
+  }
+  if (where === "creator") {
+    pushCreatorUndo();
+    const oldName = trackDisplayTitle(state.creatorSelected[index]);
+    state.creatorSelected = replaceTrackAt(state.creatorSelected, index, clean);
+    renderCreatorSelected();
+    toast("Replaced " + oldName + " with " + trackDisplayTitle(clean) + ". Undo brings it back.", "success");
+    return;
+  }
+  if (where === "focus") {
+    pushFocusSetupUndo();
+    const oldName = trackDisplayTitle(state.focusPreview.tracks[index]);
+    replaceInFocus(index, clean);
+    toast("Replaced " + oldName + " with " + trackDisplayTitle(clean) + ". Undo brings it back.", "success");
+  }
+}
+
+/* Snapshot of the whole Track Focus setup, for undoing final check and replace changes. */
+function pushFocusSetupUndo() {
+  focusSetupUndo.push({
+    items: state.focusItems.map(it => ({ track: { ...it.track }, copies: it.copies })),
+    supporting: state.focusSupporting.map(t => ({ ...t })),
+    custom: Array.isArray(state.focusCustomOrder) ? state.focusCustomOrder.map(t => ({ ...t })) : null,
+    name: $("#focus-pl-name") ? $("#focus-pl-name").value : ""
+  });
+  if (focusSetupUndo.length > 20) focusSetupUndo.shift();
+}
+function popFocusSetupUndo() {
+  const s = focusSetupUndo.pop();
+  if (!s) return false;
+  state.focusItems = s.items;
+  state.focusSupporting = s.supporting;
+  state.focusCustomOrder = s.custom;
+  renderFocusWorkspace();
+  $("#focus-pl-name").value = s.name;
+  return true;
+}
+
+/* ---------- 12. Final check ---------- */
+
+function creatorNeedsName() {
+  const sel = $("#creator-save-target");
+  const v = sel ? sel.value : "new";
+  return !v || v === "new";
+}
+
+function finalCheckFor(kind) {
+  const tracks = kind === "creator" ? state.creatorSelected : (state.focusPreview ? state.focusPreview.tracks : []);
+  const name = kind === "creator" ? $("#cr-name").value : $("#focus-pl-name").value;
+  return finalCheck(
+    { name, tracks, needsName: kind === "creator" ? creatorNeedsName() : true },
+    {
+      doNotUseReason: (t) => doNotUseReason(t, doNotUseList),
+      checkSpacing: (list) => checkSpacing(list, MIN_SONGS_BETWEEN),
+      checkArtistSpacing: (list) => checkArtistSpacing(list, trackIsJimin),
+      connected: b5Connected()
+    }
+  );
+}
+
+function renderFinalCheck(kind) {
+  const box = $("#" + kind + "-final-check");
+  if (!box) return;
+  const tracks = kind === "creator" ? state.creatorSelected : (state.focusPreview ? state.focusPreview.tracks : []);
+  const res = finalCheckFor(kind);
+  const undo = finalCheckUndo[kind];
+  const undoHtml = undo ? '<button class="btn btn-ghost btn-sm" type="button" data-fc-undo="' + kind + '">Undo</button>' : "";
+  let html = '<div class="final-check-head"><span class="final-check-title">Final check</span><span class="final-check-actions">';
+  if (!res.ready && res.issues.some(i => i.fixLabel)) html += '<button class="btn btn-primary btn-sm" type="button" data-fc-fix-all="' + kind + '">Fix all</button>';
+  html += undoHtml + '</span></div>';
+  if (res.ready) {
+    html += '<p class="final-check-state" style="margin:6px 0 0;">Ready to save. Name, Do-not-use list, spacing and playable songs all look good.</p>';
+  } else {
+    html += '<ul class="final-check-list">' + res.issues.map(issue => {
+      let extra = "";
+      if (issue.id === "unavailable") extra = unavailableRowsHtml(kind, tracks);
+      return '<li class="final-check-item"><span class="final-check-text"><strong>' + esc(issue.title) + '</strong><span>' + esc(issue.detail) + '</span></span>' +
+        (issue.fixLabel ? '<button class="btn btn-sm" type="button" data-fc-fix="' + issue.id + '" data-fc-kind="' + kind + '">' + esc(issue.fixLabel) + '</button>' : "") +
+        extra + '</li>';
+    }).join("") + '</ul>';
+  }
+  if (kind === "creator" && state.mode === "demo" && !findUnavailable(tracks, b5UnavailableOpts()).length) {
+    html += '<p class="creator-hint" style="margin:8px 0 0;"><button class="btn-link" type="button" data-fc-demo-unavailable>Add a sample unavailable song</button> to try Replace.</p>';
+  }
+  box.className = "final-check " + (res.ready ? "is-ready" : "is-issues");
+  box.innerHTML = html;
+}
+
+function snapshotFinalCheck(kind) {
+  if (kind === "creator") {
+    finalCheckUndo.creator = { tracks: state.creatorSelected.map(t => ({ ...t })), name: $("#cr-name").value };
+  } else {
+    finalCheckUndo.focus = {
+      items: state.focusItems.map(it => ({ track: { ...it.track }, copies: it.copies })),
+      supporting: state.focusSupporting.map(t => ({ ...t })),
+      custom: Array.isArray(state.focusCustomOrder) ? state.focusCustomOrder.map(t => ({ ...t })) : null,
+      name: $("#focus-pl-name").value
+    };
+  }
+}
+
+function undoFinalCheck(kind) {
+  const s = finalCheckUndo[kind];
+  if (!s) return;
+  finalCheckUndo[kind] = null;
+  if (kind === "creator") {
+    pushCreatorUndo();
+    state.creatorSelected = s.tracks;
+    $("#cr-name").value = s.name;
+    renderCreatorSelected();
+  } else {
+    state.focusItems = s.items;
+    state.focusSupporting = s.supporting;
+    state.focusCustomOrder = s.custom;
+    renderFocusWorkspace();
+    $("#focus-pl-name").value = s.name;
+  }
+  scheduleDraftSave(kind);
+  toast("Final check change undone.", "info");
+}
+
+function suggestedNameFor(kind) {
+  const info = kind === "creator" ? creatorSuggestionInfo() : focusSuggestionInfo();
+  return suggestNameAndDescription(info, 0).name;
+}
+
+function fixFocusSpacing() {
+  const tracks = state.focusPreview ? state.focusPreview.tracks : [];
+  if (!tracks.length) return;
+  const next = keepLockedInPlace(tracks, spaceOutTracks(tracks));
+  state.focusCustomOrder = next;
+  renderFocusWorkspace();
+}
+
+function fixFocusArtistSpacing() {
+  const tracks = state.focusPreview ? state.focusPreview.tracks : [];
+  if (!tracks.length) return;
+  let next = fixArtistSpacing(tracks, trackIsJimin, { keepJimin: true });
+  if (checkArtistSpacing(next, trackIsJimin).pairs.length) {
+    const relaxed = fixArtistSpacing(tracks, trackIsJimin, { keepJimin: false });
+    if (checkArtistSpacing(relaxed, trackIsJimin).pairs.length < checkArtistSpacing(next, trackIsJimin).pairs.length) next = relaxed;
+  }
+  state.focusCustomOrder = next;
+  renderFocusWorkspace();
+}
+
+/** Apply one fix. Returns true when something changed. Does not snapshot. */
+function applyFinalFix(kind, issueId) {
+  if (issueId === "name") {
+    const input = kind === "creator" ? $("#cr-name") : $("#focus-pl-name");
+    if (input.value.trim()) return false;
+    input.value = suggestedNameFor(kind) || (kind === "creator" ? "My Jimin Playlist" : "Jimin Focus Playlist");
+    scheduleDraftSave(kind);
+    return true;
+  }
+  if (kind === "creator") {
+    const list = state.creatorSelected;
+    if (issueId === "dnu") {
+      const next = list.filter(t => !doNotUseReason(t, doNotUseList));
+      if (next.length === list.length) return false;
+      state.creatorSelected = next;
+    } else if (issueId === "unavailable") {
+      const bad = findUnavailable(list, b5UnavailableOpts());
+      if (!bad.length) return false;
+      state.creatorSelected = fixUnavailableTracks(list, bad);
+    } else if (issueId === "spacing") {
+      state.creatorSelected = keepLockedInPlace(list, spaceOutTracks(list));
+    } else if (issueId === "artist") {
+      let next = fixArtistSpacing(list, trackIsJimin, { keepJimin: true });
+      if (checkArtistSpacing(next, trackIsJimin).pairs.length) {
+        const relaxed = fixArtistSpacing(list, trackIsJimin, { keepJimin: false });
+        if (checkArtistSpacing(relaxed, trackIsJimin).pairs.length < checkArtistSpacing(next, trackIsJimin).pairs.length) next = relaxed;
+      }
+      state.creatorSelected = next;
+    } else return false;
+    renderCreatorSelected();
+    return true;
+  }
+  if (issueId === "dnu") return removeFromFocus(t => Boolean(doNotUseReason(t, doNotUseList))) > 0;
+  if (issueId === "unavailable") return fixFocusUnavailable() > 0;
+  if (issueId === "spacing") { fixFocusSpacing(); return true; }
+  if (issueId === "artist") { fixFocusArtistSpacing(); return true; }
+  return false;
+}
+
+function runFinalFix(kind, issueId) {
+  snapshotFinalCheck(kind);
+  if (kind === "creator") pushCreatorUndo();
+  const changed = applyFinalFix(kind, issueId);
+  if (!changed) finalCheckUndo[kind] = null;
+  renderFinalCheck(kind);
+  if (changed) toast("Fixed. Undo puts it back.", "success");
+}
+
+function runFinalFixAll(kind) {
+  snapshotFinalCheck(kind);
+  if (kind === "creator") pushCreatorUndo();
+  let n = 0;
+  for (let round = 0; round < 6; round++) {
+    const issues = finalCheckFor(kind).issues.filter(i => i.fixLabel);
+    if (!issues.length) break;
+    let any = false;
+    for (const i of issues) if (applyFinalFix(kind, i.id)) { any = true; n++; }
+    if (!any) break;
+  }
+  if (!n) finalCheckUndo[kind] = null;
+  renderFinalCheck(kind);
+  toast(n ? "Fixed " + n + (n === 1 ? " issue" : " issues") + ". Undo puts everything back." : "Nothing could be fixed automatically.", n ? "success" : "info");
+}
+
+/** Same-title working song for an unavailable one: Jimin catalog first, then the demo catalog, then favorites. */
+function sameTitleReplacement(track, taken) {
+  const choices = replacementChoices(track, { catalog: b5Catalog(), favorites: b5Favorites(), isBlocked: b5Blocked });
+  const pool = choices.filter(c => c.titleMatch).map(c => c.track);
+  if (state.mode === "demo") {
+    const want = String(track.name || "").toLowerCase().trim();
+    for (const d of DEMO_CATALOG) if (d.is_playable !== false && String(d.name).toLowerCase().trim() === want) pool.push(d);
+  }
+  return pool.find(c => !taken.has(creatorKey(c))) || pool[0] || null;
+}
+
+/** Replace unavailable songs that have a same-title working song, remove the rest. Keeps spots. */
+function fixUnavailableTracks(list, bad) {
+  const badIdx = new Set(bad.map(b => b.index));
+  const taken = new Set(list.filter((_, i) => !badIdx.has(i)).map(t => creatorKey(t)));
+  const out = [];
+  list.forEach((t, i) => {
+    if (!badIdx.has(i)) { out.push(t); return; }
+    const rep = sameTitleReplacement(t, taken);
+    if (rep) {
+      const next = replaceTrackAt([t], 0, demoUriFor(rep))[0];
+      taken.add(creatorKey(next));
+      out.push(next);
+    }
+  });
+  return out;
+}
+
+function fixFocusUnavailable() {
+  const opts = b5UnavailableOpts();
+  let tracks = state.focusPreview ? state.focusPreview.tracks : [];
+  const bad = findUnavailable(tracks, opts);
+  if (!bad.length) return 0;
+  const taken = new Set(tracks.filter(t => !unavailableReasonFor(t, opts)).map(t => creatorKey(t)));
+  for (const { index, track } of bad) {
+    tracks = state.focusPreview ? state.focusPreview.tracks : [];
+    // Find this song again by position, or by name if earlier changes moved it.
+    let at = tracks[index] && unavailableReasonFor(tracks[index], opts) && tracks[index].name === track.name ? index : tracks.findIndex(t => t.name === track.name && unavailableReasonFor(t, opts));
+    if (at < 0) continue;
+    const rep = sameTitleReplacement(tracks[at], taken);
+    if (rep) {
+      replaceInFocus(at, demoUriFor(rep));
+      taken.add(creatorKey(rep));
+    } else {
+      const victim = tracks[at];
+      let removedOnce = false;
+      removeFromFocus(t => {
+        if (removedOnce || t !== victim && !(t.name === victim.name && unavailableReasonFor(t, opts))) return false;
+        removedOnce = true;
+        return true;
+      });
+    }
+  }
+  return bad.length;
+}
+
+function addDemoUnavailableToCreator() {
+  const sample = DEMO_CATALOG.find(t => t.is_playable === false);
+  if (!sample) return;
+  pushCreatorUndo();
+  state.creatorSelected = [...state.creatorSelected, { ...sample }];
+  creatorDemoUnavailableAdded = true;
+  renderCreatorSelected();
+}
+
+/* ---------- Organizer health check: replace unavailable ---------- */
+
+
+function renderOrganizerUnavailable() {
+  const wrap = $("#org-health-alerts");
+  if (!wrap || !state.orgPlaylistId) return;
+  const old = wrap.querySelector(".org-unavail-block");
+  if (old) old.remove();
+  const bad = findUnavailable(state.orgTracks, b5UnavailableOpts());
+  const block = document.createElement("div");
+  block.className = "org-unavail-block";
+  let html = "";
+  if (bad.length) {
+    html += unavailableRowsHtml("org", state.orgTracks);
+  } else {
+    // Keep the existing red alert if detectUnavailableTracks found something we don't.
+  }
+  if (orgUndoTracks && orgUndoTracks.id === state.orgPlaylistId) {
+    html += '<p class="creator-hint" style="margin:0;">Replaced a song. <button class="btn-link" type="button" data-org-replace-undo>Undo</button></p>';
+  }
+  if (state.orgHasPendingOrder) return;
+  block.innerHTML = html;
+  if (html) wrap.appendChild(block);
+}
+
+/* ---------- Events ---------- */
+
+function wireBatch5Events() {
+  const grid = $("#library-grid");
+  grid.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-lib-select]");
+    if (!cb) return;
+    if (cb.checked) librarySelection.add(cb.dataset.libSelect);
+    else librarySelection.delete(cb.dataset.libSelect);
+    const card = cb.closest(".pl-card");
+    if (card) card.classList.toggle("is-picked", cb.checked);
+    renderLibraryBulkBar();
+  });
+  grid.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-refresh-order]");
+    if (btn) refreshPlaylistOrderById(btn.dataset.refreshOrder);
+  });
+  const bar = $("#library-bulk-bar");
+  bar.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-lib-bulk]");
+    if (!btn) return;
+    const a = btn.dataset.libBulk;
+    if (a === "all") { libraryVisibleIds.forEach(id => librarySelection.add(id)); renderLibrary(); }
+    else if (a === "clear") { librarySelection.clear(); renderLibrary(); }
+    else if (a === "add" || a === "remove" || a === "category") { libraryBulkPanel = libraryBulkPanel === a ? "" : a; renderLibraryBulkBar(); }
+    else if (a === "apply-add") runLibraryBulkAdd();
+    else if (a === "apply-remove") runLibraryBulkRemove();
+    else if (a === "apply-category") runLibraryBulkCategory();
+    else if (a === "undo") undoLibraryBulk();
+  });
+  const status = $("#library-bulk-status");
+  status.addEventListener("click", (e) => {
+    if (e.target.closest("[data-lib-bulk='undo']")) undoLibraryBulk();
+    if (e.target.closest("[data-refresh-undo]")) undoRefreshOrder();
+  });
+  const orgRefresh = $("#btn-org-refresh-order");
+  if (orgRefresh) orgRefresh.addEventListener("click", () => refreshPlaylistOrderById(state.orgPlaylistId));
+
+  document.addEventListener("click", async (e) => {
+    const open = e.target.closest("[data-replace-open]");
+    if (open) {
+      const key = open.dataset.replaceOpen;
+      if (replacePickers.has(key)) replacePickers.delete(key);
+      else { replacePickers.clear(); replacePickers.set(key, { query: "" }); }
+      rerenderReplaceSpots();
+      return;
+    }
+    const cancel = e.target.closest("[data-replace-cancel]");
+    if (cancel) {
+      replacePickers.delete(cancel.dataset.replaceCancel);
+      rerenderReplaceSpots();
+      return;
+    }
+    const pick = e.target.closest("[data-replace-pick]");
+    if (pick) {
+      const key = pick.dataset.replacePick;
+      const [where, idxStr] = key.split(":");
+      const index = Number(idxStr);
+      const st = replacePickers.get(key) || { query: "" };
+      const tracks = b5TracksFor(where);
+      const track = tracks[index];
+      if (!track) return;
+      const choices = replacementChoices(track, { catalog: b5Catalog(), favorites: b5Favorites(), query: st.query, isBlocked: b5Blocked }).slice(0, 12);
+      const choice = choices[Number(pick.dataset.replaceChoice)];
+      if (!choice) return;
+      replacePickers.delete(key);
+      if (where === "org") orgUndoTracks = { id: state.orgPlaylistId, tracks: state.orgTracks.map(t => ({ ...t })) };
+      await applyReplacement(where, index, choice.track);
+      rerenderReplaceSpots();
+      return;
+    }
+    const orgUndo = e.target.closest("[data-org-replace-undo]");
+    if (orgUndo && orgUndoTracks) {
+      const u = orgUndoTracks;
+      orgUndoTracks = null;
+      await applyOrganizerTrackSequence(u.tracks, "Undid song replacement");
+      return;
+    }
+    const fix = e.target.closest("[data-fc-fix]");
+    if (fix) return runFinalFix(fix.dataset.fcKind, fix.dataset.fcFix);
+    const fixAll = e.target.closest("[data-fc-fix-all]");
+    if (fixAll) return runFinalFixAll(fixAll.dataset.fcFixAll);
+    const fcUndo = e.target.closest("[data-fc-undo]");
+    if (fcUndo) return undoFinalCheck(fcUndo.dataset.fcUndo);
+    if (e.target.closest("[data-fc-demo-unavailable]")) return addDemoUnavailableToCreator();
+  });
+
+  document.addEventListener("input", (e) => {
+    const s = e.target.closest("[data-replace-search]");
+    if (!s) return;
+    const key = s.dataset.replaceSearch;
+    replacePickers.set(key, { query: s.value });
+    const picker = s.closest(".replace-picker");
+    const [where, idxStr] = key.split(":");
+    const track = b5TracksFor(where)[Number(idxStr)];
+    if (!picker || !track) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = replacePickerHtml(where, Number(idxStr), track);
+    const fresh = tmp.firstElementChild;
+    picker.querySelector(".replace-choices").innerHTML = fresh.querySelector(".replace-choices").innerHTML;
+  });
+
+  for (const id of ["#cr-name", "#focus-pl-name"]) {
+    const el = $(id);
+    if (el) el.addEventListener("input", () => { renderFinalCheck("creator"); renderFinalCheck("focus"); });
+  }
+  const target = $("#creator-save-target");
+  if (target) target.addEventListener("change", () => renderFinalCheck("creator"));
+}
+
+function rerenderReplaceSpots() {
+  renderOrganizerWorkspace();
+  renderFinalCheck("creator");
+  renderFinalCheck("focus");
+}
+
+function initBatch5() {
+  const renderLib = renderLibrary;
+  wireBatch5Events();
+  renderLibrary();
+  renderCreatorSelected();
+  renderOrganizerWorkspace();
+  renderFinalCheck("creator");
+  renderFinalCheck("focus");
+  void renderLib;
 }
