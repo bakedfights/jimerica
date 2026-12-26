@@ -220,6 +220,25 @@
         <span id="creator-starter-buttons" class="creator-chip-row"></span>
       </div>
 
+      <div class="creator-templates creator-user-templates" id="creator-user-templates" aria-label="Your templates">
+        <span class="creator-templates-label">Your templates:</span>
+        <span id="creator-user-template-list" class="creator-chip-row user-template-list"></span>
+        <span class="template-save-row">
+          <label class="sr-only" for="creator-template-name">Name for your template</label>
+          <input id="creator-template-name" class="input template-name-input" type="text" maxlength="60" placeholder="Template name" autocomplete="off">
+          <button id="btn-creator-save-template" class="btn btn-sm" type="button">Save as template</button>
+        </span>
+      </div>
+      <p id="template-undo-creator" class="template-undo" role="status" hidden></p>
+
+      <div id="creator-draft-banner" class="draft-banner" role="status" hidden>
+        <span id="creator-draft-banner-text" class="draft-banner-text"></span>
+        <span class="btn-row">
+          <button id="btn-creator-restore-draft" class="btn btn-primary btn-sm" type="button">Restore draft</button>
+          <button id="btn-creator-discard-draft" class="btn btn-sm" type="button">Discard draft</button>
+        </span>
+      </div>
+
       <div class="creator-layout">
         <!-- Left: Jimin's Songs -->
         <div class="card creator-col creator-col-jimin">
@@ -276,6 +295,7 @@
             <div>
               <h3 class="card-title">Your Playlist</h3>
               <p id="creator-preview-stats" class="card-sub">0 songs · 0 sec</p>
+              <p class="draft-status-row"><span id="creator-draft-status" class="draft-status" aria-live="polite"></span> <button id="btn-creator-discard-saved" class="btn-link" type="button" hidden>Discard draft</button></p>
             </div>
             <div class="btn-row">
               <button id="btn-creator-undo" class="btn btn-ghost btn-sm" type="button" disabled>Undo</button>
@@ -625,6 +645,38 @@
         </div>
         <span class="badge badge-gold">Duplicates Preserved · Never Auto-Removed</span>
       </div>
+
+      <div id="focus-draft-banner" class="draft-banner" role="status" hidden>
+        <span id="focus-draft-banner-text" class="draft-banner-text"></span>
+        <span class="btn-row">
+          <button id="btn-focus-restore-draft" class="btn btn-primary btn-sm" type="button">Restore draft</button>
+          <button id="btn-focus-discard-draft" class="btn btn-sm" type="button">Discard draft</button>
+        </span>
+      </div>
+
+      <div class="focus-tools-row">
+        <div class="creator-templates creator-user-templates focus-user-templates" id="focus-user-templates" aria-label="Your Track Focus templates">
+          <span class="creator-templates-label">Your templates:</span>
+          <span id="focus-user-template-list" class="creator-chip-row user-template-list"></span>
+          <span class="template-save-row">
+            <label class="sr-only" for="focus-template-name">Name for your template</label>
+            <input id="focus-template-name" class="input template-name-input" type="text" maxlength="60" placeholder="Template name" autocomplete="off">
+            <button id="btn-focus-save-template" class="btn btn-sm" type="button">Save as template</button>
+          </span>
+        </div>
+        <p class="draft-status-row"><span id="focus-draft-status" class="draft-status" aria-live="polite"></span> <button id="btn-focus-discard-saved" class="btn-link" type="button" hidden>Discard draft</button></p>
+      </div>
+      <p id="template-undo-focus" class="template-undo" role="status" hidden></p>
+
+      <section class="card milestone-picks" id="milestone-picks" aria-labelledby="milestone-picks-heading">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title" id="milestone-picks-heading">Milestone Picks</h3>
+            <p class="card-sub" id="milestone-picks-sub">Jimin songs closest to their next Spotify stream milestone.</p>
+          </div>
+        </div>
+        <div id="milestone-picks-list" class="milestone-list"><div class="empty-state">Loading Jimin's latest stream counts…</div></div>
+      </section>
 
       <div class="two-col">
         <div>

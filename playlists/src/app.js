@@ -99,6 +99,28 @@ import {
   spaceOutTracks,
   spacingSummary
 } from "./creator-spacing.js?v=20261221-0821";
+import {
+  cleanFocusDraft,
+  cleanTemplateName,
+  clearDraft,
+  creatorDraftHasWork,
+  deleteTemplate,
+  draftSignature,
+  draftTimeLabel,
+  listTemplates,
+  loadDraft,
+  restoreTemplate,
+  saveDraft,
+  saveTemplate,
+  templateSongCount
+} from "./studio-drafts.js?v=20261221-0821";
+import {
+  formatStreams,
+  liveAsOfLabel,
+  loadSiteData,
+  milestoneLabel,
+  milestonePicks
+} from "./milestone-picks.js?v=20261221-0821";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
@@ -142,6 +164,7 @@ const state = {
   focusSupporting: [],
   focusPreview: null,
   focusCustomOrder: null, // rearranged preview tracks, or null while the preview follows the auto order
+  focusSkipSeed: false, // true after restoring a draft that was intentionally empty
 
   // Active backup preview
   previewBackup: null
@@ -1103,6 +1126,7 @@ function renderCreatorSelected() {
   renderCreatorBreakdown();
   renderCreatorSession();
   renderCreatorSwap();
+  scheduleDraftSave("creator");
   if (state.creatorResults.length) {
     const badge = $("#creator-results .badge");
     renderCreatorResults(badge ? badge.textContent : "");
@@ -2042,6 +2066,7 @@ async function ensureFocusJiminLoaded() {
 }
 
 function seedDefaultFocusIfEmpty() {
+  if (state.focusSkipSeed) return;
   if (state.focusItems.length === 0 && state.focusSupporting.length === 0) {
     const jiminList = state.focusJiminTracks.length ? state.focusJiminTracks : jiminCatalogTracks();
     const who = jiminList.find(t => trackDisplayTitle(t) === "WHO") || DEMO_CATALOG.find(t => t.name === "WHO");
@@ -2173,6 +2198,7 @@ function renderFocusWorkspace() {
       </div>
     `).join("");
   }
+  scheduleDraftSave("focus");
 }
 
 /** Any change to the Track Focus setup goes back to the auto-generated order (no stale custom order). */
@@ -3293,6 +3319,498 @@ function wireEvents() {
   });
 }
 
+
+/* ==================== AUTOSAVED DRAFTS, PERSONAL TEMPLATES, MILESTONE PICKS ==================== */
+
+const DRAFT_DELAY_MS = 600;
+const draftCtl = {
+  creator: { timer: null, pending: null, ready: false, lastSig: null },
+  focus: { timer: null, pending: null, ready: false, lastSig: null }
+};
+let focusBaselineSig = null;
+let focusBaseline = null;
+
+function creatorSnapshot() {
+  const noteEl = $("#cr-creator-note");
+  return {
+    tracks: state.creatorSelected,
+    name: $("#cr-name") ? $("#cr-name").value : "",
+    description: $("#cr-description") ? $("#cr-description").value : "",
+    note: noteEl ? noteEl.value : "",
+    privacy: $("#cr-privacy") ? $("#cr-privacy").value : "false",
+    category: $("#cr-category") ? $("#cr-category").value : "",
+    imported: state.creatorImported
+  };
+}
+
+function focusSnapshot() {
+  return {
+    items: state.focusItems,
+    supporting: state.focusSupporting,
+    placement: $("#focus-placement").value,
+    spacing: $("#focus-spacing").value,
+    cycle: $("#focus-cycle").value,
+    name: $("#focus-pl-name").value,
+    description: $("#focus-pl-desc").value,
+    privacy: $("#focus-privacy").value,
+    customOrder: state.focusCustomOrder
+  };
+}
+
+function draftStatusEls(kind) {
+  return kind === "creator"
+    ? { status: $("#creator-draft-status"), discard: $("#btn-creator-discard-saved") }
+    : { status: $("#focus-draft-status"), discard: $("#btn-focus-discard-saved") };
+}
+
+function setDraftStatus(kind, text, tone = "") {
+  const { status, discard } = draftStatusEls(kind);
+  if (!status) return;
+  status.textContent = text;
+  status.classList.toggle("is-saved", tone === "saved");
+  status.classList.toggle("is-error", tone === "error");
+  if (discard) discard.hidden = tone !== "saved";
+}
+
+function snapshotFor(kind) {
+  return kind === "creator" ? creatorSnapshot() : focusSnapshot();
+}
+
+/** True when the workspace is back at its starting point, so there's nothing worth keeping. */
+function draftIsBlank(kind, snap) {
+  if (kind === "creator") return !creatorDraftHasWork(snap);
+  return focusBaselineSig !== null && draftSignature("focus", snap) === focusBaselineSig;
+}
+
+function writeDraftNow(kind) {
+  const ctl = draftCtl[kind];
+  if (ctl.timer) { clearTimeout(ctl.timer); ctl.timer = null; }
+  if (!ctl.ready || ctl.pending) return;
+  const snap = snapshotFor(kind);
+  const sig = draftSignature(kind, snap);
+  if (sig === ctl.lastSig) return;
+  ctl.lastSig = sig;
+  if (draftIsBlank(kind, snap)) {
+    clearDraft(kind, undefined);
+    setDraftStatus(kind, "");
+    return;
+  }
+  const now = Date.now();
+  if (saveDraft(kind, snap, undefined, now)) setDraftStatus(kind, "Draft saved at " + draftTimeLabel(now), "saved");
+  else setDraftStatus(kind, "Draft couldn't be saved on this device", "error");
+}
+
+function scheduleDraftSave(kind) {
+  const ctl = draftCtl[kind];
+  if (!ctl.ready || ctl.pending) return;
+  if (ctl.timer) clearTimeout(ctl.timer);
+  ctl.timer = setTimeout(() => { ctl.timer = null; writeDraftNow(kind); }, DRAFT_DELAY_MS);
+}
+
+function draftBannerEls(kind) {
+  return kind === "creator"
+    ? { banner: $("#creator-draft-banner"), text: $("#creator-draft-banner-text") }
+    : { banner: $("#focus-draft-banner"), text: $("#focus-draft-banner-text") };
+}
+
+function draftSummary(kind, data) {
+  if (kind === "creator") {
+    const n = data.tracks.length;
+    const name = data.name.trim();
+    return (name ? '"' + name + '"' : "Your playlist") + " with " + n + (n === 1 ? " song" : " songs");
+  }
+  const n = data.items.length;
+  return n + " focus song" + (n === 1 ? "" : "s") + " and " + data.supporting.length + " supporting song" + (data.supporting.length === 1 ? "" : "s");
+}
+
+function draftDateLabel(savedAt) {
+  if (!savedAt) return "";
+  const d = new Date(savedAt);
+  const today = new Date();
+  const sameDay = d.toDateString() === today.toDateString();
+  const day = (x) => x.toLocaleDateString("en-US", { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric" });
+  const sameKstDay = day(d) === day(today);
+  return (sameKstDay ? "today" : "on " + d.toLocaleDateString("en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric" })) + " at " + draftTimeLabel(savedAt);
+}
+
+/** On load, offer a saved draft instead of replacing what's on screen. */
+function offerDrafts() {
+  for (const kind of ["creator", "focus"]) {
+    const ctl = draftCtl[kind];
+    const stored = loadDraft(kind);
+    const { banner, text } = draftBannerEls(kind);
+    if (stored && !draftIsBlank(kind, stored.data) && banner) {
+      ctl.pending = stored;
+      text.textContent = "You have a saved draft from " + draftDateLabel(stored.savedAt) + ": " + draftSummary(kind, stored.data) + ".";
+      banner.hidden = false;
+      setDraftStatus(kind, "");
+    } else {
+      if (stored) clearDraft(kind);
+      ctl.ready = true;
+      ctl.lastSig = draftSignature(kind, snapshotFor(kind));
+    }
+  }
+}
+
+function applyCreatorDraft(data) {
+  state.creatorSelected = data.tracks.map(t => ({ ...t }));
+  state.creatorUndo = [];
+  state.creatorImported = data.imported ? { ...data.imported } : null;
+  $("#cr-name").value = data.name;
+  $("#cr-description").value = data.description;
+  const noteEl = $("#cr-creator-note");
+  if (noteEl) noteEl.value = data.note;
+  if ($("#cr-privacy")) $("#cr-privacy").value = data.privacy;
+  const cat = $("#cr-category");
+  if (cat && [...cat.options].some(o => o.value === data.category)) cat.value = data.category;
+  renderCreatorSelected();
+}
+
+function applyFocusDraft(data) {
+  state.focusItems = data.items.map(it => ({ track: { ...it.track }, copies: it.copies }));
+  state.focusSupporting = data.supporting.map(t => ({ ...t }));
+  $("#focus-placement").value = data.placement;
+  $("#focus-spacing").value = data.spacing;
+  $("#focus-cycle").value = data.cycle;
+  $("#focus-pl-name").value = data.name;
+  $("#focus-pl-desc").value = data.description;
+  $("#focus-privacy").value = data.privacy;
+  state.focusCustomOrder = data.customOrder ? data.customOrder.map(t => ({ ...t })) : null;
+  state.focusSkipSeed = !state.focusItems.length && !state.focusSupporting.length;
+  renderFocusWorkspace();
+}
+
+function restoreDraft(kind) {
+  const ctl = draftCtl[kind];
+  if (!ctl.pending) return;
+  const data = ctl.pending.data;
+  ctl.pending = null;
+  draftBannerEls(kind).banner.hidden = true;
+  if (kind === "creator") applyCreatorDraft(data);
+  else applyFocusDraft(data);
+  ctl.ready = true;
+  ctl.lastSig = draftSignature(kind, snapshotFor(kind));
+  const stored = loadDraft(kind);
+  setDraftStatus(kind, "Draft restored" + (stored && stored.savedAt ? " (saved " + draftDateLabel(stored.savedAt) + ")" : ""), "saved");
+  toast("Draft restored.", "success");
+}
+
+function discardDraft(kind) {
+  const ctl = draftCtl[kind];
+  const wasPending = Boolean(ctl.pending);
+  ctl.pending = null;
+  draftBannerEls(kind).banner.hidden = true;
+  clearDraft(kind);
+  if (!wasPending) {
+    // Discard from the status line: go back to a blank workspace.
+    if (kind === "creator") {
+      if (state.creatorSelected.length) pushCreatorUndo();
+      state.creatorSelected = [];
+      state.creatorImported = null;
+      $("#cr-name").value = "";
+      $("#cr-description").value = "";
+      const noteEl = $("#cr-creator-note");
+      if (noteEl) noteEl.value = "";
+      renderCreatorSelected();
+    } else if (focusBaseline) {
+      applyFocusDraft(focusBaseline);
+      state.focusSkipSeed = false;
+      renderFocusWorkspace();
+    }
+  }
+  ctl.ready = true;
+  ctl.lastSig = null;
+  writeDraftNow(kind);
+  if (draftIsBlank(kind, snapshotFor(kind))) setDraftStatus(kind, "");
+  toast(wasPending ? "Draft discarded." : "Draft discarded and cleared.", "info");
+}
+
+function flushDrafts() {
+  writeDraftNow("creator");
+  writeDraftNow("focus");
+}
+
+/* ---------- Personal templates ---------- */
+
+const templateUndo = { creator: null, focus: null };
+
+function renderUserTemplates(kind) {
+  const wrap = kind === "creator" ? $("#creator-user-template-list") : $("#focus-user-template-list");
+  if (!wrap) return;
+  const list = listTemplates().filter(tp => tp.kind === kind);
+  if (!list.length) {
+    wrap.innerHTML = '<span class="user-templates-empty">None yet. Set up a playlist and save it here to reuse it.</span>';
+    return;
+  }
+  wrap.innerHTML = list.map(tp => {
+    const n = templateSongCount(tp);
+    return '<span class="user-template">' +
+      '<button class="creator-chip" type="button" data-user-template="' + esc(tp.id) + '" title="' + esc(tp.name + " (" + n + (n === 1 ? " song" : " songs") + ")") + '">' + esc(tp.name) + '</button>' +
+      '<button class="user-template-del" type="button" data-user-template-del="' + esc(tp.id) + '" aria-label="Delete template ' + esc(tp.name) + '" title="Delete template">✕</button>' +
+    '</span>';
+  }).join("");
+}
+
+function renderAllUserTemplates() {
+  renderUserTemplates("creator");
+  renderUserTemplates("focus");
+}
+
+function showTemplateUndo(kind, message, entry) {
+  templateUndo[kind] = entry;
+  const el = $("#template-undo-" + kind);
+  if (!el) return;
+  el.innerHTML = esc(message) + ' <button class="btn-link" type="button" data-template-undo="' + kind + '">Undo</button>';
+  el.hidden = false;
+}
+
+function hideTemplateUndo(kind) {
+  templateUndo[kind] = null;
+  const el = $("#template-undo-" + kind);
+  if (el) el.hidden = true;
+}
+
+async function saveCurrentAsTemplate(kind) {
+  const input = kind === "creator" ? $("#creator-template-name") : $("#focus-template-name");
+  const snap = snapshotFor(kind);
+  let name = cleanTemplateName(input.value);
+  if (!name) name = cleanTemplateName(snap.name);
+  if (!name) {
+    toast("Type a name for the template first.", "error");
+    input.focus();
+    return;
+  }
+  if (kind === "creator" && !snap.tracks.length) return toast("Add some songs before saving a template.", "error");
+  if (kind === "focus" && !snap.items.length) return toast("Add at least one focus song before saving a template.", "error");
+  const existing = listTemplates().find(tp => tp.kind === kind && tp.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    const ok = await askConfirm({
+      title: "Replace this template?",
+      bodyHtml: "You already have a template called <strong>" + esc(existing.name) + "</strong>. Saving replaces it with the current setup. You can undo this.",
+      confirmLabel: "Replace",
+      danger: false
+    });
+    if (!ok) return;
+  }
+  const res = saveTemplate({ name, kind, data: snap });
+  if (!res.ok) return toast(res.error, "error");
+  input.value = "";
+  renderUserTemplates(kind);
+  if (res.replaced) showTemplateUndo(kind, 'Replaced template "' + res.template.name + '".', res.replaced);
+  else hideTemplateUndo(kind);
+  toast('Saved template "' + res.template.name + '".', "success");
+}
+
+async function loadUserTemplate(kind, id) {
+  const tp = listTemplates().find(x => x.id === id && x.kind === kind);
+  if (!tp) return;
+  if (kind === "creator") {
+    if (state.creatorSelected.length) {
+      const ok = await askConfirm({
+        title: "Use this template?",
+        bodyHtml: "This replaces the " + state.creatorSelected.length + " song" + (state.creatorSelected.length === 1 ? "" : "s") +
+          " in Your Playlist with <strong>" + esc(tp.name) + "</strong>. You can undo this.",
+        confirmLabel: "Replace",
+        danger: false
+      });
+      if (!ok) return;
+    }
+    pushCreatorUndo();
+    const d = tp.data;
+    state.creatorSelected = d.tracks.map(t => ({ ...t }));
+    if (d.name) $("#cr-name").value = d.name;
+    $("#cr-description").value = d.description;
+    const noteEl = $("#cr-creator-note");
+    if (noteEl) noteEl.value = d.note;
+    renderCreatorSelected();
+  } else {
+    const d = tp.data;
+    applyFocusDraft(d);
+    state.focusSkipSeed = !state.focusItems.length && !state.focusSupporting.length;
+    renderFocusWorkspace();
+  }
+  toast('Loaded template "' + tp.name + '".', "success");
+}
+
+async function removeUserTemplate(kind, id) {
+  const tp = listTemplates().find(x => x.id === id);
+  if (!tp) return;
+  const ok = await askConfirm({
+    title: "Delete this template?",
+    bodyHtml: "Delete <strong>" + esc(tp.name) + "</strong> from your templates? Starter templates aren't affected. You can undo this.",
+    confirmLabel: "Delete"
+  });
+  if (!ok) return;
+  const entry = deleteTemplate(id);
+  renderUserTemplates(kind);
+  if (entry) showTemplateUndo(kind, 'Deleted template "' + entry.template.name + '".', entry);
+}
+
+function undoTemplateChange(kind) {
+  const entry = templateUndo[kind];
+  if (!entry) return;
+  restoreTemplate(entry);
+  hideTemplateUndo(kind);
+  renderUserTemplates(kind);
+  toast("Template change undone.", "info");
+}
+
+/* ---------- Milestone Picks ---------- */
+
+let milestoneData = null;
+
+function findJiminTrackByTitle(title) {
+  const want = trackDisplayTitle({ name: title }).toLowerCase();
+  const pools = [state.focusJiminTracks, state.creatorJiminTracks, jiminCatalogTracks()];
+  for (const pool of pools) {
+    const hit = (pool || []).find(t => trackDisplayTitle(t).toLowerCase() === want);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function renderMilestonePicks() {
+  const list = $("#milestone-picks-list");
+  const sub = $("#milestone-picks-sub");
+  if (!list) return;
+  if (!milestoneData) {
+    list.innerHTML = '<div class="empty-state">Milestone picks need the latest JIMERICA stream counts, which aren\'t available right now. Everything else in Track Focus still works.</div>';
+    return;
+  }
+  const picks = milestonePicks(milestoneData.songs, { limit: 6 });
+  if (sub && milestoneData.liveAsOf) {
+    sub.textContent = "Jimin songs closest to their next Spotify stream milestone. Streams as of " + liveAsOfLabel(milestoneData.liveAsOf) + ". Days are estimated from the latest daily gain.";
+  }
+  list.innerHTML = picks.map((p, idx) => {
+    const pct = Math.round(p.progress * 100);
+    const days = p.days == null ? "No daily gain yet" : "About " + p.days + (p.days === 1 ? " day" : " days") + " away";
+    return '<div class="milestone-item" data-milestone-title="' + esc(p.title) + '">' +
+      '<div class="milestone-item-head"><span class="milestone-title">' + esc(trackDisplayTitle({ name: p.title })) + '</span>' +
+      '<span class="milestone-target">' + esc(milestoneLabel(p.target)) + '</span></div>' +
+      '<div class="milestone-bar" role="img" aria-label="' + pct + '% of the way to ' + esc(milestoneLabel(p.target)) + '"><span style="width:' + pct + '%"></span></div>' +
+      '<div class="milestone-meta">' + formatStreams(p.streams) + ' streams · ' + formatStreams(p.remaining) + ' to go · ' + days + '</div>' +
+      '<div class="milestone-actions">' +
+        '<button class="btn btn-primary btn-sm" type="button" data-ms-focus="' + idx + '">Focus this song</button>' +
+        '<button class="btn btn-sm" type="button" data-ms-creator="' + idx + '">Add to Creator</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+  list._picks = picks;
+}
+
+async function loadMilestonePicks() {
+  milestoneData = await loadSiteData("../data.js");
+  renderMilestonePicks();
+}
+
+function milestonePickAt(idx) {
+  const list = $("#milestone-picks-list");
+  return list && list._picks ? list._picks[idx] : null;
+}
+
+async function focusMilestoneSong(idx) {
+  const pick = milestonePickAt(idx);
+  if (!pick) return;
+  const track = findJiminTrackByTitle(pick.title);
+  if (!track) return toast("That song isn't in the Track Focus song list.", "error");
+  const onlyThis = state.focusItems.length === 1 && trackDisplayTitle(state.focusItems[0].track) === trackDisplayTitle(track);
+  if (!onlyThis) {
+    const changed = focusBaselineSig !== null && draftSignature("focus", focusSnapshot()) !== focusBaselineSig;
+    const hasOtherFocus = state.focusItems.some(fi => trackDisplayTitle(fi.track) !== trackDisplayTitle(track));
+    if (changed && hasOtherFocus) {
+      const ok = await askConfirm({
+        title: "Switch the focus song?",
+        bodyHtml: "This replaces your current focus song" + (state.focusItems.length === 1 ? "" : "s") + " with <strong>" + esc(trackDisplayTitle(track)) + "</strong>. Your supporting songs stay.",
+        confirmLabel: "Switch",
+        danger: false
+      });
+      if (!ok) return;
+    }
+    resetFocusCustomOrder();
+    state.focusItems = [{ track: { ...track }, copies: 5 }];
+    $("#focus-pl-name").value = trackDisplayTitle(track) + " Track Focus Playlist";
+  }
+  state.focusSkipSeed = false;
+  switchView("focus");
+  renderFocusWorkspace();
+  const card = $("#focus-items-list");
+  if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "center" });
+  toast(trackDisplayTitle(track) + " is now the focus song.", "success");
+}
+
+function addMilestoneSongToCreator(idx) {
+  const pick = milestonePickAt(idx);
+  if (!pick) return;
+  const track = findJiminTrackByTitle(pick.title);
+  if (!track) return toast("That song isn't in the song list.", "error");
+  addSongsToCreator([track], "Added " + trackDisplayTitle(track) + " to Playlist Creator.");
+  switchView("creator");
+}
+
+function wireDraftTemplateMilestoneEvents() {
+  $("#btn-creator-restore-draft").addEventListener("click", () => restoreDraft("creator"));
+  $("#btn-creator-discard-draft").addEventListener("click", () => discardDraft("creator"));
+  $("#btn-creator-discard-saved").addEventListener("click", () => discardDraft("creator"));
+  $("#btn-focus-restore-draft").addEventListener("click", () => restoreDraft("focus"));
+  $("#btn-focus-discard-draft").addEventListener("click", () => discardDraft("focus"));
+  $("#btn-focus-discard-saved").addEventListener("click", () => discardDraft("focus"));
+
+  for (const id of ["cr-name", "cr-description", "cr-creator-note", "cr-privacy", "cr-category"]) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", () => scheduleDraftSave("creator"));
+      el.addEventListener("change", () => scheduleDraftSave("creator"));
+    }
+  }
+  for (const id of ["focus-pl-name", "focus-pl-desc", "focus-privacy", "focus-placement", "focus-spacing", "focus-cycle"]) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", () => scheduleDraftSave("focus"));
+      el.addEventListener("change", () => scheduleDraftSave("focus"));
+    }
+  }
+  window.addEventListener("pagehide", flushDrafts);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushDrafts(); });
+
+  $("#btn-creator-save-template").addEventListener("click", () => saveCurrentAsTemplate("creator"));
+  $("#btn-focus-save-template").addEventListener("click", () => saveCurrentAsTemplate("focus"));
+  for (const [id, kind] of [["creator-template-name", "creator"], ["focus-template-name", "focus"]]) {
+    $("#" + id).addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); saveCurrentAsTemplate(kind); }
+    });
+  }
+  for (const [id, kind] of [["creator-user-template-list", "creator"], ["focus-user-template-list", "focus"]]) {
+    $("#" + id).addEventListener("click", (e) => {
+      const del = e.target.closest("[data-user-template-del]");
+      if (del) { removeUserTemplate(kind, del.dataset.userTemplateDel); return; }
+      const btn = e.target.closest("[data-user-template]");
+      if (btn) loadUserTemplate(kind, btn.dataset.userTemplate);
+    });
+  }
+  for (const kind of ["creator", "focus"]) {
+    $("#template-undo-" + kind).addEventListener("click", (e) => {
+      if (e.target.closest("[data-template-undo]")) undoTemplateChange(kind);
+    });
+  }
+
+  $("#milestone-picks-list").addEventListener("click", (e) => {
+    const f = e.target.closest("[data-ms-focus]");
+    if (f) { focusMilestoneSong(Number(f.dataset.msFocus)); return; }
+    const c = e.target.closest("[data-ms-creator]");
+    if (c) addMilestoneSongToCreator(Number(c.dataset.msCreator));
+  });
+}
+
+function initDraftsTemplatesMilestones() {
+  renderFocusWorkspace();
+  focusBaseline = cleanFocusDraft(focusSnapshot());
+  focusBaselineSig = draftSignature("focus", focusBaseline);
+  offerDrafts();
+  renderAllUserTemplates();
+  wireDraftTemplateMilestoneEvents();
+  loadMilestonePicks();
+}
+
 /* ==================== BOOT ==================== */
 
 async function init() {
@@ -3338,6 +3856,7 @@ async function init() {
     await setMode("demo");
   }
   loadCreatorTracklistFromLink();
+  initDraftsTemplatesMilestones();
 }
 
 init();
