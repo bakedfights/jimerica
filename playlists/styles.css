@@ -635,3 +635,40 @@ html[data-theme="dark"] .creator-breakdown-other { background: #6f9bea; }
 .creator-col-other .creator-pick-list .track-right { grid-column: 2 / -1; justify-content: flex-start; flex-wrap: wrap; }
 #focus-search-results .track-row { grid-template-columns: auto minmax(0, 1fr); }
 #focus-search-results .track-right { grid-column: 2 / -1; justify-content: flex-start; flex-wrap: wrap; }
+/* Batch 4: quick build, version rotator, suggested names, several versions, split into parts */
+.quick-build { margin: 0 0 16px; padding: 12px 16px; }
+.quick-build-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.quick-build-head .card-sub { margin: 0; }
+.quick-build-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.quick-build-song { flex: 1 1 240px; min-width: 0; max-width: 420px; }
+.quick-build-length { flex: 0 0 auto; width: auto; }
+.quick-build .creator-hint { margin: 8px 0 0; }
+.version-rotator { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-subtle); }
+.version-rotator[hidden] { display: none; }
+.rotator-toggle { font-weight: 600; }
+.version-rotator .creator-hint { margin: 4px 0 0; }
+.rotator-versions { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; margin-top: 8px; }
+.rotator-versions[hidden] { display: none; }
+.rotator-family { grid-column: 1 / -1; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-top: 4px; }
+.rotator-option { display: flex; align-items: flex-start; gap: 6px; font-size: 0.84rem; min-width: 0; cursor: pointer; }
+.rotator-option input { margin-top: 3px; accent-color: var(--gold); flex: 0 0 auto; }
+.rotator-option span { overflow-wrap: anywhere; }
+.suggest-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; }
+.batch4-tool { margin-top: 14px; }
+.version-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; }
+.version-tab { border: 1px solid var(--line-strong); background: var(--bg-elevated); color: inherit; border-radius: 999px; padding: 4px 12px; font-size: 0.82rem; cursor: pointer; }
+.version-tab[aria-selected="true"] { border-color: var(--gold); background: var(--gold-soft); font-weight: 700; }
+.version-preview { max-height: 260px; }
+.version-preview .track-row { grid-template-columns: 26px minmax(0, 1fr) auto; }
+.version-actions { margin-top: 8px; flex-wrap: wrap; }
+.split-tool { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+@media (max-width: 600px) {
+  .quick-build-song { flex: 1 1 100%; max-width: none; }
+  .rotator-versions { grid-template-columns: minmax(0, 1fr); }
+}
+/* Batch 4 layout fix: Track Focus supporting rows got a select checkbox in Batch 2, so give it its own column */
+#focus-support-list .track-row.focus-setup-row { grid-template-columns: 16px 20px 24px minmax(0, 1fr) auto; }
+@media (max-width: 600px) {
+  #focus-support-list .track-row.focus-setup-row { grid-template-columns: 16px 18px 20px minmax(0, 1fr); }
+  #focus-support-list .track-row.focus-setup-row .track-right { grid-column: 2 / -1; justify-content: flex-start; flex-wrap: wrap; }
+}

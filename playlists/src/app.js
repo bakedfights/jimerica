@@ -158,12 +158,41 @@ import {
   spaceFocusSupportingArtists,
   splitDoNotUse
 } from "./batch3-tools.js?v=20261221-0821";
+import {
+  VERSION_FAMILIES,
+  clampVersionCount,
+  familyVersions,
+  makeVersions,
+  partName,
+  planQuickBuild,
+  quickBuildSupportPool,
+  rotateFocusVersions,
+  rotationCounts,
+  splitIntoParts,
+  suggestNameAndDescription,
+  versionFamilyOf,
+  versionName
+} from "./batch4-tools.js?v=20261221-0821";
 import { DEMO_CATALOG as DEMO_SONGS_FOR_PASTE } from "./mock-spotify.js?v=20261221-0821";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
 
 const creatorSelection = new Set();
+
+/* Batch 4 state (declared early because the first render runs before the Batch 4 code below). */
+const focusRotation = {}; // familyId -> { enabled, keys: [] | null (null = all versions) }
+let creatorRotation = { enabled: false, keys: null };
+let creatorRotatedBase = null; // playlist before the last creator rotation, so turning it off puts versions back
+let quickBuildBefore = null;
+const suggestState = {
+  creator: { variant: -1, before: null },
+  focus: { variant: -1, before: null }
+};
+let focusVersions = [];
+let focusVersionIndex = 0;
+let creatorParts = [];
+let creatorPartIndex = 0;
 const focusSupportSelection = new Set();
 
 const store = new StudioStore();
@@ -1185,6 +1214,7 @@ function renderCreatorSelected() {
   renderCreatorBulkBar();
   renderCreatorJiminList();
   renderCreatorRepeatOptions();
+  renderCreatorRotator();
   renderCreatorSaveTargets();
   renderCreatorImportOptions();
   renderCreatorTargetStatus();
@@ -2241,8 +2271,10 @@ function renderFocusWorkspace() {
   const autoPreview = spacedTracks.every((t, i) => t === builtPreview.tracks[i]) ? builtPreview : summarizeFocusTracks(spacedTracks, { focusBreakdown: builtPreview.focusBreakdown });
   const custom = Array.isArray(state.focusCustomOrder) && state.focusCustomOrder.length === autoPreview.tracks.length && autoPreview.tracks.length > 0;
   if (!custom) state.focusCustomOrder = null;
-  const preview = custom ? summarizeFocusTracks(state.focusCustomOrder, { focusBreakdown: autoPreview.focusBreakdown }) : autoPreview;
+  let preview = custom ? summarizeFocusTracks(state.focusCustomOrder, { focusBreakdown: autoPreview.focusBreakdown }) : autoPreview;
   state.focusPreview = preview;
+  applyFocusRotation();
+  preview = state.focusPreview;
 
   const pctFocus = preview.totalTracks ? Math.round((preview.focusCopiesTotal / preview.totalTracks) * 100) : 0;
   $("#focus-preview-summary").textContent = `${preview.totalTracks} total tracks (${preview.focusCopiesTotal} focus + ${preview.supportingCount} supporting) · Est. ${formatTotalDurationVerbose(preview.totalDurationMs)}`;
@@ -2276,6 +2308,8 @@ function renderFocusWorkspace() {
   }
   scheduleDraftSave("focus");
   renderFocusBulkBar();
+  renderFocusRotator();
+  fillQuickBuildSongs();
 }
 
 /** Any change to the Track Focus setup goes back to the auto-generated order (no stale custom order). */
@@ -4092,7 +4126,19 @@ function packCatalog() {
   const base = jiminCatalogTracks();
   const loaded = new Map();
   for (const t of [...(state.creatorJiminTracks || []), ...(state.focusJiminTracks || [])]) loaded.set(t.id, t);
-  return base.map(t => loaded.has(t.id) ? { ...loaded.get(t.id), name: t.name } : t);
+  const demo = state.mode === "demo" ? new Map(DEMO_CATALOG.map(t => [t.id, t])) : null;
+  const demoByTitle = new Map(DEMO_CATALOG.map(t => [trackDisplayTitle(t), t]));
+  return base.map(t => {
+    const d = loaded.get(t.id);
+    const merged = d ? { ...d, name: t.name } : { ...t };
+    // Demo Mode: fill album and length from the sample catalog when Spotify details aren't loaded.
+    const dm = demo && (demo.get(t.id) || demoByTitle.get(t.name));
+    if (dm) {
+      if (!Number(merged.duration_ms) && Number(dm.duration_ms) > 0) merged.duration_ms = dm.duration_ms;
+      if (!merged.album && dm.album) merged.album = dm.album;
+    }
+    return merged;
+  });
 }
 
 function renderPackButtons() {
@@ -4629,6 +4675,610 @@ async function init() {
   initDraftsTemplatesMilestones();
   initBatch2();
   initBatch3();
+  initBatch4();
 }
 
 init();
+
+/* ==================== BATCH 4 ==================== */
+/* Quick build, version rotator, suggested names and descriptions, several versions, split into parts. */
+
+const b4Key = (t) => creatorKey(t) || ("title:" + String(trackDisplayTitle(t || {})).toLowerCase());
+
+function b4Catalog() {
+  const list = withDemoDetails(packCatalog());
+  if (state.mode !== "demo") return list;
+  // Demo Mode: songs missing from the sample catalog get the same 3:15 estimate the session calculator uses.
+  return list.map(t => Number(t.duration_ms) > 0 ? t : { ...t, duration_ms: 195000 });
+}
+
+function b4JiminIds() {
+  return new Set(jiminCatalogTracks().map(t => t.id));
+}
+
+/* ---------- Version rotator ---------- */
+
+
+function rotationFamiliesFor(tracks) {
+  const fams = [];
+  for (const t of tracks) {
+    const fam = versionFamilyOf(t);
+    if (fam && !fams.some(f => f.id === fam.id)) fams.push(fam);
+  }
+  return fams.filter(f => familyVersions({ name: f.titles[0] }, b4Catalog()).length > 1);
+}
+
+function rotationKeys(cfg, versions) {
+  if (!cfg || !cfg.keys) return versions.map(b4Key);
+  return cfg.keys;
+}
+
+function rotatorHtml(families, cfgFor, attr) {
+  const catalog = b4Catalog();
+  return families.map(fam => {
+    const versions = familyVersions({ name: fam.titles[0] }, catalog);
+    const cfg = cfgFor(fam.id);
+    const keys = rotationKeys(cfg, versions);
+    return '<div class="rotator-family">' + esc(fam.label) + " versions</div>" + versions.map(v => {
+      const k = b4Key(v);
+      return '<label class="rotator-option"><input type="checkbox" data-' + attr + '="' + esc(fam.id) + '" value="' + esc(k) + '"' + (keys.includes(k) ? " checked" : "") + "><span>" + esc(trackDisplayTitle(v)) + "</span></label>";
+    }).join("");
+  }).join("");
+}
+
+function focusRotationSettings() {
+  const out = {};
+  for (const [id, cfg] of Object.entries(focusRotation)) out[id] = { enabled: Boolean(cfg.enabled), keys: cfg.keys };
+  // Families with keys null mean every version.
+  const catalog = b4Catalog();
+  for (const fam of VERSION_FAMILIES) {
+    if (out[fam.id] && !out[fam.id].keys) out[fam.id].keys = familyVersions({ name: fam.titles[0] }, catalog).map(b4Key);
+  }
+  return out;
+}
+
+function renderFocusRotator() {
+  const box = $("#focus-rotator");
+  if (!box) return;
+  const fams = rotationFamiliesFor(state.focusItems.map(it => it.track));
+  box.hidden = fams.length === 0;
+  if (box.hidden) return;
+  const anyOn = fams.some(f => focusRotation[f.id] && focusRotation[f.id].enabled);
+  const toggle = $("#focus-rotate-toggle");
+  if (toggle && document.activeElement !== toggle) toggle.checked = anyOn;
+  const list = $("#focus-rotator-versions");
+  list.hidden = !anyOn;
+  list.innerHTML = anyOn ? rotatorHtml(fams, id => focusRotation[id], "focus-rotate-version") : "";
+  const status = $("#focus-rotator-status");
+  if (status) {
+    if (!anyOn) status.textContent = "";
+    else {
+      const counts = rotationCounts(state.focusPreview ? state.focusPreview.tracks : []);
+      status.textContent = counts.length ? "Focus spots now (song and how many spots): " + counts.map(c => c.name + " (" + c.count + ")").join(", ") + "." : "";
+    }
+  }
+}
+
+function applyFocusRotation() {
+  const preview = state.focusPreview;
+  if (!preview || !preview.tracks.length) return;
+  const settings = focusRotationSettings();
+  if (!Object.values(settings).some(c => c.enabled)) return;
+  const rotated = rotateFocusVersions(preview.tracks, settings, b4Catalog(), t => t && t.role === "focus");
+  state.focusPreview = summarizeFocusTracks(rotated, { focusBreakdown: preview.focusBreakdown });
+}
+
+function creatorRepeatSong() {
+  const sel = $("#creator-repeat-song");
+  return sel ? findCreatorSongByKey(sel.value) : null;
+}
+
+function renderCreatorRotator() {
+  const box = $("#creator-rotator");
+  if (!box) return;
+  const song = creatorRepeatSong();
+  const fam = song ? versionFamilyOf(song) : null;
+  const versions = fam ? familyVersions(song, b4Catalog()) : [];
+  box.hidden = versions.length < 2;
+  if (box.hidden) return;
+  const toggle = $("#creator-rotate-toggle");
+  if (toggle && document.activeElement !== toggle) toggle.checked = creatorRotation.enabled;
+  const list = $("#creator-rotator-versions");
+  list.hidden = !creatorRotation.enabled;
+  list.innerHTML = creatorRotation.enabled ? rotatorHtml([fam], () => creatorRotation, "creator-rotate-version") : "";
+}
+
+function creatorFamilySlot(fam) {
+  return (t) => {
+    const f = versionFamilyOf(t);
+    return Boolean(f && fam && f.id === fam.id);
+  };
+}
+
+/** Rotate the copies of the repeat song's family already in the Creator playlist. */
+function rotateCreatorPlaylist({ undo = true } = {}) {
+  const song = creatorRepeatSong();
+  const fam = song ? versionFamilyOf(song) : null;
+  if (!fam) return 0;
+  const versions = familyVersions(song, b4Catalog());
+  const keys = rotationKeys(creatorRotation, versions);
+  if (undo) pushCreatorUndo();
+  if (!creatorRotatedBase) creatorRotatedBase = state.creatorSelected.map(t => ({ ...t }));
+  const settings = { [fam.id]: { enabled: true, keys } };
+  const before = creatorRotatedBase;
+  state.creatorSelected = rotateFocusVersions(before, settings, b4Catalog(), creatorFamilySlot(fam));
+  renderCreatorSelected();
+  return state.creatorSelected.filter(creatorFamilySlot(fam)).length;
+}
+
+function restoreCreatorRotation() {
+  if (!creatorRotatedBase) return;
+  pushCreatorUndo();
+  state.creatorSelected = creatorRotatedBase.map(t => ({ ...t }));
+  creatorRotatedBase = null;
+  renderCreatorSelected();
+}
+
+/* ---------- Quick build ---------- */
+
+
+function fillQuickBuildSongs() {
+  const sel = $("#quick-build-song");
+  if (!sel) return;
+  const prev = sel.value;
+  const catalog = b4Catalog();
+  sel.innerHTML = catalog.map(t => '<option value="' + esc(t.id) + '">' + esc(trackDisplayTitle(t)) + "</option>").join("");
+  if (prev && catalog.some(t => t.id === prev)) sel.value = prev;
+  else {
+    const current = state.focusItems[0] && state.focusItems[0].track;
+    if (current && current.id && catalog.some(t => t.id === current.id)) sel.value = current.id;
+  }
+}
+
+function snapshotFocusSetup() {
+  return {
+    items: state.focusItems.map(it => ({ track: { ...it.track }, copies: it.copies })),
+    supporting: state.focusSupporting.map(t => ({ ...t })),
+    placement: $("#focus-placement").value,
+    spacing: $("#focus-spacing").value,
+    cycle: $("#focus-cycle").value,
+    name: $("#focus-pl-name").value,
+    desc: $("#focus-pl-desc").value,
+    customOrder: state.focusCustomOrder ? state.focusCustomOrder.map(t => ({ ...t })) : null,
+    skipSeed: state.focusSkipSeed
+  };
+}
+
+function runQuickBuild() {
+  const catalog = b4Catalog();
+  const id = $("#quick-build-song").value;
+  const focusTrack = catalog.find(t => t.id === id);
+  if (!focusTrack) return toast("Pick a focus song first.", "error");
+  const hours = Number($("#quick-build-length").value) || 1;
+  const pool = quickBuildSupportPool({
+    focusTrack,
+    favorites: withDemoDetails(favoriteSongs),
+    recent: withDemoDetails(recentSongs),
+    current: state.focusSupporting,
+    catalog,
+    demo: DEMO_CATALOG,
+    doNotUse: doNotUseList,
+    isBlocked: (t, list) => Boolean(doNotUseReason(t, list))
+  });
+  // Demo Mode sample catalog: fill missing lengths by title so the target length is accurate.
+  if (state.mode === "demo") {
+    const demoByTitle = new Map(DEMO_CATALOG.map(t => [trackDisplayTitle(t), t]));
+    pool.songs = pool.songs.map(t => {
+      if (Number(t.duration_ms) > 0) return t;
+      const d = demoByTitle.get(trackDisplayTitle(t));
+      if (d && Number(d.duration_ms) > 0) return { ...t, duration_ms: d.duration_ms, album: t.album || d.album || "" };
+      // Same 3:15 estimate the streaming session calculator uses for songs with unknown length.
+      return { ...t, duration_ms: 195000 };
+    });
+  }
+  const plan = planQuickBuild({ focusTrack, hours, pool: pool.songs });
+  quickBuildBefore = snapshotFocusSetup();
+  state.focusItems = [{ track: { ...focusTrack }, copies: plan.copies }];
+  state.focusSupporting = plan.supporting;
+  focusSupportSelection.clear();
+  $("#focus-placement").value = "distributed";
+  const spacingSel = $("#focus-spacing");
+  if ([...spacingSel.options].some(o => Number(o.value) === plan.gap)) spacingSel.value = String(plan.gap);
+  $("#focus-cycle").value = "true";
+  state.focusCustomOrder = null;
+  state.focusSkipSeed = false;
+  renderFocusWorkspace();
+  const preview = state.focusPreview;
+  const suggestion = suggestNameAndDescription(focusSuggestionInfo(), 0);
+  $("#focus-pl-name").value = suggestion.name;
+  $("#focus-pl-desc").value = suggestion.description;
+  scheduleDraftSave("focus");
+  const undoBtn = $("#btn-quick-build-undo");
+  if (undoBtn) undoBtn.hidden = false;
+  const lengthText = formatTotalDurationVerbose(preview.totalDurationMs);
+  const status = $("#quick-build-status");
+  const skipped = pool.skipped ? " " + skippedNote(pool.skipped) : "";
+  const msg = "Built a " + hours + " hr " + trackDisplayTitle(focusTrack) + " playlist: " + preview.totalTracks + " songs, about " + lengthText + ", with " + trackDisplayTitle(focusTrack) + " " + plan.copies + " times." + skipped + " Tweak anything you like, or undo to get your old setup back.";
+  if (status) status.textContent = msg;
+  toast("Quick build done: " + preview.totalTracks + " songs, about " + lengthText + ".", "success");
+}
+
+function undoQuickBuild() {
+  if (!quickBuildBefore) return;
+  const b = quickBuildBefore;
+  quickBuildBefore = null;
+  state.focusItems = b.items;
+  state.focusSupporting = b.supporting;
+  $("#focus-placement").value = b.placement;
+  $("#focus-spacing").value = b.spacing;
+  $("#focus-cycle").value = b.cycle;
+  $("#focus-pl-name").value = b.name;
+  $("#focus-pl-desc").value = b.desc;
+  state.focusCustomOrder = b.customOrder;
+  state.focusSkipSeed = b.skipSeed;
+  focusSupportSelection.clear();
+  renderFocusWorkspace();
+  const undoBtn = $("#btn-quick-build-undo");
+  if (undoBtn) undoBtn.hidden = true;
+  const status = $("#quick-build-status");
+  if (status) status.textContent = "Quick build undone. Your earlier setup is back.";
+  toast("Undid Quick build.", "info");
+}
+
+/* ---------- Suggested names and descriptions ---------- */
+
+function focusSuggestionInfo() {
+  const preview = state.focusPreview || { tracks: [], totalDurationMs: 0, focusCopiesTotal: 0 };
+  return {
+    focusNames: state.focusItems.map(it => trackDisplayTitle(it.track)),
+    tracks: preview.tracks,
+    durationMs: preview.totalDurationMs,
+    copies: preview.focusCopiesTotal,
+    hour: kstHour()
+  };
+}
+
+function creatorSuggestionInfo() {
+  const tracks = state.creatorSelected;
+  const ids = b4JiminIds();
+  const counts = new Map();
+  for (const t of tracks) {
+    if (!isJiminTrack(t, ids)) continue;
+    const n = trackDisplayTitle(t);
+    counts.set(n, (counts.get(n) || 0) + 1);
+  }
+  const repeated = [...counts.entries()].filter(([, c]) => c > 1).sort((a, b) => b[1] - a[1]);
+  let focusNames = repeated.map(([n]) => n).slice(0, 2);
+  let copies = repeated.length ? repeated[0][1] : 0;
+  if (!focusNames.length && counts.size === 1) {
+    focusNames = [...counts.keys()];
+    copies = counts.get(focusNames[0]);
+  }
+  // Several Jimin songs with none repeated: no single focus song, so the suggestion uses "Jimin".
+  return {
+    focusNames,
+    tracks,
+    durationMs: tracks.reduce((s, t) => s + Number(t.duration_ms || 0), 0),
+    copies,
+    hour: kstHour()
+  };
+}
+
+function kstHour() {
+  try {
+    return Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hour12: false })) % 24;
+  } catch {
+    return new Date().getHours();
+  }
+}
+
+function suggestFields(kind) {
+  return kind === "creator"
+    ? { name: $("#cr-name"), desc: $("#cr-description"), another: $("#btn-creator-suggest-another"), undo: $("#btn-creator-suggest-undo") }
+    : { name: $("#focus-pl-name"), desc: $("#focus-pl-desc"), another: $("#btn-focus-suggest-another"), undo: $("#btn-focus-suggest-undo") };
+}
+
+function applySuggestion(kind, next) {
+  const st = suggestState[kind];
+  const f = suggestFields(kind);
+  const info = kind === "creator" ? creatorSuggestionInfo() : focusSuggestionInfo();
+  if (kind === "creator" && !state.creatorSelected.length) return toast("Add some songs first, then I can suggest a name.", "error");
+  if (kind === "focus" && !state.focusItems.length) return toast("Add a focus song first, then I can suggest a name.", "error");
+  if (!st.before) st.before = { name: f.name.value, desc: f.desc.value };
+  st.variant = next ? st.variant + 1 : 0;
+  const s = suggestNameAndDescription(info, st.variant);
+  f.name.value = s.name;
+  f.desc.value = s.description;
+  f.another.hidden = false;
+  f.undo.hidden = false;
+  if (kind === "creator") {
+    const more = f.desc.closest("details");
+    if (more) more.open = true;
+  }
+  scheduleDraftSave(kind);
+  toast(next ? "Here's another idea: " + s.name : "Suggested: " + s.name, "success");
+}
+
+function undoSuggestion(kind) {
+  const st = suggestState[kind];
+  if (!st.before) return;
+  const f = suggestFields(kind);
+  f.name.value = st.before.name;
+  f.desc.value = st.before.desc;
+  st.before = null;
+  st.variant = -1;
+  f.another.hidden = true;
+  f.undo.hidden = true;
+  scheduleDraftSave(kind);
+  toast("Put your earlier name and description back.", "info");
+}
+
+/* ---------- Several versions at once (Track Focus) ---------- */
+
+
+function focusVersionBaseName(i) {
+  const focusName = state.focusItems[0] ? trackDisplayTitle(state.focusItems[0].track) : "";
+  return versionName($("#focus-pl-name").value, focusName, i);
+}
+
+function makeFocusVersions() {
+  const preview = state.focusPreview;
+  if (!preview || !preview.tracks.length) return toast("Add a focus song first.", "error");
+  const count = Number($("#focus-versions-count").value) || 3;
+  focusVersions = makeVersions(preview.tracks, count, { isFixed: t => t && t.role === "focus" });
+  focusVersionIndex = 0;
+  renderFocusVersions();
+  const want = clampVersionCount(count);
+  const status = $("#focus-versions-status");
+  if (status) status.textContent = "";
+  if (focusVersions.length < want) toast("Only " + focusVersions.length + " different versions are possible with these supporting songs.", "info");
+  else toast("Made " + focusVersions.length + " versions.", "success");
+}
+
+function compactTrackRows(tracks) {
+  return tracks.map((t, i) => '<div class="track-row' + (t.role === "focus" ? " focus-row" : "") + '"><span class="track-num">' + (i + 1) + '</span><div class="track-info"><div class="track-title">' + (t.role === "focus" ? "★ " : "") + esc(trackDisplayTitle(t)) + (t.locked ? '<span class="locked-tag">Locked</span>' : "") + '</div><div class="track-sub">' + esc(t.artist) + '</div></div><div class="track-right"><span class="track-dur">' + formatDuration(t.duration_ms) + "</span></div></div>").join("");
+}
+
+function renderFocusVersions() {
+  const wrap = $("#focus-versions-result");
+  if (!wrap) return;
+  wrap.hidden = focusVersions.length === 0;
+  if (wrap.hidden) return;
+  if (focusVersionIndex >= focusVersions.length) focusVersionIndex = 0;
+  $("#focus-versions-tabs").innerHTML = focusVersions.map((v, i) => '<button class="version-tab" role="tab" type="button" data-focus-version="' + i + '" aria-selected="' + (i === focusVersionIndex) + '">Version ' + (i + 1) + "</button>").join("");
+  const v = focusVersions[focusVersionIndex];
+  const focusCount = v.filter(t => t.role === "focus").length;
+  const ms = v.reduce((s, t) => s + Number(t.duration_ms || 0), 0);
+  $("#focus-versions-summary").textContent = focusVersionBaseName(focusVersionIndex) + ": " + v.length + " songs, " + focusCount + " focus, about " + formatTotalDurationVerbose(ms) + ".";
+  $("#focus-versions-preview").innerHTML = compactTrackRows(v);
+  $("#btn-focus-versions-save-one").textContent = "Save Version " + (focusVersionIndex + 1);
+}
+
+async function saveTrackListAsNewPlaylist(name, tracks, description = "") {
+  if (state.mode === "offline") {
+    triggerDownload(slugifyFilename(name, "txt"), exportAsText(name, tracks));
+    return { name, offline: true };
+  }
+  const uris = tracks.map(t => t.uri).filter(Boolean);
+  if (!uris.length) throw new Error("No songs with Spotify links to save in " + name + ".");
+  const isPublic = $("#focus-privacy") && state.activeView === "focus" ? $("#focus-privacy").value === "true" : $("#cr-privacy").value === "true";
+  const created = await state.client.createPlaylist({ name, description, isPublic });
+  const added = await state.client.addTracksToPlaylist(created.id, uris);
+  store.upsertPlaylistMeta(created.id, { categories: ["Streaming Focus"], lastSnapshotId: added.snapshot_id, modifiedAt: new Date().toISOString() });
+  store.logActivity('Created "' + created.name + '"', "Confirmed " + added.addedCount + " tracks saved");
+  return { name: created.name, addedCount: added.addedCount };
+}
+
+async function saveFocusVersions(all) {
+  if (!focusVersions.length) return;
+  const indexes = all ? focusVersions.map((_, i) => i) : [focusVersionIndex];
+  const saved = [];
+  const status = $("#focus-versions-status");
+  try {
+    setProgress(20);
+    for (const i of indexes) {
+      const res = await saveTrackListAsNewPlaylist(focusVersionBaseName(i), focusVersions[i], $("#focus-pl-desc").value || "");
+      saved.push(res.name);
+    }
+    if (state.mode !== "offline") {
+      await loadPlaylists();
+      renderAll();
+    }
+    setProgress(100);
+    const msg = (state.mode === "offline" ? "Downloaded " : "Saved ") + saved.map(n => '"' + n + '"').join(", ") + ".";
+    if (status) status.textContent = msg;
+    toast(msg, "success");
+  } catch (err) {
+    setProgress(100);
+    if (status) status.textContent = "Couldn't save: " + err.message;
+    toast(err.message, "error");
+  }
+}
+
+/* ---------- Split into parts (Playlist Creator) ---------- */
+
+
+function splitPartName(i) {
+  return partName($("#cr-name").value, i);
+}
+
+function splitCreatorPlaylist() {
+  if (!state.creatorSelected.length) return toast("Add some songs to your playlist first.", "error");
+  const mode = $("#creator-split-mode").value === "songs" ? "songs" : "length";
+  creatorParts = splitIntoParts(state.creatorSelected, {
+    mode,
+    hours: Number($("#creator-split-length").value) || 1,
+    maxSongs: Number($("#creator-split-songs").value) || 25
+  }, trackIsJimin);
+  creatorPartIndex = 0;
+  renderCreatorParts();
+  if (creatorParts.length < 2) toast("This playlist already fits in one part.", "info");
+  else toast("Split into " + creatorParts.length + " parts.", "success");
+}
+
+function renderCreatorParts() {
+  const wrap = $("#creator-split-result");
+  if (!wrap) return;
+  wrap.hidden = creatorParts.length === 0;
+  if (wrap.hidden) return;
+  if (creatorPartIndex >= creatorParts.length) creatorPartIndex = 0;
+  $("#creator-split-tabs").innerHTML = creatorParts.map((p, i) => '<button class="version-tab" role="tab" type="button" data-split-part="' + i + '" aria-selected="' + (i === creatorPartIndex) + '">Part ' + (i + 1) + "</button>").join("");
+  const p = creatorParts[creatorPartIndex];
+  $("#creator-split-summary").textContent = splitPartName(creatorPartIndex) + ": " + p.count + (p.count === 1 ? " song" : " songs") + ", " + (p.unknownDurations ? "about " : "") + formatTotalDurationVerbose(p.durationMs) + ", Jimin share " + p.jiminPct + "% (" + p.jiminCount + " of " + p.count + "). " + creatorParts.length + (creatorParts.length === 1 ? " part" : " parts") + " in all.";
+  $("#creator-split-preview").innerHTML = compactTrackRows(p.tracks);
+  $("#btn-creator-split-save-one").textContent = "Save Part " + (creatorPartIndex + 1);
+}
+
+async function saveCreatorParts(all) {
+  if (!creatorParts.length) return;
+  const indexes = all ? creatorParts.map((_, i) => i) : [creatorPartIndex];
+  const saved = [];
+  const status = $("#creator-split-status");
+  const view = state.activeView;
+  state.activeView = "creator";
+  try {
+    setProgress(20);
+    for (const i of indexes) {
+      const res = await saveTrackListAsNewPlaylist(splitPartName(i), creatorParts[i].tracks, $("#cr-description").value || "");
+      saved.push(res.name);
+    }
+    if (state.mode !== "offline") {
+      await loadPlaylists();
+      renderAll();
+    }
+    setProgress(100);
+    const msg = (state.mode === "offline" ? "Downloaded " : "Saved ") + saved.map(n => '"' + n + '"').join(", ") + ".";
+    if (status) status.textContent = msg;
+    toast(msg, "success");
+  } catch (err) {
+    setProgress(100);
+    if (status) status.textContent = "Couldn't save: " + err.message;
+    toast(err.message, "error");
+  } finally {
+    state.activeView = view;
+  }
+}
+
+/* ---------- Wiring ---------- */
+
+function wireBatch4Events() {
+  $("#btn-quick-build").addEventListener("click", runQuickBuild);
+  $("#btn-quick-build-undo").addEventListener("click", undoQuickBuild);
+
+  $("#focus-rotate-toggle").addEventListener("change", (e) => {
+    const on = e.target.checked;
+    for (const fam of rotationFamiliesFor(state.focusItems.map(it => it.track))) {
+      focusRotation[fam.id] = { enabled: on, keys: focusRotation[fam.id] ? focusRotation[fam.id].keys : null };
+    }
+    renderFocusWorkspace();
+  });
+
+  $("#creator-rotate-toggle").addEventListener("change", (e) => {
+    creatorRotation.enabled = e.target.checked;
+    if (creatorRotation.enabled) {
+      const n = rotateCreatorPlaylist();
+      const status = $("#creator-rotator-status");
+      if (status) status.textContent = n ? "Rotated " + n + " copies. Undo brings back the old versions." : "";
+    } else {
+      restoreCreatorRotation();
+      const status = $("#creator-rotator-status");
+      if (status) status.textContent = "";
+    }
+    renderCreatorRotator();
+  });
+
+  document.addEventListener("change", (e) => {
+    const fv = e.target.closest("[data-focus-rotate-version]");
+    if (fv) {
+      const famId = fv.dataset.focusRotateVersion;
+      const group = [...document.querySelectorAll('[data-focus-rotate-version="' + famId + '"]')];
+      const keys = group.filter(x => x.checked).map(x => x.value);
+      if (keys.length < 2) {
+        fv.checked = true;
+        toast("Keep at least 2 versions ticked to rotate.", "info");
+        return;
+      }
+      focusRotation[famId] = { enabled: true, keys };
+      renderFocusWorkspace();
+      return;
+    }
+    const cv = e.target.closest("[data-creator-rotate-version]");
+    if (cv) {
+      const keys = [...document.querySelectorAll("[data-creator-rotate-version]")].filter(x => x.checked).map(x => x.value);
+      if (keys.length < 2) {
+        cv.checked = true;
+        toast("Keep at least 2 versions ticked to rotate.", "info");
+        return;
+      }
+      creatorRotation.keys = keys;
+      if (creatorRotation.enabled) rotateCreatorPlaylist();
+      return;
+    }
+    if (e.target.id === "creator-repeat-song") renderCreatorRotator();
+    if (e.target.id === "creator-split-mode") {
+      const songs = e.target.value === "songs";
+      $("#creator-split-length").hidden = songs;
+      $("#creator-split-songs").hidden = !songs;
+    }
+  });
+
+  $("#btn-creator-repeat").addEventListener("click", () => {
+    // Runs after the existing Spread copies handler.
+    setTimeout(() => {
+      if (!creatorRotation.enabled) { creatorRotatedBase = null; return; }
+      creatorRotatedBase = null;
+      const song = creatorRepeatSong();
+      const fam = song ? versionFamilyOf(song) : null;
+      if (!fam || familyVersions(song, b4Catalog()).length < 2) return;
+      creatorRotatedBase = state.creatorSelected.map(t => ({ ...t }));
+      const versions = familyVersions(song, b4Catalog());
+      state.creatorSelected = rotateFocusVersions(creatorRotatedBase, { [fam.id]: { enabled: true, keys: rotationKeys(creatorRotation, versions) } }, b4Catalog(), creatorFamilySlot(fam));
+      renderCreatorSelected();
+    }, 0);
+  });
+
+  $("#btn-creator-suggest").addEventListener("click", () => applySuggestion("creator", false));
+  $("#btn-creator-suggest-another").addEventListener("click", () => applySuggestion("creator", true));
+  $("#btn-creator-suggest-undo").addEventListener("click", () => undoSuggestion("creator"));
+  $("#btn-focus-suggest").addEventListener("click", () => applySuggestion("focus", false));
+  $("#btn-focus-suggest-another").addEventListener("click", () => applySuggestion("focus", true));
+  $("#btn-focus-suggest-undo").addEventListener("click", () => undoSuggestion("focus"));
+
+  $("#btn-focus-make-versions").addEventListener("click", makeFocusVersions);
+  $("#btn-focus-versions-save-all").addEventListener("click", () => saveFocusVersions(true));
+  $("#btn-focus-versions-save-one").addEventListener("click", () => saveFocusVersions(false));
+  $("#btn-focus-versions-copy").addEventListener("click", () => {
+    const v = focusVersions[focusVersionIndex];
+    if (v) copyTextToClipboard(exportAsText(focusVersionBaseName(focusVersionIndex), v), "Version " + (focusVersionIndex + 1) + " tracklist copied");
+  });
+  $("#btn-focus-versions-csv").addEventListener("click", () => {
+    const v = focusVersions[focusVersionIndex];
+    if (v) triggerDownload(slugifyFilename(focusVersionBaseName(focusVersionIndex), "csv"), exportAsCsv(v), "text/csv;charset=utf-8");
+  });
+
+  $("#btn-creator-split").addEventListener("click", splitCreatorPlaylist);
+  $("#btn-creator-split-save-all").addEventListener("click", () => saveCreatorParts(true));
+  $("#btn-creator-split-save-one").addEventListener("click", () => saveCreatorParts(false));
+  $("#btn-creator-split-copy").addEventListener("click", () => {
+    const p = creatorParts[creatorPartIndex];
+    if (p) copyTextToClipboard(exportAsText(splitPartName(creatorPartIndex), p.tracks), "Part " + (creatorPartIndex + 1) + " tracklist copied");
+  });
+  $("#btn-creator-split-csv").addEventListener("click", () => {
+    const p = creatorParts[creatorPartIndex];
+    if (p) triggerDownload(slugifyFilename(splitPartName(creatorPartIndex), "csv"), exportAsCsv(p.tracks), "text/csv;charset=utf-8");
+  });
+
+  document.addEventListener("click", (e) => {
+    const vt = e.target.closest("[data-focus-version]");
+    if (vt) { focusVersionIndex = Number(vt.dataset.focusVersion); renderFocusVersions(); return; }
+    const pt = e.target.closest("[data-split-part]");
+    if (pt) { creatorPartIndex = Number(pt.dataset.splitPart); renderCreatorParts(); }
+  });
+}
+
+function initBatch4() {
+  fillQuickBuildSongs();
+  renderFocusRotator();
+  renderCreatorRotator();
+  wireBatch4Events();
+}

@@ -350,6 +350,11 @@
           <div class="field">
             <label for="cr-name">Playlist name</label>
             <input id="cr-name" class="input" type="text" placeholder="My New Playlist">
+            <div class="suggest-row">
+              <button id="btn-creator-suggest" class="btn btn-sm" type="button">Suggest name &amp; description</button>
+              <button id="btn-creator-suggest-another" class="btn btn-ghost btn-sm" type="button" hidden>Try another</button>
+              <button id="btn-creator-suggest-undo" class="btn-link" type="button" hidden>Undo suggestion</button>
+            </div>
           </div>
 
           <div class="creator-import" id="creator-import">
@@ -391,6 +396,15 @@
                 <button id="btn-creator-repeat" class="btn btn-sm" type="button">Spread copies</button>
               </div>
               <p class="creator-hint">The song is repeated that many times and the copies are spread evenly through the playlist.</p>
+              <div class="version-rotator" id="creator-rotator" hidden>
+                <label class="creator-toggle rotator-toggle">
+                  <input id="creator-rotate-toggle" type="checkbox">
+                  <span>Rotate versions</span>
+                </label>
+                <p class="creator-hint">When you spread copies, each copy uses the next version you tick, so the same version isn't back-to-back.</p>
+                <div id="creator-rotator-versions" class="rotator-versions"></div>
+                <p class="creator-hint" id="creator-rotator-status" aria-live="polite"></p>
+              </div>
             </div>
             <div class="creator-tool-block" id="creator-target-block">
               <label for="creator-target-preset" class="creator-inline-label">Target length</label>
@@ -511,6 +525,40 @@
               <div class="field">
                 <label for="cr-category">Custom category</label>
                 <select id="cr-category"></select>
+              </div>
+            </div>
+            <div class="creator-tool-block split-tool" id="creator-split-tool">
+              <span class="creator-inline-label">Split into parts</span>
+              <p class="creator-hint">Splits this playlist into evenly sized parts, in the same order. Pick a length per part or a most songs per part.</p>
+              <div class="creator-tool-row">
+                <label for="creator-split-mode" class="creator-inline-label">Split by</label>
+                <select id="creator-split-mode" class="input creator-grow">
+                  <option value="length" selected>Length per part</option>
+                  <option value="songs">Most songs per part</option>
+                </select>
+                <select id="creator-split-length" class="input creator-kind" aria-label="Length per part">
+                  <option value="1" selected>1 hr</option>
+                  <option value="2">2 hr</option>
+                  <option value="3">3 hr</option>
+                </select>
+                <select id="creator-split-songs" class="input creator-kind" aria-label="Most songs per part" hidden>
+                  <option value="25" selected>25 songs</option>
+                  <option value="50">50 songs</option>
+                  <option value="100">100 songs</option>
+                </select>
+                <button id="btn-creator-split" class="btn btn-sm" type="button">Split into parts</button>
+              </div>
+              <div id="creator-split-result" hidden>
+                <div id="creator-split-tabs" class="version-tabs" role="tablist" aria-label="Playlist parts"></div>
+                <p class="creator-hint" id="creator-split-summary" aria-live="polite"></p>
+                <div id="creator-split-preview" class="track-list scroll-list version-preview"></div>
+                <div class="btn-row version-actions">
+                  <button id="btn-creator-split-save-all" class="btn btn-primary btn-sm" type="button">Save all parts</button>
+                  <button id="btn-creator-split-save-one" class="btn btn-sm" type="button">Save this part</button>
+                  <button id="btn-creator-split-copy" class="btn btn-sm" type="button">Copy tracklist</button>
+                  <button id="btn-creator-split-csv" class="btn btn-sm" type="button">Export CSV</button>
+                </div>
+                <p class="creator-hint" id="creator-split-status" aria-live="polite"></p>
               </div>
             </div>
           </details>
@@ -729,6 +777,27 @@
         <div id="milestone-picks-list" class="milestone-list"><div class="empty-state">Loading Jimin's latest stream counts…</div></div>
       </section>
 
+      <section class="card quick-build" id="quick-build" aria-labelledby="quick-build-heading">
+        <div class="quick-build-head">
+          <h3 class="card-title" id="quick-build-heading">Quick build</h3>
+          <p class="card-sub">Pick a focus song and a length, and the preview fills in with supporting songs and spacing ready to save.</p>
+        </div>
+        <div class="quick-build-row">
+          <label class="sr-only" for="quick-build-song">Focus song for Quick build</label>
+          <select id="quick-build-song" class="input quick-build-song"></select>
+          <label class="sr-only" for="quick-build-length">Target length</label>
+          <select id="quick-build-length" class="input quick-build-length">
+            <option value="1" selected>1 hr</option>
+            <option value="2">2 hr</option>
+            <option value="4">4 hr</option>
+            <option value="8">8 hr</option>
+          </select>
+          <button id="btn-quick-build" class="btn btn-primary btn-sm" type="button">Quick build</button>
+          <button id="btn-quick-build-undo" class="btn btn-sm" type="button" hidden>Undo quick build</button>
+        </div>
+        <p class="creator-hint" id="quick-build-status" aria-live="polite">Supporting songs come from your favorites first, then recently used songs, then Jimin's other songs. Songs on your Do-not-use list are skipped.</p>
+      </section>
+
       <div class="two-col">
         <div>
           <div class="card">
@@ -810,6 +879,16 @@
             </div>
             <div id="focus-items-list" class="track-list"></div>
 
+            <div class="version-rotator" id="focus-rotator" hidden>
+              <label class="creator-toggle rotator-toggle">
+                <input id="focus-rotate-toggle" type="checkbox">
+                <span>Rotate versions</span>
+              </label>
+              <p class="creator-hint">Switches between versions of the focus song from one focus spot to the next, so the same version doesn't keep coming back.</p>
+              <div id="focus-rotator-versions" class="rotator-versions"></div>
+              <p class="creator-hint" id="focus-rotator-status" aria-live="polite"></p>
+            </div>
+
             <div class="card-head" style="margin-top:16px;">
               <h3 class="card-title">4. Selected Supporting Songs</h3>
               <span class="btn-row"><button id="btn-focus-support-undo" class="btn btn-ghost btn-sm" type="button" disabled>Undo</button><button id="btn-focus-support-redo" class="btn btn-ghost btn-sm" type="button" disabled>Redo</button><button id="btn-focus-clear-support" class="btn btn-ghost btn-sm" type="button">Clear</button></span>
@@ -859,6 +938,11 @@
             <div class="field">
               <label for="focus-pl-name">Playlist name</label>
               <input id="focus-pl-name" class="input" type="text" placeholder="e.g. WHO Focus Playlist">
+              <div class="suggest-row">
+                <button id="btn-focus-suggest" class="btn btn-sm" type="button">Suggest name &amp; description</button>
+                <button id="btn-focus-suggest-another" class="btn btn-ghost btn-sm" type="button" hidden>Try another</button>
+                <button id="btn-focus-suggest-undo" class="btn-link" type="button" hidden>Undo suggestion</button>
+              </div>
             </div>
             <div class="field">
               <label for="focus-pl-desc">Description</label>
@@ -901,6 +985,33 @@
             </div>
             <p id="focus-order-hint" class="focus-order-hint" hidden>Drag the ⠿ handle or use ↑ ↓ to move any Focus or Support song wherever you like.</p>
             <div id="focus-preview-list" class="track-list scroll-list"></div>
+
+            <details class="creator-tools batch4-tool" id="focus-versions-tool">
+              <summary>Make several versions</summary>
+              <p class="creator-hint">Builds 2 to 5 playlists with the same focus songs in the same spots and a different order of supporting songs in each.</p>
+              <div class="creator-tool-row">
+                <label for="focus-versions-count" class="creator-inline-label">How many versions</label>
+                <select id="focus-versions-count" class="input creator-kind">
+                  <option value="2">2</option>
+                  <option value="3" selected>3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                </select>
+                <button id="btn-focus-make-versions" class="btn btn-sm" type="button">Make versions</button>
+              </div>
+              <div id="focus-versions-result" hidden>
+                <div id="focus-versions-tabs" class="version-tabs" role="tablist" aria-label="Playlist versions"></div>
+                <p class="creator-hint" id="focus-versions-summary" aria-live="polite"></p>
+                <div id="focus-versions-preview" class="track-list scroll-list version-preview"></div>
+                <div class="btn-row version-actions">
+                  <button id="btn-focus-versions-save-all" class="btn btn-primary btn-sm" type="button">Save all</button>
+                  <button id="btn-focus-versions-save-one" class="btn btn-sm" type="button">Save this one</button>
+                  <button id="btn-focus-versions-copy" class="btn btn-sm" type="button">Copy tracklist</button>
+                  <button id="btn-focus-versions-csv" class="btn btn-sm" type="button">Export CSV</button>
+                </div>
+                <p class="creator-hint" id="focus-versions-status" aria-live="polite"></p>
+              </div>
+            </details>
           </div>
         </div>
       </div>
