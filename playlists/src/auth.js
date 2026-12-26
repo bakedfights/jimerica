@@ -11,7 +11,8 @@ export const DEFAULT_SCOPES = [
   "playlist-read-collaborative",
   "playlist-modify-public",
   "playlist-modify-private",
-  "user-read-private"
+  "user-read-private",
+  "ugc-image-upload"
 ];
 
 const SESSION_KEYS = {

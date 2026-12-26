@@ -235,6 +235,42 @@ export class SpotifyApiClient {
     return normalizePlaylistSummary(data);
   }
 
+  /**
+   * Upload a custom playlist cover. Spotify wants a base64 JPEG of at most 256 KB
+   * sent as the raw request body with Content-Type: image/jpeg.
+   */
+  async uploadPlaylistCoverImage(playlistId, jpegBase64) {
+    const base64 = String(jpegBase64 || "").replace(/^data:[^,]*,/, "").replace(/\s+/g, "");
+    if (!base64) throw new SpotifyApiError("The cover image is empty.", { endpoint: "cover" });
+    const path = "/playlists/" + encodeURIComponent(playlistId) + "/images";
+    const send = async (token) => this.fetchImpl(SPOTIFY_API_BASE + path, {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "image/jpeg" },
+      body: base64
+    });
+    let response;
+    try {
+      response = await send(await this.getValidAccessToken());
+    } catch (err) {
+      throw new SpotifyApiError("Network error reaching Spotify: " + err.message, { endpoint: path });
+    }
+    if (response.status === 401) {
+      await refreshAccessToken({ clientId: this.clientId, storage: this.storage, fetchImpl: this.fetchImpl });
+      response = await send(await this.getValidAccessToken());
+    }
+    if (response.status === 202 || response.status === 200 || response.status === 204) return { uploaded: true };
+    if (response.status === 403) {
+      throw new SpotifyApiError("Spotify didn't allow the cover upload. Disconnect and connect Spotify again so it can ask for cover permission.", { status: 403, endpoint: path });
+    }
+    if (response.status === 413) {
+      throw new SpotifyApiError("Spotify says the cover is too big. It has to be a JPG under 256 KB.", { status: 413, endpoint: path });
+    }
+    const text = await response.text().catch(() => "");
+    let msg = "Spotify couldn't save the cover (HTTP " + response.status + ")";
+    try { const data = JSON.parse(text); if (data && data.error && data.error.message) msg = data.error.message; } catch { /* keep default */ }
+    throw new SpotifyApiError(msg, { status: response.status, endpoint: path });
+  }
+
   async updatePlaylistDetails(playlistId, { name, description, isPublic }) {
     const payload = {};
     if (name !== undefined) payload.name = String(name).trim();

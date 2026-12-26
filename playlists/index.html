@@ -33,6 +33,7 @@
         </span>
         <button id="btn-connect-modal" class="btn btn-primary btn-sm" type="button">Connect Spotify</button>
         <button id="btn-disconnect" class="btn btn-sm" type="button" hidden>Disconnect</button>
+        <button id="btn-shortcuts" class="btn btn-ghost btn-sm shortcuts-btn" type="button" title="Keyboard shortcuts (press ?)" aria-label="Keyboard shortcuts">Shortcuts (?)</button>
         <button id="btn-theme" class="btn btn-ghost btn-sm" type="button" title="Toggle light or dark theme" aria-label="Toggle theme">Dark</button>
       </div>
     </div>
@@ -513,6 +514,12 @@
             <button id="btn-creator-export-json" class="btn btn-sm" type="button">Download Backup</button>
           </div>
 
+          <div class="btn-row batch6-actions" data-batch6-for="creator">
+            <button class="btn btn-sm" type="button" data-b6-cover="creator">Playlist cover</button>
+            <button class="btn btn-sm" type="button" data-b6-share="creator">Share card (PNG)</button>
+            <button class="btn btn-sm" type="button" data-b6-post="creator">Post helper</button>
+          </div>
+
           <details class="creator-more-details">
             <summary>More playlist options</summary>
             <div class="field">
@@ -588,6 +595,9 @@
           <select id="org-playlist-select" style="min-width:240px;"></select>
           <button id="btn-org-refresh-order" class="btn" type="button" title="Reshuffle supporting songs and keep Jimin songs and locked songs in place">Refresh order</button>
           <button id="btn-org-backup" class="btn" type="button">Download Backup</button>
+          <button class="btn" type="button" data-b6-cover="org">Playlist cover</button>
+          <button class="btn" type="button" data-b6-share="org">Share card (PNG)</button>
+          <button class="btn" type="button" data-b6-post="org">Post helper</button>
         </div>
       </div>
 
@@ -986,6 +996,12 @@
               <button id="btn-focus-download-json" class="btn btn-sm" type="button">JSON</button>
             </div>
 
+            <div class="btn-row batch6-actions" data-batch6-for="focus">
+            <button class="btn btn-sm" type="button" data-b6-cover="focus">Playlist cover</button>
+            <button class="btn btn-sm" type="button" data-b6-share="focus">Share card (PNG)</button>
+            <button class="btn btn-sm" type="button" data-b6-post="focus">Post helper</button>
+          </div>
+
             <div id="focus-order-bar" class="focus-order-bar" hidden>
               <span class="badge badge-gold">Custom order</span>
               <span class="focus-order-note">You rearranged this preview. Saving and exports use this order.</span>
@@ -1029,6 +1045,127 @@
   <footer class="app-footer">
     JIMERICA Playlist Studio · Built for <strong>jimerica.wiki/playlists</strong> · Unofficial fan tool that connects to Spotify · Never stores Spotify passwords.
   </footer>
+
+
+  <!-- KEYBOARD SHORTCUTS (Batch 6) -->
+  <div id="modal-shortcuts" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-shortcuts-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-shortcuts-title">Keyboard shortcuts</h3>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modal-shortcuts" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="creator-hint" style="margin-top:0;">Shortcuts pause while you're typing in a box.</p>
+      <dl id="shortcuts-list" class="shortcuts-list"></dl>
+      <div class="modal-foot">
+        <button class="btn" data-close-modal="modal-shortcuts" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYLIST COVER (Batch 6) -->
+  <div id="modal-cover" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-cover-title">
+    <div class="modal-box b6-modal-box">
+      <div class="modal-head">
+        <h3 id="modal-cover-title">Playlist cover</h3>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modal-cover" type="button" aria-label="Close">✕</button>
+      </div>
+      <p id="cover-target-note" class="creator-hint" style="margin-top:0;"></p>
+      <div class="cover-layout">
+        <div class="cover-preview-wrap">
+          <canvas id="cover-canvas" class="cover-canvas" width="600" height="600" aria-label="Cover preview"></canvas>
+          <p id="cover-size-note" class="creator-hint"></p>
+        </div>
+        <div class="cover-controls">
+          <div class="cover-mode-row" role="group" aria-label="Cover source">
+            <button class="btn btn-sm" type="button" data-cover-mode="design" aria-pressed="true">JIMERICA design</button>
+            <button class="btn btn-sm" type="button" data-cover-mode="upload" aria-pressed="false">Upload my image</button>
+          </div>
+          <div id="cover-design-panel">
+            <div class="field">
+              <label>Design</label>
+              <div id="cover-theme-list" class="cover-theme-list" role="group" aria-label="Cover design"></div>
+            </div>
+            <div class="field">
+              <label for="cover-name">Playlist name on the cover</label>
+              <input id="cover-name" class="input" type="text" maxlength="80" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="cover-subtitle">Subtitle <span class="creator-hint">(optional)</span></label>
+              <input id="cover-subtitle" class="input" type="text" maxlength="80" autocomplete="off" placeholder="Song count, focus song…">
+            </div>
+          </div>
+          <div id="cover-upload-panel" hidden>
+            <div class="field">
+              <label for="cover-file">Choose an image</label>
+              <input id="cover-file" class="input" type="file" accept="image/*">
+              <p class="creator-hint">It's cropped to a square from the center and resized to 600 × 600.</p>
+            </div>
+          </div>
+          <p id="cover-status" class="creator-hint" role="status"></p>
+        </div>
+      </div>
+      <div class="modal-foot b6-foot">
+        <button id="btn-cover-clear" class="btn btn-ghost" type="button">Clear cover</button>
+        <button id="btn-cover-download" class="btn" type="button">Download cover (JPG)</button>
+        <button id="btn-cover-apply" class="btn btn-primary" type="button">Apply to playlist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARE CARD (Batch 6) -->
+  <div id="modal-share-card" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-share-card-title">
+    <div class="modal-box b6-modal-box b6-wide">
+      <div class="modal-head">
+        <h3 id="modal-share-card-title">Share card</h3>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modal-share-card" type="button" aria-label="Close">✕</button>
+      </div>
+      <canvas id="share-card-canvas" class="share-card-canvas" width="1200" height="675" aria-label="Playlist summary card preview"></canvas>
+      <p id="share-card-status" class="creator-hint" role="status"></p>
+      <div class="modal-foot b6-foot">
+        <button id="btn-share-card-theme" class="btn btn-ghost" type="button">Light card</button>
+        <button id="btn-share-card-copy" class="btn" type="button">Copy image</button>
+        <button id="btn-share-card-download" class="btn btn-primary" type="button">Download PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STREAMING PARTY POST HELPER (Batch 6) -->
+  <div id="modal-post-helper" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-post-helper-title">
+    <div class="modal-box b6-modal-box">
+      <div class="modal-head">
+        <h3 id="modal-post-helper-title">Streaming party post helper</h3>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modal-post-helper" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="cover-mode-row" role="group" aria-label="Post style">
+        <button class="btn btn-sm" type="button" data-post-mode="single" aria-pressed="true">Single post</button>
+        <button class="btn btn-sm" type="button" data-post-mode="thread" aria-pressed="false">2-post thread</button>
+      </div>
+      <div class="field">
+        <label for="post-link">Spotify playlist link <span class="creator-hint">(optional)</span></label>
+        <input id="post-link" class="input" type="url" placeholder="https://open.spotify.com/playlist/…" autocomplete="off">
+      </div>
+      <div id="post-single-wrap">
+        <label for="post-text-single">Post</label>
+        <textarea id="post-text-single" class="input post-text" rows="6" readonly></textarea>
+        <p class="post-count" id="post-count-single"></p>
+      </div>
+      <div id="post-thread-wrap" hidden>
+        <label for="post-text-main">Main post</label>
+        <textarea id="post-text-main" class="input post-text" rows="4" readonly></textarea>
+        <p class="post-count" id="post-count-main"></p>
+        <label for="post-text-reply">Reply</label>
+        <textarea id="post-text-reply" class="input post-text" rows="3" readonly></textarea>
+        <p class="post-count" id="post-count-reply"></p>
+      </div>
+      <p id="post-status" class="creator-hint" role="status"></p>
+      <div class="modal-foot b6-foot">
+        <button id="btn-post-another" class="btn btn-ghost" type="button">Try another</button>
+        <button id="btn-post-copy-main" class="btn" type="button" hidden>Copy main post</button>
+        <button id="btn-post-copy-reply" class="btn" type="button" hidden>Copy reply</button>
+        <button id="btn-post-copy" class="btn btn-primary" type="button">Copy post</button>
+      </div>
+    </div>
+  </div>
 
   <!-- SPOTIFY CONNECT MODAL -->
   <div id="modal-connect" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-connect-title">

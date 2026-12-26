@@ -191,6 +191,23 @@ import {
   songsAcrossPlaylists,
   unavailableReasonFor
 } from "./batch5-tools.js?v=20261221-0821";
+import {
+  COVER_THEMES,
+  POST_VARIATION_COUNT,
+  SEARCH_BOX_FOR_VIEW,
+  SHORTCUT_LIST,
+  buildPartyPost,
+  centerCropRect,
+  checkCoverPayload,
+  defaultCoverSubtitle,
+  drawCoverDesign,
+  drawShareCard,
+  fixWhoCaps,
+  normalizePlaylistLink,
+  shareCardData,
+  shortcutForEvent,
+  spotifyPlaylistLink
+} from "./batch6-tools.js?v=20261221-0821";
 import { DEMO_CATALOG as DEMO_SONGS_FOR_PASTE } from "./mock-spotify.js?v=20261221-0821";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
@@ -602,6 +619,7 @@ function renderLibrary() {
       const picked = librarySelection.has(pl.id);
       return `
         <article class="pl-card${picked ? " is-picked" : ""}" data-lib-card="${esc(pl.id)}">
+          ${/^(data:image\/|https:\/\/)/.test(pl.image || "") ? `<img class="pl-cover-thumb" src="${esc(pl.image)}" alt="Cover of ${esc(pl.name)}">` : ""}
           <div class="pl-card-top">
             <h3 class="pl-name">${esc(pl.name)}</h3>
             <span class="pl-pick-wrap">
@@ -1443,6 +1461,7 @@ async function saveCreatorPlaylist() {
       lastSnapshotId: added.snapshot_id
     });
     store.logActivity(`Created "${created.name}"`, `Confirmed ${added.addedCount} tracks saved`);
+    await b6ApplyPendingCover("creator", created.id);
     await loadPlaylists();
     setProgress(100);
     renderAll();
@@ -1474,6 +1493,7 @@ async function addCreatorSongsToExistingPlaylist(playlistId) {
     setProgress(30);
     const added = await state.client.addTracksToPlaylist(playlistId, uris);
     store.logActivity('Added to "' + pl.name + '"', "Confirmed " + added.addedCount + " songs added");
+    await b6ApplyPendingCover("creator", playlistId);
     await loadPlaylists();
     setProgress(100);
     renderAll();
@@ -1946,6 +1966,7 @@ async function replaceExistingPlaylistWithCreator(playlistId) {
     setProgress(30);
     const res = await state.client.replacePlaylistTracks(playlistId, uris);
     store.logActivity('Replaced songs in "' + pl.name + '"', "Confirmed " + res.totalCount + " songs saved");
+    await b6ApplyPendingCover("creator", playlistId);
     await loadPlaylists();
     setProgress(100);
     renderAll();
@@ -2590,6 +2611,7 @@ async function saveFocusPlaylist() {
     }
 
     const res = await state.client.addTracksToPlaylist(targetId, uris);
+    await b6ApplyPendingCover("focus", targetId);
     store.upsertPlaylistMeta(targetId, {
       categories: ["Streaming Focus"],
       lastSnapshotId: res.snapshot_id,
@@ -4726,6 +4748,7 @@ async function init() {
   initBatch3();
   initBatch4();
   initBatch5();
+  initBatch6();
 }
 
 init();
@@ -6183,4 +6206,563 @@ function initBatch5() {
   renderFinalCheck("creator");
   renderFinalCheck("focus");
   void renderLib;
+}
+
+
+/* ==================== BATCH 6 ==================== */
+/* Keyboard shortcuts, playlist covers, shareable summary card and streaming party post helper. */
+
+const b6PendingCover = { creator: null, focus: null };
+const b6SavedIds = { creator: null, focus: null };
+const b6Cover = { kind: "creator", mode: "design", theme: "muse-gold", upload: null, dataUrl: "" };
+const b6Share = { kind: "creator", theme: "dark" };
+const b6Post = { kind: "creator", mode: "single", variant: 0, draft: null };
+const orgUndoStack = [];
+const orgRedoStack = [];
+let orgHistoryBusy = false;
+
+function b6Slug(name) {
+  return slugifyFilename(fixWhoCaps(name || "playlist"), "x").replace(/\.x$/, "") || "playlist";
+}
+
+function b6DownloadUrl(url, filename) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function b6CanvasBlob(canvas, type, quality) {
+  return new Promise(resolve => canvas.toBlob(resolve, type, quality));
+}
+
+/** Everything the Batch 6 tools need to know about the playlist in one view. */
+function b6Context(kind) {
+  if (kind === "focus") {
+    const preview = state.focusPreview;
+    const tracks = preview && Array.isArray(preview.tracks) ? preview.tracks : [];
+    const name = (($("#focus-pl-name") && $("#focus-pl-name").value) || "").trim() || "Track Focus Playlist";
+    let focus = null;
+    const fb = preview && Array.isArray(preview.focusBreakdown) ? preview.focusBreakdown.filter(f => f && f.name) : [];
+    if (fb.length) {
+      const top = [...fb].sort((a, b) => (b.copies || 0) - (a.copies || 0))[0];
+      focus = { name: fixWhoCaps(top.name), copies: Number(top.copies) || 0 };
+    } else if (state.focusItems && state.focusItems.length) {
+      const it = state.focusItems[0];
+      if (it && it.track) focus = { name: trackDisplayTitle(it.track), copies: Number(it.copies) || 0 };
+    }
+    const targetMode = $("#focus-target-mode") ? $("#focus-target-mode").value : "new";
+    const existingId = $("#focus-existing-select") ? $("#focus-existing-select").value : "";
+    const savedId = targetMode !== "new" && existingId ? existingId : b6SavedIds.focus;
+    return { kind, label: "Track Focus", name, tracks, focus, savedId: savedId || null };
+  }
+  if (kind === "org") {
+    const pl = state.playlists.find(p => p.id === state.orgPlaylistId);
+    const name = (($("#org-name") && $("#org-name").value) || "").trim() || (pl ? pl.name : "");
+    return { kind, label: "Organizer", name, tracks: state.orgPlaylistId ? (state.orgTracks || []) : [], focus: null, savedId: state.orgPlaylistId || null, playlist: pl || null };
+  }
+  const name = (($("#cr-name") && $("#cr-name").value) || "").trim();
+  return { kind: "creator", label: "Playlist Creator", name, tracks: state.creatorSelected || [], focus: null, savedId: b6SavedIds.creator };
+}
+
+function b6Duration(tracks) {
+  return (tracks || []).reduce((s, t) => s + (Number(t && t.duration_ms) || 0), 0);
+}
+
+/* ---------- 18. Keyboard shortcuts ---------- */
+
+function renderShortcutsList() {
+  const dl = $("#shortcuts-list");
+  if (!dl || dl.childElementCount) return;
+  const kbd = (keys) => keys.map(k => "<kbd>" + esc(k) + "</kbd>").join(" ");
+  dl.innerHTML = SHORTCUT_LIST.map(s =>
+    "<dt>" + kbd(s.keys) + (s.alt ? ' <span class="shortcuts-or">or</span> ' + kbd(s.alt) : "") + "</dt><dd>" + esc(s.label) + "</dd>"
+  ).join("");
+}
+
+function toggleShortcutsModal(forceOpen) {
+  const el = $("#modal-shortcuts");
+  if (!el) return;
+  const open = el.classList.contains("open");
+  if (open && forceOpen !== true) { closeModal("modal-shortcuts"); return; }
+  renderShortcutsList();
+  openModal("modal-shortcuts");
+}
+
+function closeTopModal() {
+  const open = $$(".modal-backdrop.open");
+  if (!open.length) return false;
+  const top = open[open.length - 1];
+  if (top.id === "modal-confirm") {
+    closeModal("modal-confirm");
+    if (confirmResolver) { confirmResolver(false); confirmResolver = null; }
+    return true;
+  }
+  closeModal(top.id);
+  return true;
+}
+
+function b6Undo() {
+  const v = state.activeView;
+  if (v === "creator") {
+    if (!state.creatorUndo.length) return toast("Nothing to undo in Playlist Creator.", "info");
+    return undoCreatorChange();
+  }
+  if (v === "focus") {
+    if (!focusSupportUndo.length) return toast("Nothing to undo in Track Focus.", "info");
+    return undoFocusSupport();
+  }
+  if (v === "organizer") return undoOrganizerChange();
+  toast("Undo works in Playlist Creator, Track Focus and Organizer.", "info");
+}
+
+function b6Redo() {
+  const v = state.activeView;
+  if (v === "creator") {
+    if (!creatorRedo.length) return toast("Nothing to redo in Playlist Creator.", "info");
+    return redoCreatorChange();
+  }
+  if (v === "focus") {
+    if (!focusSupportRedo.length) return toast("Nothing to redo in Track Focus.", "info");
+    return redoFocusSupport();
+  }
+  if (v === "organizer") return redoOrganizerChange();
+  toast("Redo works in Playlist Creator, Track Focus and Organizer.", "info");
+}
+
+function b6FocusSearch() {
+  const v = state.activeView;
+  if (v === "dashboard") switchView("library");
+  const sel = SEARCH_BOX_FOR_VIEW[v] || "#lib-search";
+  const el = $(sel);
+  if (!el) return;
+  el.focus();
+  if (typeof el.select === "function") el.select();
+}
+
+function handleStudioShortcut(e) {
+  const target = e.target;
+  const action = shortcutForEvent(e, target);
+  if (!action) return;
+  const modalOpen = $$(".modal-backdrop.open").length > 0;
+  if (action.type === "escape") {
+    if (closeTopModal()) e.preventDefault();
+    return;
+  }
+  if (action.type === "help" && $("#modal-shortcuts") && $("#modal-shortcuts").classList.contains("open")) {
+    e.preventDefault();
+    closeModal("modal-shortcuts");
+    return;
+  }
+  if (modalOpen) return;
+  if (action.type === "help") { e.preventDefault(); toggleShortcutsModal(true); return; }
+  if (action.type === "undo") { e.preventDefault(); b6Undo(); return; }
+  if (action.type === "redo") { e.preventDefault(); b6Redo(); return; }
+  if (action.type === "search") { e.preventDefault(); b6FocusSearch(); return; }
+  if (action.type === "tab") { e.preventDefault(); switchView(action.view); }
+}
+
+/* Organizer undo/redo: remember the track list before each saved change. */
+async function undoOrganizerChange() {
+  const top = orgUndoStack[orgUndoStack.length - 1];
+  if (!top || top.id !== state.orgPlaylistId) return toast("Nothing to undo in Organizer.", "info");
+  orgUndoStack.pop();
+  orgRedoStack.push({ id: top.id, tracks: state.orgTracks.map(t => ({ ...t })) });
+  orgHistoryBusy = true;
+  try {
+    await applyOrganizerTrackSequence(top.tracks, "Undid the last Organizer change");
+  } finally {
+    orgHistoryBusy = false;
+  }
+}
+
+async function redoOrganizerChange() {
+  const top = orgRedoStack[orgRedoStack.length - 1];
+  if (!top || top.id !== state.orgPlaylistId) return toast("Nothing to redo in Organizer.", "info");
+  orgRedoStack.pop();
+  orgUndoStack.push({ id: top.id, tracks: state.orgTracks.map(t => ({ ...t })) });
+  orgHistoryBusy = true;
+  try {
+    await applyOrganizerTrackSequence(top.tracks, "Redid the Organizer change");
+  } finally {
+    orgHistoryBusy = false;
+  }
+}
+
+/* ---------- 19. Playlist covers ---------- */
+
+function b6CoverTargetText(ctx) {
+  if (ctx.kind === "org") {
+    return ctx.savedId ? 'Cover for "' + fixWhoCaps(ctx.name || "this playlist") + '". Apply saves it to this playlist.' : "Pick a playlist in Organizer first.";
+  }
+  if (ctx.savedId) return 'Cover for "' + fixWhoCaps(ctx.name || "this playlist") + '". Apply saves it to the playlist you saved.';
+  return "Apply keeps this cover and adds it to the playlist when you save it to Spotify.";
+}
+
+function renderCoverThemes() {
+  const wrap = $("#cover-theme-list");
+  if (!wrap) return;
+  wrap.innerHTML = COVER_THEMES.map(t =>
+    '<button type="button" class="cover-theme-btn' + (t.id === b6Cover.theme ? " is-active" : "") + '" data-cover-theme="' + t.id + '" aria-pressed="' + (t.id === b6Cover.theme) + '">' +
+    '<span class="cover-theme-swatch" style="background:linear-gradient(135deg,' + t.bg + ',' + t.bg2 + ');border-color:' + t.accent + '"></span>' + esc(t.name) + "</button>"
+  ).join("");
+}
+
+function setCoverMode(mode) {
+  b6Cover.mode = mode === "upload" ? "upload" : "design";
+  $$("[data-cover-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.coverMode === b6Cover.mode)));
+  $("#cover-design-panel").hidden = b6Cover.mode !== "design";
+  $("#cover-upload-panel").hidden = b6Cover.mode !== "upload";
+}
+
+async function renderCoverPreview() {
+  const canvas = $("#cover-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const note = $("#cover-size-note");
+  if (b6Cover.mode === "upload") {
+    if (!b6Cover.upload) {
+      ctx.fillStyle = "#e8e3d6";
+      ctx.fillRect(0, 0, 600, 600);
+      ctx.fillStyle = "#5a5f6b";
+      ctx.font = "600 34px Inter, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Choose an image to see it here", 300, 310);
+      ctx.textAlign = "left";
+      b6Cover.dataUrl = "";
+      if (note) note.textContent = "";
+      return;
+    }
+    const img = b6Cover.upload;
+    const c = centerCropRect(img.naturalWidth || img.width, img.naturalHeight || img.height);
+    ctx.drawImage(img, c.sx, c.sy, c.side, c.side, 0, 0, 600, 600);
+  } else {
+    drawCoverDesign(ctx, { theme: b6Cover.theme, name: $("#cover-name").value, subtitle: $("#cover-subtitle").value });
+  }
+  let q = 0.92;
+  let url = canvas.toDataURL("image/jpeg", q);
+  while (!checkCoverPayload(url).ok && q > 0.4) {
+    q -= 0.08;
+    url = canvas.toDataURL("image/jpeg", q);
+  }
+  b6Cover.dataUrl = url;
+  const check = checkCoverPayload(url);
+  if (note) note.textContent = check.ok ? "JPG, 600 × 600, about " + Math.max(1, Math.round(check.bytes / 1024)) + " KB" : check.reason;
+}
+
+function openCoverModal(kind) {
+  const info = b6Context(kind);
+  b6Cover.kind = kind;
+  const pending = kind !== "org" ? b6PendingCover[kind] : null;
+  $("#cover-name").value = fixWhoCaps(info.name || "");
+  $("#cover-subtitle").value = defaultCoverSubtitle({ count: info.tracks.length, durationMs: b6Duration(info.tracks), focusName: info.focus ? info.focus.name : "" });
+  $("#cover-target-note").textContent = b6CoverTargetText(info);
+  $("#cover-status").textContent = pending ? "You already picked a cover for this playlist. It goes on when you save." : "";
+  if (pending && pending.theme) b6Cover.theme = pending.theme;
+  setCoverMode(pending && pending.mode === "upload" ? "upload" : "design");
+  if (pending && pending.mode === "upload") b6Cover.upload = pending.upload || b6Cover.upload;
+  renderCoverThemes();
+  openModal("modal-cover");
+  if (pending && pending.dataUrl && !(pending.mode === "upload" && !b6Cover.upload)) {
+    // Show the cover that was already applied.
+    const img = new Image();
+    img.onload = () => {
+      const c = $("#cover-canvas").getContext("2d");
+      c.drawImage(img, 0, 0, 600, 600);
+      b6Cover.dataUrl = pending.dataUrl;
+      $("#cover-size-note").textContent = "JPG, 600 × 600, about " + Math.max(1, Math.round(checkCoverPayload(pending.dataUrl).bytes / 1024)) + " KB";
+    };
+    img.src = pending.dataUrl;
+  } else {
+    renderCoverPreview();
+  }
+}
+
+function loadCoverFile(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type || "")) {
+    $("#cover-status").textContent = "That file isn't an image. Pick a JPG or PNG.";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      b6Cover.upload = img;
+      setCoverMode("upload");
+      $("#cover-status").textContent = "";
+      renderCoverPreview();
+    };
+    img.onerror = () => { $("#cover-status").textContent = "That image couldn't be opened. Try another one."; };
+    img.src = String(reader.result);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function uploadCoverToPlaylist(playlistId, dataUrl) {
+  const check = checkCoverPayload(dataUrl);
+  if (!check.ok) throw new Error(check.reason);
+  if (!state.client || typeof state.client.uploadPlaylistCoverImage !== "function") throw new Error("Cover upload isn't available right now.");
+  return state.client.uploadPlaylistCoverImage(playlistId, dataUrl);
+}
+
+async function applyCover() {
+  const kind = b6Cover.kind;
+  if (b6Cover.mode === "upload" && !b6Cover.upload) return toast("Choose an image first.", "error");
+  await renderCoverPreview();
+  const dataUrl = b6Cover.dataUrl;
+  const check = checkCoverPayload(dataUrl);
+  if (!check.ok) return toast(check.reason, "error");
+  const info = b6Context(kind);
+  const record = { dataUrl, mode: b6Cover.mode, theme: b6Cover.theme, upload: b6Cover.upload };
+  if (state.mode === "offline") {
+    if (kind !== "org") b6PendingCover[kind] = record;
+    $("#cover-status").textContent = "You're offline, so the cover can't go to Spotify. Use Download cover (JPG) to keep it.";
+    return;
+  }
+  if (info.savedId) {
+    try {
+      await uploadCoverToPlaylist(info.savedId, dataUrl);
+      if (kind !== "org") b6PendingCover[kind] = null;
+      await loadPlaylists();
+      renderLibrary();
+      $("#cover-status").textContent = 'Cover saved to "' + fixWhoCaps(info.name || "the playlist") + '".';
+      toast("Cover saved to the playlist.", "success");
+    } catch (err) {
+      $("#cover-status").textContent = err.message;
+      toast(err.message, "error");
+    }
+    return;
+  }
+  if (kind === "org") return toast("Pick a playlist in Organizer first.", "error");
+  b6PendingCover[kind] = record;
+  $("#cover-status").textContent = "Cover ready. It goes on the playlist when you save it to Spotify.";
+  toast("Cover ready. It goes on when you save.", "success");
+}
+
+async function clearCover() {
+  const kind = b6Cover.kind;
+  const info = b6Context(kind);
+  if (kind !== "org") b6PendingCover[kind] = null;
+  b6Cover.upload = null;
+  const file = $("#cover-file");
+  if (file) file.value = "";
+  if (info.savedId && state.client && typeof state.client.getPlaylistCoverImage === "function") {
+    try {
+      const had = await state.client.getPlaylistCoverImage(info.savedId);
+      if (had && typeof state.client.clearPlaylistCoverImage === "function") {
+        await state.client.clearPlaylistCoverImage(info.savedId);
+        await loadPlaylists();
+        renderLibrary();
+      }
+    } catch { /* demo only */ }
+  }
+  setCoverMode("design");
+  await renderCoverPreview();
+  $("#cover-status").textContent = "Cover cleared.";
+}
+
+/** Called after Creator or Track Focus saves a playlist. */
+async function b6ApplyPendingCover(kind, playlistId) {
+  const pending = b6PendingCover[kind];
+  if (!playlistId) return;
+  b6SavedIds[kind] = playlistId;
+  if (!pending) return;
+  try {
+    await uploadCoverToPlaylist(playlistId, pending.dataUrl);
+    b6PendingCover[kind] = null;
+    await loadPlaylists();
+    renderLibrary();
+    toast("Added your cover to the playlist.", "success");
+  } catch (err) {
+    toast("The playlist was saved, but the cover didn't upload: " + err.message, "error");
+  }
+}
+
+/* ---------- 21. Share card ---------- */
+
+function renderShareCard() {
+  const canvas = $("#share-card-canvas");
+  if (!canvas) return;
+  const info = b6Context(b6Share.kind);
+  const data = shareCardData({
+    name: info.name,
+    tracks: info.tracks,
+    isJimin: trackIsJimin,
+    titleFn: trackDisplayTitle,
+    focus: b6Share.kind === "focus" ? info.focus : null
+  });
+  drawShareCard(canvas.getContext("2d"), data, b6Share.theme);
+  $("#btn-share-card-theme").textContent = b6Share.theme === "dark" ? "Light card" : "Dark card";
+  b6Share.name = info.name;
+}
+
+function openShareCard(kind) {
+  b6Share.kind = kind;
+  $("#share-card-status").textContent = "";
+  openModal("modal-share-card");
+  renderShareCard();
+}
+
+async function downloadShareCard() {
+  const canvas = $("#share-card-canvas");
+  const blob = await b6CanvasBlob(canvas, "image/png");
+  if (!blob) return toast("Couldn't make the PNG.", "error");
+  const url = URL.createObjectURL(blob);
+  b6DownloadUrl(url, b6Slug(b6Share.name) + "-share-card.png");
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  $("#share-card-status").textContent = "PNG downloaded (1200 × 675).";
+}
+
+async function copyShareCard() {
+  const status = $("#share-card-status");
+  try {
+    if (!navigator.clipboard || typeof navigator.clipboard.write !== "function" || typeof window.ClipboardItem !== "function") {
+      throw new Error("unsupported");
+    }
+    const blob = await b6CanvasBlob($("#share-card-canvas"), "image/png");
+    await navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]);
+    status.textContent = "Image copied. Paste it into your post.";
+    toast("Share card copied.", "success");
+  } catch {
+    status.textContent = "Your browser won't let this page copy images, so use Download PNG instead.";
+    toast("Copying images isn't available here. Use Download PNG instead.", "info");
+  }
+}
+
+/* ---------- 25. Post helper ---------- */
+
+function b6PostLinkFor(info) {
+  if (info.kind === "org" && info.playlist) return spotifyPlaylistLink(info.playlist);
+  if (info.savedId) {
+    const pl = state.playlists.find(p => p.id === info.savedId);
+    if (pl) return spotifyPlaylistLink(pl);
+  }
+  return "";
+}
+
+function renderPostHelper() {
+  const info = b6Context(b6Post.kind);
+  const draft = buildPartyPost({
+    name: info.name,
+    count: info.tracks.length,
+    durationMs: b6Duration(info.tracks),
+    focus: b6Post.kind === "focus" ? info.focus : null,
+    link: $("#post-link").value,
+    mode: b6Post.mode,
+    variant: b6Post.variant
+  });
+  b6Post.draft = draft;
+  $$("[data-post-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.postMode === b6Post.mode)));
+  const thread = b6Post.mode === "thread";
+  $("#post-single-wrap").hidden = thread;
+  $("#post-thread-wrap").hidden = !thread;
+  $("#btn-post-copy-main").hidden = !thread;
+  $("#btn-post-copy-reply").hidden = !thread;
+  $("#btn-post-copy").textContent = thread ? "Copy thread" : "Copy post";
+  const countText = (n) => n + " / 280 characters" + (n > 280 ? " (too long for X)" : "");
+  if (thread) {
+    $("#post-text-main").value = draft.main;
+    $("#post-text-reply").value = draft.reply;
+    $("#post-count-main").textContent = countText(draft.mainLength);
+    $("#post-count-reply").textContent = countText(draft.replyLength);
+    $("#post-count-main").classList.toggle("is-over", draft.mainLength > 280);
+    $("#post-count-reply").classList.toggle("is-over", draft.replyLength > 280);
+  } else {
+    $("#post-text-single").value = draft.text;
+    $("#post-count-single").textContent = countText(draft.length);
+    $("#post-count-single").classList.toggle("is-over", draft.length > 280);
+  }
+  const typed = ($("#post-link").value || "").trim();
+  $("#post-status").textContent = typed && !normalizePlaylistLink(typed)
+    ? "That doesn't look like a Spotify playlist link, so the post uses jimerica.wiki/playlists for now."
+    : "Version " + (draft.variant + 1) + " of " + POST_VARIATION_COUNT + ". Links count as 23 characters on X.";
+}
+
+function openPostHelper(kind) {
+  b6Post.kind = kind;
+  b6Post.variant = 0;
+  const info = b6Context(kind);
+  $("#post-link").value = b6PostLinkFor(info);
+  openModal("modal-post-helper");
+  renderPostHelper();
+}
+
+function b6ThreadText(d) {
+  return d.main + "\n\n" + d.reply;
+}
+
+/* ---------- Wiring ---------- */
+
+function wireBatch6Events() {
+  document.addEventListener("keydown", handleStudioShortcut);
+  const sb = $("#btn-shortcuts");
+  if (sb) sb.addEventListener("click", () => toggleShortcutsModal());
+
+  document.addEventListener("click", (e) => {
+    const cover = e.target.closest("[data-b6-cover]");
+    if (cover) { openCoverModal(cover.dataset.b6Cover); return; }
+    const share = e.target.closest("[data-b6-share]");
+    if (share) { openShareCard(share.dataset.b6Share); return; }
+    const post = e.target.closest("[data-b6-post]");
+    if (post) { openPostHelper(post.dataset.b6Post); return; }
+    const mode = e.target.closest("[data-cover-mode]");
+    if (mode) { setCoverMode(mode.dataset.coverMode); renderCoverPreview(); return; }
+    const theme = e.target.closest("[data-cover-theme]");
+    if (theme) { b6Cover.theme = theme.dataset.coverTheme; renderCoverThemes(); renderCoverPreview(); return; }
+    const pm = e.target.closest("[data-post-mode]");
+    if (pm) { b6Post.mode = pm.dataset.postMode === "thread" ? "thread" : "single"; renderPostHelper(); }
+  });
+
+  $("#cover-file").addEventListener("change", (e) => loadCoverFile(e.target.files && e.target.files[0]));
+  $("#cover-name").addEventListener("input", () => renderCoverPreview());
+  $("#cover-subtitle").addEventListener("input", () => renderCoverPreview());
+  $("#btn-cover-apply").addEventListener("click", applyCover);
+  $("#btn-cover-clear").addEventListener("click", clearCover);
+  $("#btn-cover-download").addEventListener("click", async () => {
+    if (b6Cover.mode === "upload" && !b6Cover.upload) return toast("Choose an image first.", "error");
+    await renderCoverPreview();
+    if (!b6Cover.dataUrl) return;
+    b6DownloadUrl(b6Cover.dataUrl, b6Slug($("#cover-name").value || b6Context(b6Cover.kind).name) + "-cover.jpg");
+    $("#cover-status").textContent = "Cover downloaded as a JPG.";
+  });
+
+  $("#btn-share-card-theme").addEventListener("click", () => {
+    b6Share.theme = b6Share.theme === "dark" ? "light" : "dark";
+    renderShareCard();
+  });
+  $("#btn-share-card-download").addEventListener("click", downloadShareCard);
+  $("#btn-share-card-copy").addEventListener("click", copyShareCard);
+
+  $("#post-link").addEventListener("input", renderPostHelper);
+  $("#btn-post-another").addEventListener("click", () => {
+    b6Post.variant = (b6Post.variant + 1) % POST_VARIATION_COUNT;
+    renderPostHelper();
+  });
+  $("#btn-post-copy").addEventListener("click", () => {
+    const d = b6Post.draft;
+    if (!d) return;
+    if (d.mode === "thread") copyTextToClipboard(b6ThreadText(d), "Thread copied");
+    else copyTextToClipboard(d.text, "Post copied");
+  });
+  $("#btn-post-copy-main").addEventListener("click", () => { if (b6Post.draft) copyTextToClipboard(b6Post.draft.main, "Main post copied"); });
+  $("#btn-post-copy-reply").addEventListener("click", () => { if (b6Post.draft) copyTextToClipboard(b6Post.draft.reply, "Reply copied"); });
+}
+
+function initBatch6() {
+  // Remember Organizer track lists so Ctrl/Cmd+Z can undo saved changes.
+  const originalApply = applyOrganizerTrackSequence;
+  applyOrganizerTrackSequence = async function (newTracks, actionSummary) {
+    const id = state.orgPlaylistId;
+    const before = (state.orgTracks || []).map(t => ({ ...t }));
+    if (!orgHistoryBusy && id) {
+      orgUndoStack.push({ id, tracks: before });
+      if (orgUndoStack.length > 20) orgUndoStack.shift();
+      orgRedoStack.length = 0;
+    }
+    return originalApply(newTracks, actionSummary);
+  };
+  wireBatch6Events();
 }

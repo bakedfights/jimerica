@@ -329,7 +329,7 @@ export class MockSpotifyClient {
       snapshot_id: pl.snapshot_id,
       owner: pl.owner,
       trackCount: pl.tracks.length,
-      image: "",
+      image: pl.coverImage || "",
       external_url: "",
       uri: `spotify:playlist:${pl.id}`
     };
@@ -369,6 +369,28 @@ export class MockSpotifyClient {
     };
     this.playlists.set(id, pl);
     return this._summary(pl);
+  }
+
+  /** Demo cover upload: keeps the image on the demo playlist as a data URL. */
+  async uploadPlaylistCoverImage(playlistId, jpegBase64) {
+    const pl = this.playlists.get(playlistId);
+    if (!pl) throw new Error("Demo playlist not found.");
+    const raw = String(jpegBase64 || "");
+    pl.coverImage = raw.startsWith("data:") ? raw : "data:image/jpeg;base64," + raw;
+    pl.snapshot_id = this._nextSnapshot();
+    return { uploaded: true };
+  }
+
+  /** Demo only: Spotify has no way to remove a custom cover, so this exists for the demo playlists. */
+  async clearPlaylistCoverImage(playlistId) {
+    const pl = this.playlists.get(playlistId);
+    if (pl) delete pl.coverImage;
+    return { cleared: true };
+  }
+
+  async getPlaylistCoverImage(playlistId) {
+    const pl = this.playlists.get(playlistId);
+    return pl ? (pl.coverImage || "") : "";
   }
 
   async updatePlaylistDetails(playlistId, { name, description, isPublic }) {
