@@ -563,3 +563,42 @@ html[data-theme="dark"] .creator-breakdown-other { background: #6f9bea; }
   .milestone-list { grid-template-columns: minmax(0, 1fr); }
   .draft-banner .btn-row { width: 100%; }
 }
+
+/* Batch 2: paste a list, multi-select, favorite supporting songs, era and mood packs */
+.quick-packs { align-items: center; }
+.paste-open-btn { margin-left: auto; }
+.pack-chip .pack-count, .pack-count { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: var(--gold-soft); color: var(--muted); font-size: 0.72rem; font-weight: 700; text-align: center; }
+.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; margin: 0 0 8px; border: 1px solid var(--gold); border-radius: 10px; background: var(--gold-soft); }
+.bulk-bar[hidden] { display: none; }
+.bulk-count { font-size: 0.82rem; font-weight: 700; margin-right: 4px; }
+.bulk-bar .btn { padding: 3px 9px; font-size: 0.78rem; }
+.bulk-check { width: 16px; height: 16px; margin: 0; accent-color: var(--gold); cursor: pointer; flex: 0 0 auto; }
+.track-row.is-selected, .focus-setup-row.is-selected { background: var(--gold-soft); }
+.fav-btn { border: 1px solid var(--line-strong); background: var(--bg-elevated); color: var(--muted); border-radius: 8px; width: 30px; height: 28px; font-size: 1rem; line-height: 1; cursor: pointer; padding: 0; }
+.fav-btn[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+.favorites-block { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.favorites-block summary { cursor: pointer; font-size: 0.86rem; font-weight: 600; }
+.favorites-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.favorites-head .creator-hint { margin: 0; }
+.favorites-list { max-height: 220px; overflow: auto; }
+.favorites-list .track-row { padding: 6px 8px; }
+.paste-modal-box { max-width: 620px; }
+.paste-text { width: 100%; resize: vertical; font-family: inherit; }
+.paste-summary { font-size: 0.84rem; color: var(--muted); }
+.paste-preview { max-height: 340px; margin-bottom: 8px; }
+.paste-preview[hidden] { display: none; }
+.paste-status { font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+.paste-status.matched { color: var(--green); }
+.paste-status.unmatched { color: var(--red); }
+.paste-unmatched-option { margin: 0 0 8px; }
+.paste-unmatched-option[hidden] { display: none; }
+@media (max-width: 600px) {
+  .paste-open-btn { margin-left: 0; }
+}
+/* Batch 2 layout fixes: room for the select checkbox and the favorites rows */
+.creator-col-playlist .track-row { grid-template-columns: 16px 18px 20px 36px minmax(0, 1fr) auto; }
+.favorites-list .track-row, .creator-col .favorites-list .track-row { grid-template-columns: minmax(0, 1fr) auto; }
+.paste-preview .track-row { grid-template-columns: 26px minmax(0, 1fr) auto; }
+@media (max-width: 600px) {
+  .creator-col-playlist .track-row { grid-template-columns: 16px 16px 18px 34px minmax(0, 1fr) auto; }
+}

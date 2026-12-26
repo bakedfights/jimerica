@@ -121,9 +121,30 @@ import {
   milestoneLabel,
   milestonePicks
 } from "./milestone-picks.js?v=20261221-0821";
+import {
+  QUICK_PACKS,
+  addMissingSongs,
+  favoriteKey,
+  isFavorite,
+  loadFavorites,
+  manualTrackFromLine,
+  matchPastedLines,
+  moveSelectedDown,
+  moveSelectedUp,
+  packTracks,
+  pasteSummary,
+  pickSearchMatch,
+  removeSelected,
+  spotifyTrackIdFromLine,
+  toggleFavorite
+} from "./batch2-tools.js?v=20261221-0821";
+import { DEMO_CATALOG as DEMO_SONGS_FOR_PASTE } from "./mock-spotify.js?v=20261221-0821";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
 const JIMERICA_CLIENT_ID = "b10c346e2d6d4869a95e51a9afc78de2";
+
+const creatorSelection = new Set();
+const focusSupportSelection = new Set();
 
 const store = new StudioStore();
 const mockClient = new MockSpotifyClient();
@@ -1033,7 +1054,7 @@ function renderCreatorResults(heading = "") {
         '<div class="track-title">' + esc(trackDisplayTitle(t)) + '</div>' +
         '<div class="track-sub">' + esc(t.artist) + (t.album ? " · " + esc(t.album) : "") + (t.release_date ? " (" + esc(t.release_date.slice(0, 4)) + ")" : "") + '</div>' +
       '</div>' +
-      '<div class="track-right">' + inPlaylistBadge(t) + previewButtonHtml(t, "results", idx) +
+      '<div class="track-right">' + inPlaylistBadge(t) + previewButtonHtml(t, "results", idx) + favButtonHtml(t, "creator-results", idx) +
         '<button class="btn btn-sm" data-cr-add="' + idx + '" type="button" aria-label="Add ' + esc(trackDisplayTitle(t)) + '">+ Add</button>' +
       '</div>' +
     '</div>'
@@ -1100,7 +1121,8 @@ function renderCreatorSelected() {
     wrap.innerHTML = '<div class="empty-state">Your playlist is empty. Press + Add next to any song, or pick a ready-made playlist.</div>';
   } else {
     wrap.innerHTML = state.creatorSelected.map((t, idx) =>
-      '<div class="track-row" data-cr-row="' + idx + '">' +
+      '<div class="track-row' + (creatorSelection.has(idx) ? " is-selected" : "") + '" data-cr-row="' + idx + '">' +
+        '<input class="bulk-check" type="checkbox" data-cr-select="' + idx + '" aria-label="Select ' + esc(trackDisplayTitle(t)) + ' (song ' + (idx + 1) + ')"' + (creatorSelection.has(idx) ? " checked" : "") + '>' +
         '<span class="creator-drag" draggable="true" data-cr-drag="' + idx + '" title="Drag to reorder" aria-hidden="true">⠿</span>' +
         '<span class="track-num">' + (idx + 1) + '</span>' +
         coverHtml(t) +
@@ -1116,6 +1138,7 @@ function renderCreatorSelected() {
       '</div>'
     ).join("");
   }
+  renderCreatorBulkBar();
   renderCreatorJiminList();
   renderCreatorRepeatOptions();
   renderCreatorSaveTargets();
@@ -2134,7 +2157,8 @@ function renderFocusWorkspace() {
   } else {
     const last = state.focusSupporting.length - 1;
     supWrap.innerHTML = state.focusSupporting.map((t, idx) => `
-      <div class="track-row focus-setup-row" data-fl-kind="support" data-fl-row="${idx}">
+      <div class="track-row focus-setup-row${focusSupportSelection.has(idx) ? " is-selected" : ""}" data-fl-kind="support" data-fl-row="${idx}">
+        <input class="bulk-check" type="checkbox" data-sup-select="${idx}" aria-label="Select ${esc(trackDisplayTitle(t))} (supporting song ${idx + 1})"${focusSupportSelection.has(idx) ? " checked" : ""}>
         <span class="focus-drag" draggable="true" data-fl-drag="${idx}" title="Drag to reorder" aria-hidden="true">⠿</span>
         <span class="track-num">${idx + 1}</span>
         <div class="track-info">
@@ -2143,6 +2167,7 @@ function renderFocusWorkspace() {
         </div>
         <div class="track-right">
           <span class="track-dur">${formatDuration(t.duration_ms)}</span>
+          ${favButtonHtml(t, "focus-support", idx)}
           <button class="btn btn-ghost btn-sm" data-fl-up="${idx}" type="button" title="Move up" aria-label="Move ${esc(trackDisplayTitle(t))} up" ${idx === 0 ? "disabled" : ""}>↑</button>
           <button class="btn btn-ghost btn-sm" data-fl-down="${idx}" type="button" title="Move down" aria-label="Move ${esc(trackDisplayTitle(t))} down" ${idx === last ? "disabled" : ""}>↓</button>
           <button class="btn btn-ghost btn-sm" data-sup-rm="${idx}" type="button" title="Remove" aria-label="Remove ${esc(trackDisplayTitle(t))}">✕</button>
@@ -2199,6 +2224,7 @@ function renderFocusWorkspace() {
     `).join("");
   }
   scheduleDraftSave("focus");
+  renderFocusBulkBar();
 }
 
 /** Any change to the Track Focus setup goes back to the auto-generated order (no stale custom order). */
@@ -2337,6 +2363,7 @@ function renderFocusSearchResults(tracks) {
       </div>
       <div class="track-right">
         <span class="track-dur">${trackDurationLabel(t)}</span>
+        ${favButtonHtml(t, "focus-results", idx)}
         <button class="btn btn-primary btn-sm" data-fs-support="${idx}" type="button">+ Support</button>
       </div>
     </div>
@@ -3811,6 +3838,400 @@ function initDraftsTemplatesMilestones() {
   loadMilestonePicks();
 }
 
+
+/* ==================== BATCH 2: PASTE A LIST, MULTI-SELECT, FAVORITES, ERA AND MOOD PACKS ==================== */
+
+function pruneSelection(sel, n) {
+  for (const i of [...sel]) if (i >= n) sel.delete(i);
+}
+
+function bulkBarHtml(kind, count, total) {
+  return '<span class="bulk-count">' + count + ' selected</span>' +
+    '<button class="btn btn-sm" type="button" data-bulk="all" data-bulk-kind="' + kind + '"' + (count === total ? " disabled" : "") + '>Select all</button>' +
+    '<button class="btn btn-sm" type="button" data-bulk="clear" data-bulk-kind="' + kind + '">Clear</button>' +
+    '<button class="btn btn-sm" type="button" data-bulk="up" data-bulk-kind="' + kind + '" aria-label="Move selected up">Move up</button>' +
+    '<button class="btn btn-sm" type="button" data-bulk="down" data-bulk-kind="' + kind + '" aria-label="Move selected down">Move down</button>' +
+    '<button class="btn btn-sm" type="button" data-bulk="remove" data-bulk-kind="' + kind + '">Remove selected</button>';
+}
+
+function renderCreatorBulkBar() {
+  const bar = $("#creator-bulk-bar");
+  if (!bar) return;
+  pruneSelection(creatorSelection, state.creatorSelected.length);
+  bar.hidden = creatorSelection.size === 0;
+  if (!bar.hidden) bar.innerHTML = bulkBarHtml("creator", creatorSelection.size, state.creatorSelected.length);
+}
+
+function renderFocusBulkBar() {
+  const undoBtn = $("#btn-focus-support-undo");
+  if (undoBtn) undoBtn.disabled = !focusSupportUndo.length;
+  const bar = $("#focus-bulk-bar");
+  if (!bar) return;
+  pruneSelection(focusSupportSelection, state.focusSupporting.length);
+  bar.hidden = focusSupportSelection.size === 0;
+  if (!bar.hidden) bar.innerHTML = bulkBarHtml("focus", focusSupportSelection.size, state.focusSupporting.length);
+}
+
+/* Focus supporting songs have no undo stack, so keep a few snapshots for bulk changes and packs. */
+const focusSupportUndo = [];
+function pushFocusSupportUndo() {
+  focusSupportUndo.push(state.focusSupporting.map(t => ({ ...t })));
+  if (focusSupportUndo.length > 20) focusSupportUndo.shift();
+}
+function undoFocusSupport() {
+  if (!focusSupportUndo.length) return;
+  state.focusSupporting = focusSupportUndo.pop();
+  focusSupportSelection.clear();
+  resetFocusCustomOrder();
+  renderFocusWorkspace();
+  toast("Undid the last change to supporting songs.", "info");
+}
+
+function runBulkAction(kind, action) {
+  const isCreator = kind === "creator";
+  const sel = isCreator ? creatorSelection : focusSupportSelection;
+  const list = isCreator ? state.creatorSelected : state.focusSupporting;
+  if (action === "all") {
+    for (let i = 0; i < list.length; i++) sel.add(i);
+  } else if (action === "clear") {
+    sel.clear();
+  } else if (action === "up" || action === "down") {
+    if (!sel.size) return;
+    const res = action === "up" ? moveSelectedUp(list, sel) : moveSelectedDown(list, sel);
+    const changed = res.list.some((t, i) => t !== list[i]);
+    if (changed) {
+      if (isCreator) pushCreatorUndo();
+      else { pushFocusSupportUndo(); resetFocusCustomOrder(); }
+    }
+    if (isCreator) state.creatorSelected = res.list;
+    else state.focusSupporting = res.list;
+    sel.clear();
+    for (const i of res.selected) sel.add(i);
+  } else if (action === "remove") {
+    if (!sel.size) return;
+    const n = sel.size;
+    if (isCreator) pushCreatorUndo();
+    else { pushFocusSupportUndo(); resetFocusCustomOrder(); }
+    const next = removeSelected(list, sel);
+    if (isCreator) state.creatorSelected = next;
+    else state.focusSupporting = next;
+    sel.clear();
+    toast("Removed " + n + " song" + (n === 1 ? "" : "s") + ". Use Undo to bring " + (n === 1 ? "it" : "them") + " back.", "info");
+  }
+  if (isCreator) renderCreatorSelected();
+  else renderFocusWorkspace();
+}
+
+/* ---------- Favorites ---------- */
+
+let favoriteSongs = [];
+
+function favButtonHtml(t, list, idx) {
+  const on = isFavorite(t, favoriteSongs);
+  return '<button class="fav-btn" type="button" data-fav-list="' + list + '" data-fav-idx="' + idx + '" aria-pressed="' + on + '" title="' + (on ? "Remove from favorites" : "Add to favorite supporting songs") + '" aria-label="' + (on ? "Remove " : "Add ") + esc(trackDisplayTitle(t)) + (on ? " from" : " to") + ' favorite supporting songs">' + (on ? "★" : "☆") + '</button>';
+}
+
+function favoritesListHtml(kind) {
+  if (!favoriteSongs.length) return '<div class="empty-state">No favorites yet.</div>';
+  return favoriteSongs.map((t, idx) =>
+    '<div class="track-row">' +
+      '<div class="track-info">' +
+        '<div class="track-title">' + esc(trackDisplayTitle(t)) + '</div>' +
+        '<div class="track-sub">' + esc(t.artist) + '</div>' +
+      '</div>' +
+      '<div class="track-right">' +
+        '<button class="btn btn-sm" type="button" data-fav-add="' + idx + '" data-fav-kind="' + kind + '">' + (kind === "focus" ? "+ Support" : "+ Add") + '</button>' +
+        '<button class="fav-btn" type="button" data-fav-remove="' + idx + '" aria-pressed="true" title="Remove from favorites" aria-label="Remove ' + esc(trackDisplayTitle(t)) + ' from favorite supporting songs">★</button>' +
+      '</div>' +
+    '</div>'
+  ).join("");
+}
+
+function renderFavorites() {
+  for (const kind of ["creator", "focus"]) {
+    const list = $("#" + kind + "-favorites-list");
+    const count = $("#" + kind + "-favorites-count");
+    if (list) list.innerHTML = favoritesListHtml(kind);
+    if (count) count.textContent = String(favoriteSongs.length);
+    const all = $("#btn-" + kind + "-add-all-favorites");
+    if (all) all.disabled = !favoriteSongs.length;
+  }
+}
+
+function refreshFavoriteButtons() {
+  $$("[data-fav-list]").forEach(btn => {
+    const t = favoriteTrackFromButton(btn);
+    if (!t) return;
+    const on = isFavorite(t, favoriteSongs);
+    btn.setAttribute("aria-pressed", String(on));
+    btn.textContent = on ? "★" : "☆";
+  });
+}
+
+function favoriteTrackFromButton(btn) {
+  const idx = Number(btn.dataset.favIdx);
+  const list = btn.dataset.favList;
+  if (list === "creator-results") return state.creatorResults[idx];
+  if (list === "focus-results") return state.focusSearchResults[idx];
+  if (list === "focus-support") return state.focusSupporting[idx];
+  return null;
+}
+
+function toggleFavoriteSong(t) {
+  if (!t) return;
+  const res = toggleFavorite(t);
+  favoriteSongs = res.favorites;
+  if (res.full) return toast("You have 100 favorite supporting songs. Remove one to add another.", "error");
+  renderFavorites();
+  refreshFavoriteButtons();
+  toast((res.added ? "Added " : "Removed ") + trackDisplayTitle(t) + (res.added ? " to" : " from") + " favorite supporting songs.", "success");
+}
+
+function addFavoritesTo(kind, songs) {
+  if (!songs.length) return toast("No favorite supporting songs yet.", "error");
+  if (kind === "creator") {
+    addSongsToCreator(songs, "Added " + songs.length + " favorite song" + (songs.length === 1 ? "" : "s") + " to your playlist.");
+  } else {
+    pushFocusSupportUndo();
+    resetFocusCustomOrder();
+    for (const t of songs) state.focusSupporting.push({ ...t });
+    renderFocusWorkspace();
+    toast("Added " + songs.length + " favorite song" + (songs.length === 1 ? "" : "s") + " as supporting songs.", "success");
+  }
+}
+
+/* ---------- Era and mood packs ---------- */
+
+function packCatalog() {
+  const base = jiminCatalogTracks();
+  const loaded = new Map();
+  for (const t of [...(state.creatorJiminTracks || []), ...(state.focusJiminTracks || [])]) loaded.set(t.id, t);
+  return base.map(t => loaded.has(t.id) ? { ...loaded.get(t.id), name: t.name } : t);
+}
+
+function renderPackButtons() {
+  const cat = packCatalog();
+  for (const [id, kind] of [["#creator-pack-buttons", "creator"], ["#focus-pack-buttons", "focus"]]) {
+    const wrap = $(id);
+    if (!wrap) continue;
+    wrap.innerHTML = QUICK_PACKS.map(pk => {
+      const n = packTracks(pk, cat).length;
+      const where = kind === "focus" ? " as focus songs" : "";
+      return '<button class="creator-chip pack-chip" type="button" data-pack="' + pk.id + '" data-pack-kind="' + kind + '" title="Add ' + esc(pk.name) + ' (' + n + ' songs)' + where + '">' + esc(pk.name) + '<span class="pack-count">' + n + '</span></button>';
+    }).join("");
+  }
+}
+
+function applyPack(kind, id) {
+  const pk = QUICK_PACKS.find(p => p.id === id);
+  if (!pk) return;
+  const songs = packTracks(pk, packCatalog());
+  if (!songs.length) return toast("That pack isn't available right now.", "error");
+  if (kind === "creator") {
+    const res = addMissingSongs(state.creatorSelected, songs);
+    if (!res.added) return toast("All " + pk.name + " songs are already in your playlist.", "info");
+    pushCreatorUndo();
+    state.creatorSelected = res.list;
+    renderCreatorSelected();
+    toast("Added " + res.added + " song" + (res.added === 1 ? "" : "s") + " from " + pk.name + (res.skipped ? " (" + res.skipped + " already there)" : "") + ". Undo available.", "success");
+    return;
+  }
+  // Track Focus: pack songs become focus songs with the default 5 copies, skipping ones already picked.
+  const have = new Set(state.focusItems.map(fi => fi.track.uri || fi.track.id));
+  const fresh = songs.filter(t => !have.has(t.uri || t.id));
+  if (!fresh.length) return toast("All " + pk.name + " songs are already focus songs.", "info");
+  resetFocusCustomOrder();
+  for (const t of fresh) state.focusItems.push({ track: { ...t }, copies: 5 });
+  state.focusSkipSeed = false;
+  renderFocusWorkspace();
+  toast("Added " + fresh.length + " " + pk.name + " song" + (fresh.length === 1 ? "" : "s") + " as focus songs.", "success");
+}
+
+/* ---------- Paste a list ---------- */
+
+const pasteState = { target: "creator", rows: [] };
+
+function openPasteModal(target) {
+  pasteState.target = target === "focus" ? "focus" : "creator";
+  pasteState.rows = [];
+  $("#modal-paste-title").textContent = pasteState.target === "focus" ? "Paste a list of supporting songs" : "Paste a list";
+  $("#paste-preview").hidden = true;
+  $("#paste-preview").innerHTML = "";
+  $("#paste-summary").textContent = "";
+  $("#paste-unmatched-wrap").hidden = true;
+  $("#btn-paste-add").disabled = true;
+  openModal("modal-paste");
+  setTimeout(() => $("#paste-text").focus(), 50);
+}
+
+function pasteOtherPool() {
+  const pool = [...DEMO_SONGS_FOR_PASTE, ...(state.creatorResults || []), ...(state.focusSearchResults || []), ...favoriteSongs];
+  return pool;
+}
+
+async function checkPastedList() {
+  const text = $("#paste-text").value;
+  const rows = matchPastedLines(text, { jiminCatalog: packCatalog(), otherPool: pasteOtherPool() });
+  if (!rows.length) {
+    $("#paste-summary").textContent = "Paste at least one link or song title.";
+    $("#paste-preview").hidden = true;
+    $("#btn-paste-add").disabled = true;
+    return;
+  }
+  const live = state.mode === "live" && state.client && typeof state.client.searchTracks === "function";
+  const lookup = state.client && typeof state.client.getTracksByIds === "function" ? state.client : null;
+  $("#paste-summary").textContent = "Checking…";
+  // Links to songs outside the Jimin list: look them up on Spotify when connected.
+  const ids = rows.filter(r => r.status === "unmatched" && r.id).map(r => r.id);
+  if (ids.length && lookup && state.mode !== "offline") {
+    try {
+      const found = await lookup.getTracksByIds(ids);
+      for (const r of rows) {
+        if (r.status !== "unmatched" || !r.id) continue;
+        const t = found && found.get(r.id);
+        if (t) { r.status = "matched"; r.track = { ...t }; r.source = "other"; }
+      }
+    } catch {
+      // Leave them unmatched.
+    }
+  }
+  if (live) {
+    for (const r of rows) {
+      if (r.status !== "unmatched" || r.id) continue;
+      try {
+        const res = await state.client.searchTracks(r.line, { limit: 5 });
+        const items = Array.isArray(res) ? res : (res && (res.tracks || res.items)) || [];
+        const hit = pickSearchMatch(r.line, items);
+        if (hit) { r.status = "matched"; r.track = hit; r.source = "spotify"; }
+      } catch {
+        // Leave unmatched.
+      }
+    }
+  }
+  // In live mode, a link that Spotify couldn't return can still be added by its URI.
+  for (const r of rows) {
+    if (r.status === "unmatched" && r.id && live) {
+      r.status = "matched";
+      r.track = { id: r.id, uri: "spotify:track:" + r.id, name: "Spotify track " + r.id, artist: "", artists: [], duration_ms: 0, is_playable: true };
+      r.source = "link";
+    }
+  }
+  pasteState.rows = rows;
+  renderPastePreview();
+}
+
+function renderPastePreview() {
+  const rows = pasteState.rows;
+  const sum = pasteSummary(rows);
+  $("#paste-summary").textContent = sum.matched + " of " + sum.total + " line" + (sum.total === 1 ? "" : "s") + " matched" + (sum.unmatched ? ", " + sum.unmatched + " not found" : "") + ".";
+  const preview = $("#paste-preview");
+  preview.hidden = false;
+  preview.innerHTML = rows.map((r, i) =>
+    '<div class="track-row">' +
+      '<span class="track-num">' + (i + 1) + '</span>' +
+      '<div class="track-info">' +
+        '<div class="track-title">' + esc(r.track ? trackDisplayTitle(r.track) : r.line) + '</div>' +
+        '<div class="track-sub">' + esc(r.track ? (r.track.artist || "") : r.line) + (r.track && r.line !== trackDisplayTitle(r.track) ? " · from: " + esc(r.line) : "") + '</div>' +
+      '</div>' +
+      '<div class="track-right"><span class="paste-status ' + r.status + '">' + (r.status === "matched" ? "Matched" : "Not found") + '</span></div>' +
+    '</div>'
+  ).join("");
+  $("#paste-unmatched-wrap").hidden = sum.unmatched === 0;
+  updatePasteAddButton();
+}
+
+function pasteRowsToAdd() {
+  const include = $("#paste-include-unmatched").checked;
+  const out = [];
+  for (const r of pasteState.rows) {
+    if (r.status === "matched" && r.track) out.push({ ...r.track });
+    else if (include && !r.id) out.push(manualTrackFromLine(r.line));
+  }
+  return out;
+}
+
+function updatePasteAddButton() {
+  const n = pasteRowsToAdd().length;
+  const btn = $("#btn-paste-add");
+  btn.disabled = n === 0;
+  btn.textContent = n ? "Add " + n + " song" + (n === 1 ? "" : "s") : "Add songs";
+}
+
+function addPastedSongs() {
+  const songs = pasteRowsToAdd();
+  if (!songs.length) return;
+  closeModal("modal-paste");
+  if (pasteState.target === "focus") {
+    pushFocusSupportUndo();
+    resetFocusCustomOrder();
+    for (const t of songs) state.focusSupporting.push({ ...t });
+    renderFocusWorkspace();
+    toast("Added " + songs.length + " supporting song" + (songs.length === 1 ? "" : "s") + " from your list.", "success");
+  } else {
+    addSongsToCreator(songs, "Added " + songs.length + " song" + (songs.length === 1 ? "" : "s") + " from your list. Undo available.");
+  }
+  $("#paste-text").value = "";
+}
+
+function wireBatch2Events() {
+  document.addEventListener("change", (e) => {
+    const c = e.target.closest && e.target.closest("[data-cr-select]");
+    if (c) {
+      const i = Number(c.dataset.crSelect);
+      if (c.checked) creatorSelection.add(i); else creatorSelection.delete(i);
+      const row = c.closest(".track-row");
+      if (row) row.classList.toggle("is-selected", c.checked);
+      renderCreatorBulkBar();
+      return;
+    }
+    const f = e.target.closest && e.target.closest("[data-sup-select]");
+    if (f) {
+      const i = Number(f.dataset.supSelect);
+      if (f.checked) focusSupportSelection.add(i); else focusSupportSelection.delete(i);
+      const row = f.closest(".track-row");
+      if (row) row.classList.toggle("is-selected", f.checked);
+      renderFocusBulkBar();
+    }
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-bulk]");
+    if (b) { runBulkAction(b.dataset.bulkKind, b.dataset.bulk); return; }
+    const fav = e.target.closest("[data-fav-list]");
+    if (fav) { toggleFavoriteSong(favoriteTrackFromButton(fav)); return; }
+    const rm = e.target.closest("[data-fav-remove]");
+    if (rm) { toggleFavoriteSong(favoriteSongs[Number(rm.dataset.favRemove)]); return; }
+    const add = e.target.closest("[data-fav-add]");
+    if (add) {
+      const t = favoriteSongs[Number(add.dataset.favAdd)];
+      if (t) addFavoritesTo(add.dataset.favKind, [t]);
+      return;
+    }
+    const pack = e.target.closest("[data-pack]");
+    if (pack) applyPack(pack.dataset.packKind, pack.dataset.pack);
+  });
+  $("#btn-creator-add-all-favorites").addEventListener("click", () => addFavoritesTo("creator", favoriteSongs));
+  $("#btn-focus-add-all-favorites").addEventListener("click", () => addFavoritesTo("focus", favoriteSongs));
+  const undoBtn = $("#btn-focus-support-undo");
+  if (undoBtn) undoBtn.addEventListener("click", undoFocusSupport);
+  $("#btn-creator-paste").addEventListener("click", () => openPasteModal("creator"));
+  $("#btn-focus-paste").addEventListener("click", () => openPasteModal("focus"));
+  $("#btn-paste-check").addEventListener("click", checkPastedList);
+  $("#paste-text").addEventListener("input", () => {
+    pasteState.rows = [];
+    $("#btn-paste-add").disabled = true;
+    $("#btn-paste-add").textContent = "Add songs";
+  });
+  $("#paste-include-unmatched").addEventListener("change", updatePasteAddButton);
+  $("#btn-paste-add").addEventListener("click", addPastedSongs);
+}
+
+function initBatch2() {
+  favoriteSongs = loadFavorites();
+  renderFavorites();
+  renderPackButtons();
+  wireBatch2Events();
+}
+
 /* ==================== BOOT ==================== */
 
 async function init() {
@@ -3857,6 +4278,7 @@ async function init() {
   }
   loadCreatorTracklistFromLink();
   initDraftsTemplatesMilestones();
+  initBatch2();
 }
 
 init();

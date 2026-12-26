@@ -231,6 +231,12 @@
       </div>
       <p id="template-undo-creator" class="template-undo" role="status" hidden></p>
 
+      <div class="creator-templates quick-packs" id="creator-packs" aria-label="Era and mood packs">
+        <span class="creator-templates-label">Era and mood packs:</span>
+        <span id="creator-pack-buttons" class="creator-chip-row"></span>
+        <button id="btn-creator-paste" class="btn btn-sm paste-open-btn" type="button">Paste a list</button>
+      </div>
+
       <div id="creator-draft-banner" class="draft-banner" role="status" hidden>
         <span id="creator-draft-banner-text" class="draft-banner-text"></span>
         <span class="btn-row">
@@ -279,6 +285,14 @@
           <div id="creator-results" class="track-list scroll-list creator-pick-list">
             <div class="empty-state">Type a song or artist and press Search.</div>
           </div>
+          <details class="favorites-block" id="creator-favorites" open>
+            <summary>Favorite supporting songs <span id="creator-favorites-count" class="pack-count">0</span></summary>
+            <div class="favorites-head">
+              <p class="creator-hint">Tap the star next to a song in Other Songs to keep it here.</p>
+              <button id="btn-creator-add-all-favorites" class="btn btn-sm" type="button">Add all favorites</button>
+            </div>
+            <div id="creator-favorites-list" class="track-list favorites-list"></div>
+          </details>
           <details class="creator-manual">
             <summary>Add a song by typing it in</summary>
             <div class="creator-manual-fields">
@@ -325,6 +339,7 @@
             <p class="creator-hint" id="creator-import-note">Loads its songs here so you can add Jimin songs, reorder and save.</p>
           </div>
 
+          <div id="creator-bulk-bar" class="bulk-bar" role="toolbar" aria-label="Selected songs" hidden></div>
           <div id="creator-selected-list" class="track-list scroll-list creator-playlist-list"></div>
           <p class="creator-hint" id="creator-reorder-hint">Drag the ⠿ handle to reorder, or use ↑ ↓. Press ▶ to preview a song.</p>
 
@@ -668,6 +683,11 @@
       </div>
       <p id="template-undo-focus" class="template-undo" role="status" hidden></p>
 
+      <div class="creator-templates quick-packs" id="focus-packs" aria-label="Era and mood packs for focus songs">
+        <span class="creator-templates-label">Era and mood packs:</span>
+        <span id="focus-pack-buttons" class="creator-chip-row"></span>
+      </div>
+
       <section class="card milestone-picks" id="milestone-picks" aria-labelledby="milestone-picks-heading">
         <div class="card-head">
           <div>
@@ -710,6 +730,17 @@
               <button id="btn-focus-search" class="btn btn-primary" type="button">Search</button>
             </div>
             <div id="focus-search-results" class="track-list scroll-list" style="max-height:240px;"></div>
+            <div class="btn-row" style="margin-top:8px;">
+              <button id="btn-focus-paste" class="btn btn-sm" type="button">Paste a list</button>
+            </div>
+            <details class="favorites-block" id="focus-favorites" open>
+              <summary>Favorite supporting songs <span id="focus-favorites-count" class="pack-count">0</span></summary>
+              <div class="favorites-head">
+                <p class="creator-hint">Tap the star next to a song to keep it here.</p>
+                <button id="btn-focus-add-all-favorites" class="btn btn-sm" type="button">Add all favorites</button>
+              </div>
+              <div id="focus-favorites-list" class="track-list favorites-list"></div>
+            </details>
             <details class="creator-manual" style="margin-top:8px;">
               <summary>Add a supporting song manually (offline export)</summary>
               <div class="creator-manual-fields">
@@ -729,8 +760,9 @@
 
             <div class="card-head" style="margin-top:16px;">
               <h3 class="card-title">4. Selected Supporting Songs</h3>
-              <button id="btn-focus-clear-support" class="btn btn-ghost btn-sm" type="button">Clear</button>
+              <span class="btn-row"><button id="btn-focus-support-undo" class="btn btn-ghost btn-sm" type="button" disabled>Undo</button><button id="btn-focus-clear-support" class="btn btn-ghost btn-sm" type="button">Clear</button></span>
             </div>
+            <div id="focus-bulk-bar" class="bulk-bar" role="toolbar" aria-label="Selected supporting songs" hidden></div>
             <div id="focus-support-list" class="track-list"></div>
 
             <div class="form-grid" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--line);">
@@ -857,6 +889,33 @@
       <div class="modal-foot">
         <button id="btn-confirm-cancel" class="btn" type="button">Cancel</button>
         <button id="btn-confirm-ok" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-paste" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-paste-title">
+    <div class="modal-box paste-modal-box">
+      <div class="modal-head">
+        <h3 id="modal-paste-title">Paste a list</h3>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modal-paste" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="card-sub" id="paste-intro" style="margin-bottom:8px;">Paste Spotify links or song titles, one per line.</p>
+      <label class="sr-only" for="paste-text">Songs to add, one per line</label>
+      <textarea id="paste-text" class="input paste-text" rows="6" placeholder="WHO
+https://open.spotify.com/track/...
+Dynamite - BTS"></textarea>
+      <div class="btn-row" style="margin:8px 0;">
+        <button id="btn-paste-check" class="btn btn-primary btn-sm" type="button">Check list</button>
+        <span id="paste-summary" class="paste-summary" role="status"></span>
+      </div>
+      <div id="paste-preview" class="track-list scroll-list paste-preview" hidden></div>
+      <label class="creator-switch paste-unmatched-option" id="paste-unmatched-wrap" hidden>
+        <input id="paste-include-unmatched" type="checkbox">
+        <span>Also add unmatched lines as typed-in songs</span>
+      </label>
+      <div class="modal-foot">
+        <button class="btn" data-close-modal="modal-paste" type="button">Cancel</button>
+        <button id="btn-paste-add" class="btn btn-primary" type="button" disabled>Add songs</button>
       </div>
     </div>
   </div>
