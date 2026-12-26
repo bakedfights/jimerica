@@ -602,3 +602,36 @@ html[data-theme="dark"] .creator-breakdown-other { background: #6f9bea; }
 @media (max-width: 600px) {
   .creator-col-playlist .track-row { grid-template-columns: 16px 16px 18px 34px minmax(0, 1fr) auto; }
 }
+
+/* Batch 3: locked songs, artist spacing, recently used, redo, do-not-use list */
+.lock-btn { white-space: nowrap; }
+.lock-btn[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); font-weight: 700; }
+.track-row.is-locked { border-left: 3px solid var(--gold); }
+.locked-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); font-size: 0.68rem; font-weight: 700; vertical-align: middle; }
+.recent-block .favorites-list .track-row, .creator-col .recent-block .favorites-list .track-row { grid-template-columns: minmax(0, 1fr) auto; }
+.dnu-add-row { display: flex; gap: 6px; margin: 6px 0; }
+.dnu-add-row .input { flex: 1 1 auto; min-width: 0; }
+.dnu-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.dnu-item { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--bg-subtle); font-size: 0.8rem; max-width: 100%; }
+.dnu-item span { overflow-wrap: anywhere; }
+.dnu-item .dnu-kind { color: var(--muted); font-size: 0.72rem; }
+.dnu-remove { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.85rem; padding: 2px 6px; border-radius: 999px; }
+.dnu-remove:hover { color: var(--red); }
+.dnu-empty { font-size: 0.8rem; color: var(--muted); }
+.dnu-flag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--red-soft); color: var(--red); font-size: 0.68rem; font-weight: 700; white-space: nowrap; vertical-align: middle; }
+.track-row.is-dnu { border-left: 3px solid var(--red); }
+.dnu-btn { white-space: nowrap; }
+.paste-status.dnu { color: var(--red); }
+@media (max-width: 600px) {
+  .creator-col-playlist .track-right { flex-wrap: wrap; }
+}
+/* Batch 3 layout fix: on phones, playlist controls go under the song title so Lock doesn't squeeze it */
+@media (max-width: 600px) {
+  .creator-col-playlist .track-row { grid-template-columns: 16px 16px 18px 34px minmax(0, 1fr); }
+  .creator-col-playlist .track-row .track-right { grid-column: 2 / -1; justify-content: flex-start; flex-wrap: wrap; padding-left: 0; }
+}
+/* Other Songs rows: number, cover and title on top, buttons on a line below so titles stay readable */
+.creator-col-other .creator-pick-list .track-row { grid-template-columns: 22px 36px minmax(0, 1fr); }
+.creator-col-other .creator-pick-list .track-right { grid-column: 2 / -1; justify-content: flex-start; flex-wrap: wrap; }
+#focus-search-results .track-row { grid-template-columns: auto minmax(0, 1fr); }
+#focus-search-results .track-right { grid-column: 2 / -1; justify-content: flex-start; flex-wrap: wrap; }

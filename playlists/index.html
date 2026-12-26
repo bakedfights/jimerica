@@ -293,6 +293,27 @@
             </div>
             <div id="creator-favorites-list" class="track-list favorites-list"></div>
           </details>
+          <details class="favorites-block recent-block" id="creator-recent">
+            <summary>Recently used <span id="creator-recent-count" class="pack-count">0</span></summary>
+            <div class="favorites-head">
+              <p class="creator-hint">The last 15 songs you added, newest first.</p>
+              <button id="btn-creator-clear-recent" class="btn btn-sm" type="button">Clear history</button>
+            </div>
+            <div id="creator-recent-list" class="track-list favorites-list"></div>
+          </details>
+          <details class="favorites-block dnu-block" id="creator-dnu">
+            <summary>Do-not-use list <span id="creator-dnu-count" class="pack-count">0</span></summary>
+            <p class="creator-hint">Songs and artists here are skipped by era and mood packs, starter templates and Add all favorites, and flagged in search results and Paste a list.</p>
+            <div class="dnu-add-row">
+              <input id="creator-dnu-song" class="input" type="text" placeholder="Song title" aria-label="Song to add to your Do-not-use list" autocomplete="off">
+              <button id="btn-creator-dnu-add-song" class="btn btn-sm" type="button" data-dnu-add-song="creator">Add song</button>
+            </div>
+            <div class="dnu-add-row">
+              <input id="creator-dnu-artist" class="input" type="text" placeholder="Artist name" aria-label="Artist to add to your Do-not-use list" autocomplete="off">
+              <button id="btn-creator-dnu-add-artist" class="btn btn-sm" type="button" data-dnu-add-artist="creator">Add artist</button>
+            </div>
+            <div id="creator-dnu-list" class="dnu-list"></div>
+          </details>
           <details class="creator-manual">
             <summary>Add a song by typing it in</summary>
             <div class="creator-manual-fields">
@@ -313,6 +334,7 @@
             </div>
             <div class="btn-row">
               <button id="btn-creator-undo" class="btn btn-ghost btn-sm" type="button" disabled>Undo</button>
+              <button id="btn-creator-redo" class="btn btn-ghost btn-sm" type="button" disabled>Redo</button>
               <button id="btn-creator-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
             </div>
           </div>
@@ -341,7 +363,7 @@
 
           <div id="creator-bulk-bar" class="bulk-bar" role="toolbar" aria-label="Selected songs" hidden></div>
           <div id="creator-selected-list" class="track-list scroll-list creator-playlist-list"></div>
-          <p class="creator-hint" id="creator-reorder-hint">Drag the ⠿ handle to reorder, or use ↑ ↓. Press ▶ to preview a song.</p>
+          <p class="creator-hint" id="creator-reorder-hint">Drag the ⠿ handle to reorder, or use ↑ ↓. Press ▶ to preview a song. Lock keeps a song in its spot when you shuffle, mix or space out.</p>
 
           <div id="creator-preview-panel" class="creator-preview-panel" hidden aria-live="polite">
             <div class="creator-preview-head">
@@ -411,6 +433,15 @@
               <div class="creator-tool-row">
                 <button id="btn-creator-space-out" class="btn btn-sm" type="button" disabled>Space out</button>
                 <span class="creator-hint">Too close means fewer than 3 songs between copies of the same song (0 songs between is back-to-back). Space out keeps every copy.</span>
+              </div>
+            </div>
+            <div class="creator-tool-block" id="creator-artist-spacing-block">
+              <span class="creator-inline-label">Artist spacing check</span>
+              <p class="creator-hint" id="creator-artist-spacing-status" aria-live="polite"></p>
+              <ul id="creator-artist-spacing-list" class="creator-spacing-list" hidden></ul>
+              <div class="creator-tool-row">
+                <button id="btn-creator-fix-artist-spacing" class="btn btn-sm" type="button" disabled>Fix artist spacing</button>
+                <span class="creator-hint">Looks for songs by the same supporting artist sitting back-to-back. Fix artist spacing keeps locked songs and Jimin songs where they are when it can.</span>
               </div>
             </div>
             <div class="creator-tool-block" id="creator-session-block">
@@ -741,6 +772,27 @@
               </div>
               <div id="focus-favorites-list" class="track-list favorites-list"></div>
             </details>
+            <details class="favorites-block recent-block" id="focus-recent">
+              <summary>Recently used <span id="focus-recent-count" class="pack-count">0</span></summary>
+              <div class="favorites-head">
+                <p class="creator-hint">The last 15 songs you added, newest first.</p>
+                <button id="btn-focus-clear-recent" class="btn btn-sm" type="button">Clear history</button>
+              </div>
+              <div id="focus-recent-list" class="track-list favorites-list"></div>
+            </details>
+            <details class="favorites-block dnu-block" id="focus-dnu">
+              <summary>Do-not-use list <span id="focus-dnu-count" class="pack-count">0</span></summary>
+              <p class="creator-hint">Songs and artists here are skipped by era and mood packs and Add all favorites, and flagged in search results and Paste a list.</p>
+              <div class="dnu-add-row">
+                <input id="focus-dnu-song" class="input" type="text" placeholder="Song title" aria-label="Song to add to your Do-not-use list" autocomplete="off">
+                <button class="btn btn-sm" type="button" data-dnu-add-song="focus">Add song</button>
+              </div>
+              <div class="dnu-add-row">
+                <input id="focus-dnu-artist" class="input" type="text" placeholder="Artist name" aria-label="Artist to add to your Do-not-use list" autocomplete="off">
+                <button class="btn btn-sm" type="button" data-dnu-add-artist="focus">Add artist</button>
+              </div>
+              <div id="focus-dnu-list" class="dnu-list"></div>
+            </details>
             <details class="creator-manual" style="margin-top:8px;">
               <summary>Add a supporting song manually (offline export)</summary>
               <div class="creator-manual-fields">
@@ -760,7 +812,7 @@
 
             <div class="card-head" style="margin-top:16px;">
               <h3 class="card-title">4. Selected Supporting Songs</h3>
-              <span class="btn-row"><button id="btn-focus-support-undo" class="btn btn-ghost btn-sm" type="button" disabled>Undo</button><button id="btn-focus-clear-support" class="btn btn-ghost btn-sm" type="button">Clear</button></span>
+              <span class="btn-row"><button id="btn-focus-support-undo" class="btn btn-ghost btn-sm" type="button" disabled>Undo</button><button id="btn-focus-support-redo" class="btn btn-ghost btn-sm" type="button" disabled>Redo</button><button id="btn-focus-clear-support" class="btn btn-ghost btn-sm" type="button">Clear</button></span>
             </div>
             <div id="focus-bulk-bar" class="bulk-bar" role="toolbar" aria-label="Selected supporting songs" hidden></div>
             <div id="focus-support-list" class="track-list"></div>

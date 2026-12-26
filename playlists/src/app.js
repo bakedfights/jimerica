@@ -138,6 +138,26 @@ import {
   spotifyTrackIdFromLine,
   toggleFavorite
 } from "./batch2-tools.js?v=20261221-0821";
+import {
+  addDoNotUse,
+  artistSpacingSummary,
+  checkArtistSpacing,
+  clearRecent,
+  doNotUseReason,
+  fixArtistSpacing,
+  isLocked,
+  keepLockedInPlace,
+  loadDoNotUse,
+  loadRecent,
+  lockedCount,
+  rememberRecent,
+  removeDoNotUse,
+  setLockedAt,
+  shuffleKeepingLocked,
+  skippedNote,
+  spaceFocusSupportingArtists,
+  splitDoNotUse
+} from "./batch3-tools.js?v=20261221-0821";
 import { DEMO_CATALOG as DEMO_SONGS_FOR_PASTE } from "./mock-spotify.js?v=20261221-0821";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
@@ -597,16 +617,31 @@ function loadMoreButtonHtml(id) {
 }
 
 /** Save the current playlist so Undo can bring it back. */
+const creatorRedo = [];
+
 function pushCreatorUndo() {
   state.creatorUndo.push(state.creatorSelected.map(t => ({ ...t })));
   if (state.creatorUndo.length > CREATOR_UNDO_LIMIT) state.creatorUndo.shift();
+  creatorRedo.length = 0;
 }
 
 function undoCreatorChange() {
   if (!state.creatorUndo.length) return;
+  creatorRedo.push(state.creatorSelected.map(t => ({ ...t })));
   state.creatorSelected = state.creatorUndo.pop();
+  creatorSelection.clear();
   renderCreatorSelected();
   toast("Undid the last change.", "info");
+}
+
+function redoCreatorChange() {
+  if (!creatorRedo.length) return;
+  state.creatorUndo.push(state.creatorSelected.map(t => ({ ...t })));
+  if (state.creatorUndo.length > CREATOR_UNDO_LIMIT) state.creatorUndo.shift();
+  state.creatorSelected = creatorRedo.pop();
+  creatorSelection.clear();
+  renderCreatorSelected();
+  toast("Redid the change.", "info");
 }
 
 /** Cover art from Spotify when the track has it; otherwise a plain placeholder. */
@@ -728,6 +763,7 @@ function renderCreatorJiminList() {
 
 function addSongsToCreator(tracks, message) {
   if (!tracks.length) return;
+  rememberAddedSongs(tracks);
   pushCreatorUndo();
   for (const t of tracks) state.creatorSelected.push({ ...t });
   renderCreatorSelected();
@@ -791,8 +827,13 @@ function useCreatorStarter(id) {
   const tp = STARTER_TEMPLATES.find(x => x.id === id);
   if (!tp) return;
   const base = state.creatorJiminTracks.length ? state.creatorJiminTracks : jiminCatalogTracks();
-  const tracks = buildStarterTemplate(tp, base);
-  if (!tracks.length) return toast("That starter template isn't available right now.", "error");
+  const built = buildStarterTemplate(tp, base);
+  if (!built.length) return toast("That starter template isn't available right now.", "error");
+  const dnuSplit = splitDoNotUse(built, doNotUseList);
+  const tracks = dnuSplit.kept;
+  const skipNote = skippedNote(dnuSplit.skipped.length);
+  if (!tracks.length) return toast("Every song in " + tp.name + " is on your Do-not-use list, so nothing was applied.", "error");
+  rememberAddedSongs(tracks);
   pushCreatorUndo();
   state.creatorSelected = tracks;
   const nameEl = $("#cr-name");
@@ -801,7 +842,7 @@ function useCreatorStarter(id) {
     nameEl.value = tp.name;
   }
   renderCreatorSelected();
-  toast("Applied template " + tp.name + " (" + tracks.length + " songs). Undo available.", "success");
+  toast("Applied template " + tp.name + " (" + tracks.length + " songs). Undo available." + (skipNote ? " " + skipNote : ""), "success");
 }
 
 /* ---------- Streaming spacing check ---------- */
@@ -835,7 +876,7 @@ function renderCreatorSpacing() {
 function spaceOutCreatorPlaylist() {
   const list = state.creatorSelected;
   if (!checkSpacing(list, MIN_SONGS_BETWEEN).pairs.length) return;
-  const next = spaceOutTracks(list);
+  const next = keepLockedInPlace(list, spaceOutTracks(list));
   pushCreatorUndo();
   state.creatorSelected = next;
   renderCreatorSelected();
@@ -1047,14 +1088,14 @@ function renderCreatorResults(heading = "") {
   const headerHtml = heading ? '<div class="badge badge-gold" style="align-self:flex-start; margin-bottom:4px;">' + esc(heading) + '</div>' : "";
   const more = state.creatorPager && state.creatorPager.queries.some(e => !e.done);
   wrap.innerHTML = headerHtml + state.creatorResults.map((t, idx) =>
-    '<div class="track-row">' +
+    '<div class="track-row' + (doNotUseReason(t, doNotUseList) ? " is-dnu" : "") + '">' +
       '<span class="track-num">' + (idx + 1) + '</span>' +
       coverHtml(t) +
       '<div class="track-info">' +
-        '<div class="track-title">' + esc(trackDisplayTitle(t)) + '</div>' +
+        '<div class="track-title">' + esc(trackDisplayTitle(t)) + doNotUseFlagHtml(t) + '</div>' +
         '<div class="track-sub">' + esc(t.artist) + (t.album ? " · " + esc(t.album) : "") + (t.release_date ? " (" + esc(t.release_date.slice(0, 4)) + ")" : "") + '</div>' +
       '</div>' +
-      '<div class="track-right">' + inPlaylistBadge(t) + previewButtonHtml(t, "results", idx) + favButtonHtml(t, "creator-results", idx) +
+      '<div class="track-right">' + inPlaylistBadge(t) + previewButtonHtml(t, "results", idx) + favButtonHtml(t, "creator-results", idx) + doNotUseButtonHtml(t, "creator-results", idx) +
         '<button class="btn btn-sm" data-cr-add="' + idx + '" type="button" aria-label="Add ' + esc(trackDisplayTitle(t)) + '">+ Add</button>' +
       '</div>' +
     '</div>'
@@ -1116,21 +1157,24 @@ function renderCreatorSelected() {
   if (mobileCount) mobileCount.textContent = n + (n === 1 ? " song" : " songs");
   const undoBtn = $("#btn-creator-undo");
   if (undoBtn) undoBtn.disabled = !state.creatorUndo.length;
+  const redoBtn = $("#btn-creator-redo");
+  if (redoBtn) redoBtn.disabled = !creatorRedo.length;
 
   if (!n) {
     wrap.innerHTML = '<div class="empty-state">Your playlist is empty. Press + Add next to any song, or pick a ready-made playlist.</div>';
   } else {
     wrap.innerHTML = state.creatorSelected.map((t, idx) =>
-      '<div class="track-row' + (creatorSelection.has(idx) ? " is-selected" : "") + '" data-cr-row="' + idx + '">' +
+      '<div class="track-row' + (creatorSelection.has(idx) ? " is-selected" : "") + (isLocked(t) ? " is-locked" : "") + '" data-cr-row="' + idx + '">' +
         '<input class="bulk-check" type="checkbox" data-cr-select="' + idx + '" aria-label="Select ' + esc(trackDisplayTitle(t)) + ' (song ' + (idx + 1) + ')"' + (creatorSelection.has(idx) ? " checked" : "") + '>' +
         '<span class="creator-drag" draggable="true" data-cr-drag="' + idx + '" title="Drag to reorder" aria-hidden="true">⠿</span>' +
         '<span class="track-num">' + (idx + 1) + '</span>' +
         coverHtml(t) +
         '<div class="track-info">' +
-          '<div class="track-title">' + esc(trackDisplayTitle(t)) + '</div>' +
+          '<div class="track-title">' + esc(trackDisplayTitle(t)) + (isLocked(t) ? '<span class="locked-tag">Locked</span>' : "") + '</div>' +
           '<div class="track-sub">' + esc(t.artist) + '</div>' +
         '</div>' +
         '<div class="track-right">' + previewButtonHtml(t, "playlist", idx) +
+          '<button class="btn btn-ghost btn-sm lock-btn" data-cr-lock="' + idx + '" type="button" aria-pressed="' + (isLocked(t) ? "true" : "false") + '" title="' + (isLocked(t) ? "Unlock this song so it can move when you shuffle" : "Lock this song in place when you shuffle, mix or space out") + '" aria-label="' + (isLocked(t) ? "Unlock " : "Lock ") + esc(trackDisplayTitle(t)) + ' (song ' + (idx + 1) + ')">' + (isLocked(t) ? "Unlock" : "Lock") + '</button>' +
           '<button class="btn btn-ghost btn-sm" data-cr-up="' + idx + '" type="button" title="Move up" aria-label="Move up">↑</button>' +
           '<button class="btn btn-ghost btn-sm" data-cr-down="' + idx + '" type="button" title="Move down" aria-label="Move down">↓</button>' +
           '<button class="btn btn-ghost btn-sm" data-cr-rm="' + idx + '" type="button" title="Remove" aria-label="Remove ' + esc(trackDisplayTitle(t)) + '">✕</button>' +
@@ -1146,6 +1190,7 @@ function renderCreatorSelected() {
   renderCreatorTargetStatus();
   renderCreatorRepeats();
   renderCreatorSpacing();
+  renderCreatorArtistSpacing();
   renderCreatorBreakdown();
   renderCreatorSession();
   renderCreatorSwap();
@@ -1170,7 +1215,7 @@ function mixCreatorPlaylist() {
   if (!hasJimin || !hasOther) return toast("Add at least one Jimin song and one other song to mix.", "error");
   const between = Math.max(0, Math.min(20, Math.floor(Number($("#creator-mix-between").value) || 0)));
   pushCreatorUndo();
-  state.creatorSelected = mixJiminWithOthers(list, between, trackIsJimin);
+  state.creatorSelected = keepLockedInPlace(list, mixJiminWithOthers(list, between, trackIsJimin));
   renderCreatorSelected();
   toast("Mixed: " + between + " other song" + (between === 1 ? "" : "s") + " between Jimin songs.", "success");
 }
@@ -1178,9 +1223,11 @@ function mixCreatorPlaylist() {
 function shuffleCreatorPlaylist() {
   if (state.creatorSelected.length < 2) return toast("Add at least two songs to shuffle.", "error");
   pushCreatorUndo();
-  state.creatorSelected = shuffleTracks(state.creatorSelected);
+  const locked = lockedCount(state.creatorSelected);
+  if (locked >= state.creatorSelected.length - 1) return toast("All or all but one of your songs are locked, so there's nothing to shuffle.", "error");
+  state.creatorSelected = shuffleKeepingLocked(state.creatorSelected);
   renderCreatorSelected();
-  toast("Shuffled your playlist.", "success");
+  toast(locked ? "Shuffled your playlist. " + locked + " locked song" + (locked === 1 ? "" : "s") + " stayed in place." : "Shuffled your playlist.", "success");
 }
 
 function repeatCreatorSong() {
@@ -1210,6 +1257,7 @@ function loadCreatorTracklistFromLink() {
   }
   state.creatorSelected = data.tracks;
   state.creatorUndo = [];
+  creatorRedo.length = 0;
   if (data.name) $("#cr-name").value = data.name;
   const noteField = $("#cr-creator-note");
   if (noteField) noteField.value = data.note || "";
@@ -2181,13 +2229,16 @@ function renderFocusWorkspace() {
   const supportingBetween = Number($("#focus-spacing").value);
   const cycleSupporting = $("#focus-cycle").value === "true";
 
-  const autoPreview = buildTrackFocusPlaylist({
+  const builtPreview = buildTrackFocusPlaylist({
     focusItems: state.focusItems,
     supportingTracks: state.focusSupporting,
     placement,
     supportingBetween,
     cycleSupporting
   });
+  // Keep the same supporting artist from landing back-to-back when another artist can go between.
+  const spacedTracks = spaceFocusSupportingArtists(builtPreview.tracks, trackIsJimin);
+  const autoPreview = spacedTracks.every((t, i) => t === builtPreview.tracks[i]) ? builtPreview : summarizeFocusTracks(spacedTracks, { focusBreakdown: builtPreview.focusBreakdown });
   const custom = Array.isArray(state.focusCustomOrder) && state.focusCustomOrder.length === autoPreview.tracks.length && autoPreview.tracks.length > 0;
   if (!custom) state.focusCustomOrder = null;
   const preview = custom ? summarizeFocusTracks(state.focusCustomOrder, { focusBreakdown: autoPreview.focusBreakdown }) : autoPreview;
@@ -2355,15 +2406,15 @@ function renderFocusSearchResults(tracks) {
   }
   const more = state.focusPager && !state.focusPager.done;
   wrap.innerHTML = tracks.map((t, idx) => `
-    <div class="track-row">
+    <div class="track-row${doNotUseReason(t, doNotUseList) ? " is-dnu" : ""}">
       ${trackArtHtml(t)}
       <div class="track-info">
-        <div class="track-title">${esc(trackDisplayTitle(t))}</div>
+        <div class="track-title">${esc(trackDisplayTitle(t))}${doNotUseFlagHtml(t)}</div>
         <div class="track-sub">${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ""}</div>
       </div>
       <div class="track-right">
         <span class="track-dur">${trackDurationLabel(t)}</span>
-        ${favButtonHtml(t, "focus-results", idx)}
+        ${favButtonHtml(t, "focus-results", idx)}${doNotUseButtonHtml(t, "focus-results", idx)}
         <button class="btn btn-primary btn-sm" data-fs-support="${idx}" type="button">+ Support</button>
       </div>
     </div>
@@ -3184,8 +3235,10 @@ function wireEvents() {
     if (sBtn) {
       const t = list[Number(sBtn.dataset.fjSupport)];
       if (t) {
+        pushFocusSupportUndo();
         resetFocusCustomOrder();
         state.focusSupporting.push({ ...t });
+        rememberAddedSongs([t]);
         renderFocusWorkspace();
       }
     }
@@ -3200,11 +3253,13 @@ function wireEvents() {
     const title = ($("#focus-manual-title").value || "").trim();
     const artist = ($("#focus-manual-artist").value || "").trim() || "Unknown Artist";
     if (!title) return toast("Enter a song title first.", "error");
+    pushFocusSupportUndo();
     resetFocusCustomOrder();
     state.focusSupporting.push({
       id: null, uri: null, name: title, artists: [artist], artist,
       album: "", duration_ms: 195000, is_playable: true
     });
+    rememberAddedSongs([state.focusSupporting[state.focusSupporting.length - 1]]);
     $("#focus-manual-title").value = "";
     renderFocusWorkspace();
   });
@@ -3214,8 +3269,10 @@ function wireEvents() {
     if (sBtn) {
       const t = state.focusSearchResults[Number(sBtn.dataset.fsSupport)];
       if (t) {
+        pushFocusSupportUndo();
         resetFocusCustomOrder();
         state.focusSupporting.push({ ...t });
+        rememberAddedSongs([t]);
         renderFocusWorkspace();
       }
     }
@@ -3256,6 +3313,7 @@ function wireEvents() {
   $("#focus-support-list").addEventListener("click", (e) => {
     const rm = e.target.closest("[data-sup-rm]");
     if (rm) {
+      pushFocusSupportUndo();
       state.focusSupporting.splice(Number(rm.dataset.supRm), 1);
       resetFocusCustomOrder();
       renderFocusWorkspace();
@@ -3263,6 +3321,7 @@ function wireEvents() {
   });
 
   $("#btn-focus-clear-support").addEventListener("click", () => {
+    if (state.focusSupporting.length) pushFocusSupportUndo();
     state.focusSupporting = [];
     resetFocusCustomOrder();
     renderFocusWorkspace();
@@ -3482,6 +3541,7 @@ function offerDrafts() {
 function applyCreatorDraft(data) {
   state.creatorSelected = data.tracks.map(t => ({ ...t }));
   state.creatorUndo = [];
+  creatorRedo.length = 0;
   state.creatorImported = data.imported ? { ...data.imported } : null;
   $("#cr-name").value = data.name;
   $("#cr-description").value = data.description;
@@ -3851,7 +3911,11 @@ function bulkBarHtml(kind, count, total) {
     '<button class="btn btn-sm" type="button" data-bulk="clear" data-bulk-kind="' + kind + '">Clear</button>' +
     '<button class="btn btn-sm" type="button" data-bulk="up" data-bulk-kind="' + kind + '" aria-label="Move selected up">Move up</button>' +
     '<button class="btn btn-sm" type="button" data-bulk="down" data-bulk-kind="' + kind + '" aria-label="Move selected down">Move down</button>' +
-    '<button class="btn btn-sm" type="button" data-bulk="remove" data-bulk-kind="' + kind + '">Remove selected</button>';
+    '<button class="btn btn-sm" type="button" data-bulk="remove" data-bulk-kind="' + kind + '">Remove selected</button>' +
+    (kind === "creator"
+      ? '<button class="btn btn-sm" type="button" data-bulk="lock" data-bulk-kind="creator">Lock selected</button>' +
+        '<button class="btn btn-sm" type="button" data-bulk="unlock" data-bulk-kind="creator">Unlock selected</button>'
+      : "");
 }
 
 function renderCreatorBulkBar() {
@@ -3865,6 +3929,8 @@ function renderCreatorBulkBar() {
 function renderFocusBulkBar() {
   const undoBtn = $("#btn-focus-support-undo");
   if (undoBtn) undoBtn.disabled = !focusSupportUndo.length;
+  const redoBtn = $("#btn-focus-support-redo");
+  if (redoBtn) redoBtn.disabled = !focusSupportRedo.length;
   const bar = $("#focus-bulk-bar");
   if (!bar) return;
   pruneSelection(focusSupportSelection, state.focusSupporting.length);
@@ -3874,12 +3940,15 @@ function renderFocusBulkBar() {
 
 /* Focus supporting songs have no undo stack, so keep a few snapshots for bulk changes and packs. */
 const focusSupportUndo = [];
+const focusSupportRedo = [];
 function pushFocusSupportUndo() {
   focusSupportUndo.push(state.focusSupporting.map(t => ({ ...t })));
   if (focusSupportUndo.length > 20) focusSupportUndo.shift();
+  focusSupportRedo.length = 0;
 }
 function undoFocusSupport() {
   if (!focusSupportUndo.length) return;
+  focusSupportRedo.push(state.focusSupporting.map(t => ({ ...t })));
   state.focusSupporting = focusSupportUndo.pop();
   focusSupportSelection.clear();
   resetFocusCustomOrder();
@@ -3907,6 +3976,15 @@ function runBulkAction(kind, action) {
     else state.focusSupporting = res.list;
     sel.clear();
     for (const i of res.selected) sel.add(i);
+  } else if ((action === "lock" || action === "unlock") && isCreator) {
+    if (!sel.size) return;
+    const want = action === "lock";
+    const targets = [...sel].filter(i => list[i] && isLocked(list[i]) !== want);
+    if (targets.length) {
+      pushCreatorUndo();
+      state.creatorSelected = setLockedAt(list, targets, want);
+    }
+    toast((want ? "Locked " : "Unlocked ") + sel.size + " selected song" + (sel.size === 1 ? "" : "s") + ".", "info");
   } else if (action === "remove") {
     if (!sel.size) return;
     const n = sel.size;
@@ -3934,9 +4012,9 @@ function favButtonHtml(t, list, idx) {
 function favoritesListHtml(kind) {
   if (!favoriteSongs.length) return '<div class="empty-state">No favorites yet.</div>';
   return favoriteSongs.map((t, idx) =>
-    '<div class="track-row">' +
+    '<div class="track-row' + (doNotUseReason(t, doNotUseList) ? " is-dnu" : "") + '">' +
       '<div class="track-info">' +
-        '<div class="track-title">' + esc(trackDisplayTitle(t)) + '</div>' +
+        '<div class="track-title">' + esc(trackDisplayTitle(t)) + doNotUseFlagHtml(t) + '</div>' +
         '<div class="track-sub">' + esc(t.artist) + '</div>' +
       '</div>' +
       '<div class="track-right">' +
@@ -3987,16 +4065,24 @@ function toggleFavoriteSong(t) {
   toast((res.added ? "Added " : "Removed ") + trackDisplayTitle(t) + (res.added ? " to" : " from") + " favorite supporting songs.", "success");
 }
 
-function addFavoritesTo(kind, songs) {
+function addFavoritesTo(kind, songs, { skipDoNotUse = false } = {}) {
   if (!songs.length) return toast("No favorite supporting songs yet.", "error");
+  let note = "";
+  if (skipDoNotUse) {
+    const split = splitDoNotUse(songs, doNotUseList);
+    note = skippedNote(split.skipped.length);
+    songs = split.kept;
+    if (!songs.length) return toast("Every favorite song is on your Do-not-use list, so nothing was added.", "info");
+  }
   if (kind === "creator") {
-    addSongsToCreator(songs, "Added " + songs.length + " favorite song" + (songs.length === 1 ? "" : "s") + " to your playlist.");
+    addSongsToCreator(songs, "Added " + songs.length + " favorite song" + (songs.length === 1 ? "" : "s") + " to your playlist." + (note ? " " + note : ""));
   } else {
+    rememberAddedSongs(songs);
     pushFocusSupportUndo();
     resetFocusCustomOrder();
     for (const t of songs) state.focusSupporting.push({ ...t });
     renderFocusWorkspace();
-    toast("Added " + songs.length + " favorite song" + (songs.length === 1 ? "" : "s") + " as supporting songs.", "success");
+    toast("Added " + songs.length + " favorite song" + (songs.length === 1 ? "" : "s") + " as supporting songs." + (note ? " " + note : ""), "success");
   }
 }
 
@@ -4025,26 +4111,32 @@ function renderPackButtons() {
 function applyPack(kind, id) {
   const pk = QUICK_PACKS.find(p => p.id === id);
   if (!pk) return;
-  const songs = packTracks(pk, packCatalog());
-  if (!songs.length) return toast("That pack isn't available right now.", "error");
+  const packSongs = packTracks(pk, packCatalog());
+  if (!packSongs.length) return toast("That pack isn't available right now.", "error");
+  const dnuSplit = splitDoNotUse(packSongs, doNotUseList);
+  const songs = dnuSplit.kept;
+  const dnuNote = skippedNote(dnuSplit.skipped.length);
+  if (!songs.length) return toast("Every song in " + pk.name + " is on your Do-not-use list, so nothing was added.", "info");
   if (kind === "creator") {
     const res = addMissingSongs(state.creatorSelected, songs);
-    if (!res.added) return toast("All " + pk.name + " songs are already in your playlist.", "info");
+    if (!res.added) return toast("All " + pk.name + " songs are already in your playlist." + (dnuNote ? " " + dnuNote : ""), "info");
+    rememberAddedSongs(songs);
     pushCreatorUndo();
     state.creatorSelected = res.list;
     renderCreatorSelected();
-    toast("Added " + res.added + " song" + (res.added === 1 ? "" : "s") + " from " + pk.name + (res.skipped ? " (" + res.skipped + " already there)" : "") + ". Undo available.", "success");
+    toast("Added " + res.added + " song" + (res.added === 1 ? "" : "s") + " from " + pk.name + (res.skipped ? " (" + res.skipped + " already there)" : "") + ". Undo available." + (dnuNote ? " " + dnuNote : ""), "success");
     return;
   }
   // Track Focus: pack songs become focus songs with the default 5 copies, skipping ones already picked.
   const have = new Set(state.focusItems.map(fi => fi.track.uri || fi.track.id));
   const fresh = songs.filter(t => !have.has(t.uri || t.id));
-  if (!fresh.length) return toast("All " + pk.name + " songs are already focus songs.", "info");
+  if (!fresh.length) return toast("All " + pk.name + " songs are already focus songs." + (dnuNote ? " " + dnuNote : ""), "info");
+  rememberAddedSongs(fresh);
   resetFocusCustomOrder();
   for (const t of fresh) state.focusItems.push({ track: { ...t }, copies: 5 });
   state.focusSkipSeed = false;
   renderFocusWorkspace();
-  toast("Added " + fresh.length + " " + pk.name + " song" + (fresh.length === 1 ? "" : "s") + " as focus songs.", "success");
+  toast("Added " + fresh.length + " " + pk.name + " song" + (fresh.length === 1 ? "" : "s") + " as focus songs." + (dnuNote ? " " + dnuNote : ""), "success");
 }
 
 /* ---------- Paste a list ---------- */
@@ -4126,24 +4218,33 @@ function renderPastePreview() {
   $("#paste-summary").textContent = sum.matched + " of " + sum.total + " line" + (sum.total === 1 ? "" : "s") + " matched" + (sum.unmatched ? ", " + sum.unmatched + " not found" : "") + ".";
   const preview = $("#paste-preview");
   preview.hidden = false;
-  preview.innerHTML = rows.map((r, i) =>
-    '<div class="track-row">' +
+  preview.innerHTML = rows.map((r, i) => {
+    const blocked = pasteRowBlocked(r);
+    return '<div class="track-row' + (blocked ? " is-dnu" : "") + '">' +
       '<span class="track-num">' + (i + 1) + '</span>' +
       '<div class="track-info">' +
         '<div class="track-title">' + esc(r.track ? trackDisplayTitle(r.track) : r.line) + '</div>' +
         '<div class="track-sub">' + esc(r.track ? (r.track.artist || "") : r.line) + (r.track && r.line !== trackDisplayTitle(r.track) ? " · from: " + esc(r.line) : "") + '</div>' +
       '</div>' +
-      '<div class="track-right"><span class="paste-status ' + r.status + '">' + (r.status === "matched" ? "Matched" : "Not found") + '</span></div>' +
-    '</div>'
-  ).join("");
+      '<div class="track-right"><span class="paste-status ' + (blocked ? "dnu" : r.status) + '">' + (blocked ? "On your Do-not-use list" : r.status === "matched" ? "Matched" : "Not found") + '</span></div>' +
+    '</div>';
+  }).join("");
+  const blockedCount = rows.filter(pasteRowBlocked).length;
+  if (blockedCount) $("#paste-summary").textContent += " " + blockedCount + (blockedCount === 1 ? " song is" : " songs are") + " on your Do-not-use list and won't be added.";
   $("#paste-unmatched-wrap").hidden = sum.unmatched === 0;
   updatePasteAddButton();
+}
+
+function pasteRowBlocked(r) {
+  if (r.track) return Boolean(doNotUseReason(r.track, doNotUseList));
+  return Boolean(doNotUseReason({ name: r.line }, doNotUseList));
 }
 
 function pasteRowsToAdd() {
   const include = $("#paste-include-unmatched").checked;
   const out = [];
   for (const r of pasteState.rows) {
+    if (pasteRowBlocked(r)) continue;
     if (r.status === "matched" && r.track) out.push({ ...r.track });
     else if (include && !r.id) out.push(manualTrackFromLine(r.line));
   }
@@ -4164,6 +4265,8 @@ function addPastedSongs() {
   if (pasteState.target === "focus") {
     pushFocusSupportUndo();
     resetFocusCustomOrder();
+    rememberAddedSongs(songs);
+    pushFocusSupportUndo();
     for (const t of songs) state.focusSupporting.push({ ...t });
     renderFocusWorkspace();
     toast("Added " + songs.length + " supporting song" + (songs.length === 1 ? "" : "s") + " from your list.", "success");
@@ -4209,8 +4312,8 @@ function wireBatch2Events() {
     const pack = e.target.closest("[data-pack]");
     if (pack) applyPack(pack.dataset.packKind, pack.dataset.pack);
   });
-  $("#btn-creator-add-all-favorites").addEventListener("click", () => addFavoritesTo("creator", favoriteSongs));
-  $("#btn-focus-add-all-favorites").addEventListener("click", () => addFavoritesTo("focus", favoriteSongs));
+  $("#btn-creator-add-all-favorites").addEventListener("click", () => addFavoritesTo("creator", favoriteSongs, { skipDoNotUse: true }));
+  $("#btn-focus-add-all-favorites").addEventListener("click", () => addFavoritesTo("focus", favoriteSongs, { skipDoNotUse: true }));
   const undoBtn = $("#btn-focus-support-undo");
   if (undoBtn) undoBtn.addEventListener("click", undoFocusSupport);
   $("#btn-creator-paste").addEventListener("click", () => openPasteModal("creator"));
@@ -4230,6 +4333,252 @@ function initBatch2() {
   renderFavorites();
   renderPackButtons();
   wireBatch2Events();
+}
+
+
+/* ==================== BATCH 3: LOCKS, ARTIST SPACING, RECENTLY USED, REDO, DO-NOT-USE LIST ==================== */
+
+let recentSongs = [];
+let doNotUseList = [];
+
+function rememberAddedSongs(tracks) {
+  recentSongs = rememberRecent(tracks);
+  renderRecentSongs();
+}
+
+function recentListHtml(kind) {
+  if (!recentSongs.length) return '<div class="empty-state">No recently used songs yet. Songs you add show up here.</div>';
+  return recentSongs.map((t, idx) =>
+    '<div class="track-row' + (doNotUseReason(t, doNotUseList) ? " is-dnu" : "") + '">' +
+      '<div class="track-info">' +
+        '<div class="track-title">' + esc(trackDisplayTitle(t)) + doNotUseFlagHtml(t) + '</div>' +
+        '<div class="track-sub">' + esc(t.artist) + '</div>' +
+      '</div>' +
+      '<div class="track-right">' +
+        '<button class="btn btn-sm" type="button" data-recent-add="' + idx + '" data-recent-kind="' + kind + '">' + (kind === "focus" ? "+ Support" : "+ Add") + '</button>' +
+      '</div>' +
+    '</div>'
+  ).join("");
+}
+
+function renderRecentSongs() {
+  for (const kind of ["creator", "focus"]) {
+    const list = $("#" + kind + "-recent-list");
+    const count = $("#" + kind + "-recent-count");
+    if (list) list.innerHTML = recentListHtml(kind);
+    if (count) count.textContent = String(recentSongs.length);
+    const clear = $("#btn-" + kind + "-clear-recent");
+    if (clear) clear.disabled = !recentSongs.length;
+  }
+}
+
+function clearRecentSongs() {
+  if (!recentSongs.length) return;
+  recentSongs = clearRecent();
+  renderRecentSongs();
+  toast("Cleared recently used songs.", "info");
+}
+
+/* ---------- Do-not-use list ---------- */
+
+function doNotUseFlagHtml(t) {
+  const why = doNotUseReason(t, doNotUseList);
+  if (!why) return "";
+  return '<span class="dnu-flag" title="' + (why === "artist" ? "This artist is on your Do-not-use list" : "This song is on your Do-not-use list") + '">Do not use</span>';
+}
+
+function doNotUseButtonHtml(t, list, idx) {
+  if (doNotUseReason(t, doNotUseList)) return "";
+  return '<button class="btn btn-ghost btn-sm dnu-btn" type="button" data-dnu-song-list="' + list + '" data-dnu-idx="' + idx + '" title="Add this song to your Do-not-use list" aria-label="Add ' + esc(trackDisplayTitle(t)) + ' to your Do-not-use list">Do not use</button>';
+}
+
+function dnuListHtml() {
+  if (!doNotUseList.length) return '<span class="dnu-empty">Nothing on your Do-not-use list yet.</span>';
+  return doNotUseList.map((e, idx) =>
+    '<span class="dnu-item">' +
+      '<span class="dnu-kind">' + (e.type === "artist" ? "Artist" : "Song") + '</span>' +
+      '<span>' + esc(e.type === "song" ? trackDisplayTitle(e) : e.name) + (e.type === "song" && e.artist ? " · " + esc(e.artist) : "") + '</span>' +
+      '<button class="dnu-remove" type="button" data-dnu-remove="' + idx + '" aria-label="Remove ' + esc(e.name) + ' from your Do-not-use list" title="Remove">✕</button>' +
+    '</span>'
+  ).join("");
+}
+
+function rerenderDoNotUseSpots() {
+  for (const kind of ["creator", "focus"]) {
+    const list = $("#" + kind + "-dnu-list");
+    const count = $("#" + kind + "-dnu-count");
+    if (list) list.innerHTML = dnuListHtml();
+    if (count) count.textContent = String(doNotUseList.length);
+  }
+  renderRecentSongs();
+  renderFavorites();
+  if (state.creatorResults.length) {
+    const badge = $("#creator-results .badge");
+    renderCreatorResults(badge ? badge.textContent : "");
+  }
+  if (state.focusSearchResults.length) renderFocusSearchResults(state.focusSearchResults);
+  const pasteModal = $("#modal-paste");
+  if (pasteState.rows.length && pasteModal && pasteModal.classList.contains("open")) renderPastePreview();
+}
+
+function addDoNotUseEntry(entry) {
+  const res = addDoNotUse(entry);
+  doNotUseList = res.list;
+  rerenderDoNotUseSpots();
+  const label = entry.type === "artist" ? entry.name : trackDisplayTitle(entry);
+  if (res.duplicate) toast(label + " is already on your Do-not-use list.", "info");
+  else if (res.added) toast("Added " + label + " to your Do-not-use list.", "success");
+  return res.added;
+}
+
+function addTypedDoNotUse(kind, type) {
+  const input = $("#" + kind + "-dnu-" + (type === "song" ? "song" : "artist"));
+  const value = (input.value || "").trim();
+  if (!value) return toast(type === "song" ? "Type a song title first." : "Type an artist name first.", "error");
+  if (type === "artist") {
+    addDoNotUseEntry({ type: "artist", name: value });
+  } else {
+    // Match a typed title to a known song so the entry follows its Spotify ID.
+    const pool = [...packCatalog(), ...DEMO_SONGS_FOR_PASTE, ...(state.creatorResults || []), ...(state.focusSearchResults || []), ...favoriteSongs, ...recentSongs];
+    const want = value.toLowerCase();
+    const hit = pool.find(t => trackDisplayTitle(t).toLowerCase() === want || String(t.name || "").toLowerCase() === want);
+    addDoNotUseEntry(hit ? { ...hit, type: "song" } : { type: "song", name: value });
+  }
+  input.value = "";
+}
+
+function doNotUseTrackFromButton(btn) {
+  const idx = Number(btn.dataset.dnuIdx);
+  const list = btn.dataset.dnuSongList;
+  if (list === "creator-results") return state.creatorResults[idx];
+  if (list === "focus-results") return state.focusSearchResults[idx];
+  return null;
+}
+
+/* ---------- Lock songs in place ---------- */
+
+function toggleCreatorLock(idx) {
+  const t = state.creatorSelected[idx];
+  if (!t) return;
+  pushCreatorUndo();
+  state.creatorSelected = setLockedAt(state.creatorSelected, [idx], !isLocked(t));
+  renderCreatorSelected();
+}
+
+/* ---------- Artist spacing ---------- */
+
+function renderCreatorArtistSpacing() {
+  const status = $("#creator-artist-spacing-status");
+  const listEl = $("#creator-artist-spacing-list");
+  const btn = $("#btn-creator-fix-artist-spacing");
+  if (!status || !listEl || !btn) return;
+  const list = state.creatorSelected;
+  const res = checkArtistSpacing(list, trackIsJimin);
+  status.textContent = artistSpacingSummary(res, list);
+  status.className = res.pairs.length ? "creator-hint creator-spacing-warn" : "creator-hint creator-spacing-ok";
+  const shown = res.pairs.slice(0, 8);
+  listEl.innerHTML = shown.map(p =>
+    '<li>' + esc(p.artist) + ': positions ' + p.a + ' and ' + p.b + ' (back-to-back)' + (p.locked ? ', includes a locked song' : '') + '</li>'
+  ).join("") + (res.pairs.length > shown.length ? '<li>and ' + (res.pairs.length - shown.length) + ' more</li>' : "");
+  listEl.hidden = !res.pairs.length;
+  btn.disabled = !res.pairs.length;
+}
+
+function fixCreatorArtistSpacing() {
+  const list = state.creatorSelected;
+  const before = checkArtistSpacing(list, trackIsJimin).pairs.length;
+  if (!before) return;
+  let next = fixArtistSpacing(list, trackIsJimin, { keepJimin: true });
+  let after = checkArtistSpacing(next, trackIsJimin).pairs.length;
+  let movedJimin = false;
+  if (after) {
+    const relaxed = fixArtistSpacing(list, trackIsJimin, { keepJimin: false });
+    const relaxedAfter = checkArtistSpacing(relaxed, trackIsJimin).pairs.length;
+    if (relaxedAfter < after) { next = relaxed; after = relaxedAfter; movedJimin = true; }
+  }
+  const same = next.length === list.length && next.every((t, i) => creatorKey(t) === creatorKey(list[i]));
+  if (same) {
+    return toast("Couldn't separate these songs without moving locked songs. Unlock a song or add songs by another artist.", "info");
+  }
+  pushCreatorUndo();
+  state.creatorSelected = next;
+  renderCreatorSelected();
+  const kept = movedJimin ? "" : " Locked songs and Jimin songs stayed where they were.";
+  if (!after) toast("Fixed artist spacing. No songs by the same supporting artist are back-to-back now." + kept + " Undo brings back the old order.", "success");
+  else toast("Fixed artist spacing as far as possible. " + after + (after === 1 ? " pair is" : " pairs are") + " still back-to-back" + (movedJimin ? "" : " because of locked songs") + ". Undo brings back the old order.", "info");
+}
+
+/* ---------- Redo for Track Focus supporting songs ---------- */
+
+function redoFocusSupport() {
+  if (!focusSupportRedo.length) return;
+  focusSupportUndo.push(state.focusSupporting.map(t => ({ ...t })));
+  state.focusSupporting = focusSupportRedo.pop();
+  focusSupportSelection.clear();
+  resetFocusCustomOrder();
+  renderFocusWorkspace();
+  toast("Redid the change to supporting songs.", "info");
+}
+
+function wireBatch3Events() {
+  document.addEventListener("click", (e) => {
+    const lock = e.target.closest("[data-cr-lock]");
+    if (lock) { toggleCreatorLock(Number(lock.dataset.crLock)); return; }
+    const recent = e.target.closest("[data-recent-add]");
+    if (recent) {
+      const t = recentSongs[Number(recent.dataset.recentAdd)];
+      if (!t) return;
+      if (recent.dataset.recentKind === "focus") {
+        pushFocusSupportUndo();
+        resetFocusCustomOrder();
+        state.focusSupporting.push({ ...t });
+        rememberAddedSongs([t]);
+        renderFocusWorkspace();
+        toast("Added " + trackDisplayTitle(t) + " as a supporting song.", "success");
+      } else {
+        addSongsToCreator([t], "Added " + trackDisplayTitle(t) + " to your playlist.");
+      }
+      return;
+    }
+    const dnuBtn = e.target.closest("[data-dnu-song-list]");
+    if (dnuBtn) {
+      const t = doNotUseTrackFromButton(dnuBtn);
+      if (t) addDoNotUseEntry({ ...t, type: "song" });
+      return;
+    }
+    const rm = e.target.closest("[data-dnu-remove]");
+    if (rm) {
+      const entry = doNotUseList[Number(rm.dataset.dnuRemove)];
+      doNotUseList = removeDoNotUse(Number(rm.dataset.dnuRemove));
+      rerenderDoNotUseSpots();
+      if (entry) toast("Removed " + entry.name + " from your Do-not-use list.", "info");
+      return;
+    }
+    const addSong = e.target.closest("[data-dnu-add-song]");
+    if (addSong) { addTypedDoNotUse(addSong.dataset.dnuAddSong, "song"); return; }
+    const addArtist = e.target.closest("[data-dnu-add-artist]");
+    if (addArtist) addTypedDoNotUse(addArtist.dataset.dnuAddArtist, "artist");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target || !e.target.id) return;
+    const m = /^(creator|focus)-dnu-(song|artist)$/.exec(e.target.id);
+    if (!m) return;
+    e.preventDefault();
+    addTypedDoNotUse(m[1], m[2]);
+  });
+  $("#btn-creator-redo").addEventListener("click", redoCreatorChange);
+  $("#btn-focus-support-redo").addEventListener("click", redoFocusSupport);
+  $("#btn-creator-fix-artist-spacing").addEventListener("click", fixCreatorArtistSpacing);
+  $("#btn-creator-clear-recent").addEventListener("click", clearRecentSongs);
+  $("#btn-focus-clear-recent").addEventListener("click", clearRecentSongs);
+}
+
+function initBatch3() {
+  recentSongs = loadRecent();
+  doNotUseList = loadDoNotUse();
+  rerenderDoNotUseSpots();
+  renderCreatorArtistSpacing();
+  wireBatch3Events();
 }
 
 /* ==================== BOOT ==================== */
@@ -4279,6 +4628,7 @@ async function init() {
   loadCreatorTracklistFromLink();
   initDraftsTemplatesMilestones();
   initBatch2();
+  initBatch3();
 }
 
 init();

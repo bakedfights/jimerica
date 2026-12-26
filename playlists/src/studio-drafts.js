@@ -77,6 +77,7 @@ export function cleanTrack(t) {
   if (t.unavailableReason) out.unavailableReason = str(t.unavailableReason);
   if (t.fromJiminCatalog) out.fromJiminCatalog = true;
   if (t.role === "focus" || t.role === "support") out.role = t.role;
+  if (t.locked === true) out.locked = true;
   return out;
 }
 
