@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Radio request and Shazam hub for PJMs: verified pop radio stations, one-tap Jimin song requests for X, email and text and a daily Shazam checklist. By @JIMERICA.">
+<meta name="theme-color" content="#f7f5ef"><script>(function(){var d=document.documentElement,m=document.querySelector("meta[name=theme-color]"),t="light";try{if(localStorage.getItem("jimerica-theme")==="dark")t="dark"}catch(e){}d.setAttribute("data-theme",t);if(m)m.content=t==="dark"?"#2b2d31":"#f7f5ef"})()</script>
+<title>Radio Request &amp; Shazam Hub · JIMERICA</title>
+<link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.json"><link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap"></noscript>
+<link rel="stylesheet" href="./style.css?v=202612252255">
+
+<style>
+.radio-page section{scroll-margin-top:120px}
+.radio-clock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.radio-clock .metric{padding:16px;text-align:center}
+.radio-clock .metric span{display:block;color:var(--muted);font-size:.8rem;font-weight:600}
+.radio-clock .metric strong{display:block;font-size:clamp(1.25rem,3.4vw,1.9rem);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:4px}
+.radio-clock .metric small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.radio-progress{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 18px}
+.radio-progress-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px}
+.radio-progress-top strong{font-size:1.15rem}
+.radio-streak{color:var(--muted);font-size:.92rem}
+.radio-streak b{color:var(--gold)}
+.radio-bar{height:12px;border-radius:999px;background:var(--panel2);overflow:hidden;margin-top:10px;border:1px solid var(--line)}
+.radio-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#c9a24f,var(--gold));transition:width .25s}
+.radio-note{color:var(--muted);font-size:.86rem}
+.radio-label{display:block;font-weight:700;font-size:.92rem;margin:0 0 8px}
+.radio-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.radio-tabs button,.radio-btn{font:inherit;font-weight:600;font-size:.9rem;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
+.radio-tabs button[aria-pressed=true]{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.radio-btn:hover,.radio-tabs button:hover{border-color:var(--gold)}
+.radio-btn.primary{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.radio-btn.radio-remove{color:var(--red)}
+.radio-gen-top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 14px}
+.radio-field{display:flex;flex-direction:column;gap:4px;font-size:.86rem;font-weight:600;min-width:0}
+.radio-field select,.radio-field input,.radio-form input{font:inherit;font-weight:400;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--text);min-width:0;max-width:100%}
+.radio-gen-top .radio-field{flex:1 1 260px}
+.radio-gen-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.radio-msg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.radio-msg h3{margin:0;font-size:1.02rem}
+.radio-msg-text{margin:0;padding:12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font-size:.94rem;line-height:1.55;flex:1 0 auto}
+.radio-msg .radio-subject-label{color:var(--muted);font-size:.8rem;font-weight:700;margin:0}
+.radio-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.radio-actions a.radio-btn{text-decoration:none;display:inline-flex;align-items:center}
+.radio-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:12px 0 6px}
+.radio-filters .radio-field{flex:1 1 200px}
+.radio-count{color:var(--muted);font-size:.88rem;margin:6px 0 0}
+.radio-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.radio-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.radio-card.is-done,.radio-shazam-item.is-done{border-color:var(--green)}
+.radio-card h3{margin:0;font-size:1.02rem;line-height:1.35;overflow-wrap:anywhere}
+.radio-card p{margin:0;font-size:.92rem}
+.radio-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.radio-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700;border:1px solid var(--line);color:var(--muted)}
+.radio-sub{color:var(--muted);font-size:.86rem}
+.radio-contact{font-size:.88rem}
+.radio-done{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;font-weight:600;cursor:pointer;margin-top:4px}
+.radio-done input{width:18px;height:18px;accent-color:var(--green);cursor:pointer;flex:none}
+.radio-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.radio-form label{display:flex;flex-direction:column;gap:4px;font-size:.86rem;font-weight:600}
+.radio-form .radio-form-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.radio-form .radio-error{color:var(--red);font-size:.88rem;margin:0}
+.radio-empty{color:var(--muted);padding:14px 0}
+.radio-shazam{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.radio-shazam-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.radio-shazam-item a.radio-btn{text-decoration:none}
+.radio-tips{line-height:1.7;padding-left:22px;max-width:780px}
+.radio-tips li{margin-bottom:10px}
+.radio-tips a,.radio-page .caption a{color:var(--gold);font-weight:700}
+.radio-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.9rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:50;max-width:calc(100vw - 32px);text-align:center}
+.radio-toast[hidden]{display:none}
+@media(max-width:980px){.radio-gen-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.radio-list{grid-template-columns:1fr}.radio-clock{grid-template-columns:1fr 1fr}.radio-clock .metric:last-child{grid-column:1/-1}.radio-form{grid-template-columns:1fr}}
+@media(max-width:420px){.radio-clock{grid-template-columns:1fr}.radio-clock .metric:last-child{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){.radio-bar span{transition:none}}
+</style>
+<link rel="canonical" href="https://jimerica.wiki/radio.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="JIMERICA"><meta property="og:title" content="Radio Request &amp; Shazam Hub · JIMERICA"><meta property="og:description" content="Radio request and Shazam hub for PJMs: verified pop radio stations, one-tap Jimin song requests for X, email and text and a daily Shazam checklist. By @JIMERICA."><meta property="og:image" content="https://jimerica.wiki/og.png?v=2026-12-26-light"><meta property="og:url" content="https://jimerica.wiki/radio.html"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@JIMERICA"><meta name="twitter:image" content="https://jimerica.wiki/og.png?v=2026-12-26-light">
+<script src="./data.js?v=202612252255" defer></script>
+<script src="./radio-data.js?v=202612262000" defer></script>
+<script src="./radio.js?v=202612262000" defer></script>
+<script src="./search-index.js?v=202612252255" defer></script>
+<script src="./search.js?v=202612252255" defer></script>
+<script src="./i18n.js?v=202612252255" defer></script>
+<script src="./install.js?v=202612252255" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="topbar" aria-label="Pages"><div class="toprow"><a class="logo" href="./">@JIMERICA</a><div class="site-search" role="search"><label class="sr-only" for="site-search">Search the site</label><input id="site-search" type="search" placeholder="Search songs, albums, dates…" autocomplete="off" aria-autocomplete="list" aria-controls="site-search-results" aria-expanded="false"><ul id="site-search-results" role="listbox" hidden></ul></div><div class="lang-pick"><label for="lang-select" id="lang-label">Language</label><select id="lang-select" aria-labelledby="lang-label"><option value="en">English</option><option value="ko">한국어</option><option value="es">Español</option><option value="pt">Português</option></select><div class="theme-pick"><span class="theme-label no-tr" id="theme-label">Theme</span><div class="theme-switch" id="theme-toggle" role="radiogroup" aria-labelledby="theme-label"><button type="button" class="theme-seg" data-theme-value="light" role="radio" aria-checked="true" aria-label="Light"><span class="ti-sun" aria-hidden="true">☀</span> <span class="theme-seg-text no-tr">Light</span></button><button type="button" class="theme-seg" data-theme-value="dark" role="radio" aria-checked="false" aria-label="Dark"><span class="ti-moon" aria-hidden="true">☾</span> <span class="theme-seg-text no-tr">Dark</span></button></div></div></div></div><div class="tabs-wrap"><button type="button" class="tab-arrow left" aria-label="Scroll tabs left" tabindex="-1" hidden>‹</button><div id="pagelinks" class="pagelinks tabs"><a href="./start.html">Start here</a><a href="./">Spotify</a><a href="./youtube.html">YouTube</a><a href="./playlists/">Playlists</a><a href="./songs.html">Songs</a><a href="./achievements.html">Achievements</a><a href="./discography.html">Discography</a><a href="./calendar.html">Calendar</a><a href="./wrapped.html">2026 Wrapped</a><a href="./voting.html">Voting</a><a href="./stream-check.html">Stream Check</a><a href="./radio.html" aria-current="page">Radio</a><a href="./chart-week.html">Chart Week</a><a href="./about.html">About</a></div><button type="button" class="tab-arrow right" aria-label="Scroll tabs right" tabindex="-1" hidden>›</button></div></nav>
+<header class="site-header"><div class="brand">@JIMERICA</div><h1>Radio Request &amp; Shazam Hub</h1><p class="page-sub">Find pop radio stations that take requests, send a quick request for Jimin's songs and keep up your daily Shazam routine.</p></header>
+<main id="main" class="radio-page">
+<nav class="jump-links" aria-label="On this page"><a href="#today">Today</a><a href="#request">Request generator</a><a href="#stations">Station directory</a><a href="#my-stations">My local stations</a><a href="#shazam">Shazam checklist</a><a href="#tips">Radio &amp; Shazam tips</a></nav>
+
+<section id="today">
+<h2>Today</h2>
+<div class="radio-clock">
+<div class="metric"><span>Korea Standard Time</span><strong id="kst-clock">--:--:--</strong><small id="kst-date"></small></div>
+<div class="metric"><span>Your local time</span><strong id="local-clock">--:--:--</strong><small id="local-zone"></small></div>
+<div class="metric"><span>Next daily reset (12:00 AM KST)</span><strong id="reset-countdown">--:--:--</strong><small>Your check marks clear at the reset</small></div>
+</div>
+<div class="radio-progress">
+<div class="radio-progress-top"><strong id="progress-text">0 / 0 done today</strong><span class="radio-streak" id="streak-text">Streak: 0 days</span></div>
+<div class="radio-bar" role="progressbar" id="progress-bar" aria-label="Today's radio and Shazam progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-fill"></span></div>
+<p class="radio-note" style="margin:10px 0 0">Check marks and your streak are saved only in this browser. A day counts toward your streak when you check off at least one station request or Shazam.</p>
+</div>
+</section>
+
+<section id="request">
+<h2>One-tap request generator</h2>
+<p class="caption">Pick a song, choose a station if you like and grab a ready-to-send request. Tap Shuffle wording so your requests don't all read the same.</p>
+<span class="radio-label" id="song-picker-label">Which song are you requesting?</span>
+<div class="radio-tabs" id="song-picker" role="group" aria-labelledby="song-picker-label"></div>
+<div class="radio-gen-top">
+<label class="radio-field">Station (optional)<select id="gen-station"></select></label>
+<button type="button" class="radio-btn" data-shuffle="all">Shuffle wording</button>
+</div>
+<div class="radio-gen-grid">
+<div class="radio-msg">
+<h3>For X (Twitter)</h3>
+<p class="radio-msg-text" id="gen-x-text"></p>
+<p class="radio-note" id="gen-x-count" style="margin:0"></p>
+<div class="radio-actions">
+<a class="radio-btn primary" id="gen-x-post" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer">Post on X ↗</a>
+<button type="button" class="radio-btn" id="gen-x-copy">Copy text</button>
+<button type="button" class="radio-btn" data-shuffle="x">Shuffle</button>
+</div>
+</div>
+<div class="radio-msg">
+<h3>For email or a web form</h3>
+<p class="radio-subject-label">Subject</p>
+<p class="radio-msg-text" id="gen-email-subject"></p>
+<p class="radio-subject-label">Message</p>
+<p class="radio-msg-text" id="gen-email-body"></p>
+<div class="radio-actions">
+<button type="button" class="radio-btn" id="gen-email-copy-subject">Copy subject</button>
+<button type="button" class="radio-btn" id="gen-email-copy">Copy message</button>
+<a class="radio-btn" id="gen-email-open" href="mailto:">Open in email ↗</a>
+<button type="button" class="radio-btn" data-shuffle="email">Shuffle</button>
+</div>
+</div>
+<div class="radio-msg">
+<h3>For text or SMS</h3>
+<p class="radio-msg-text" id="gen-sms-text"></p>
+<div class="radio-actions">
+<button type="button" class="radio-btn" id="gen-sms-copy">Copy text</button>
+<button type="button" class="radio-btn" data-shuffle="sms">Shuffle</button>
+</div>
+</div>
+</div>
+</section>
+
+<section id="stations">
+<h2>Station directory</h2>
+<p class="caption">Pop and hit music stations in the US and a few other big markets, plus national countdown shows. Each link goes to the station's own site. Station links and handles were checked on <span id="checked-label">December 26, 2026</span>. Stations change their request lines now and then, so check the station's site if something looks off.</p>
+<div class="radio-filters">
+<label class="radio-field">Country<select id="country-filter"><option value="all">All countries</option><option value="national">National &amp; syndicated</option><option value="us">United States</option><option value="uk">United Kingdom</option><option value="ca">Canada</option><option value="au">Australia</option><option value="br">Brazil</option><option value="mx">Mexico</option><option value="ph">Philippines</option><option value="custom">My local stations</option></select></label>
+<label class="radio-field" id="state-wrap" hidden>US state<select id="state-filter"></select></label>
+<label class="radio-field">Search<input type="search" id="station-search" placeholder="Station, city or @handle" autocomplete="off"></label>
+</div>
+<p class="radio-count" id="station-count" role="status"></p>
+<div class="radio-list" id="station-list"></div>
+<p class="radio-empty" id="station-empty" hidden>No stations match that. Try another country or clear the search.</p>
+</section>
+
+<section id="my-stations">
+<h2>Add your local station</h2>
+<p class="caption">Don't see your station? Add it here with its request page or X handle. It stays in this browser and works with the same request buttons.</p>
+<form class="radio-form" id="custom-form" novalidate>
+<label>Station name<input type="text" id="custom-name" maxlength="80" required placeholder="Example: Mix 96.5"></label>
+<label>City<input type="text" id="custom-city" maxlength="80" placeholder="Example: Cleveland, OH"></label>
+<label>Request page or website (optional)<input type="url" id="custom-url" placeholder="https://"></label>
+<label>X handle (optional)<input type="text" id="custom-handle" maxlength="60" placeholder="@MyStation"></label>
+<div class="radio-form-actions"><button type="submit" class="radio-btn primary">Add station</button><p class="radio-error" id="custom-error" role="alert" hidden></p></div>
+</form>
+</section>
+
+<section id="shazam">
+<h2>Daily Shazam checklist</h2>
+<p class="caption">Shazaming a song tells apps and charts that people are hearing it. Check off each song after you Shazam it. The list clears at 12:00 AM KST.</p>
+<ul class="radio-shazam" id="shazam-list"></ul>
+<p class="radio-note" style="margin-top:12px">See all of Jimin's songs on <a href="https://www.shazam.com/artist/jimin/1620160561" target="_blank" rel="noopener noreferrer">Jimin's Shazam artist page ↗</a>. The Shazam app is free on iPhone and Android.</p>
+</section>
+
+<section id="tips">
+<h2>Radio &amp; Shazam tips</h2>
+<ul class="radio-tips">
+<li><strong>Be kind to the DJs.</strong> A short, polite request goes a long way. Say please and thank you and skip the all-caps walls of text.</li>
+<li><strong>Space your requests out.</strong> One request per station every so often works better than sending the same message over and over. Stations can ignore or block accounts that spam.</li>
+<li><strong>Try drive time and countdown shows.</strong> Morning and afternoon drive time have the most listeners and requests often get read on air. Weekend countdown shows like Most Requested Live are built around listener requests.</li>
+<li><strong>Use the station's own request line.</strong> Many stations list a studio line or text number on their contact page. Those are listed on the station cards where the station publishes them.</li>
+<li><strong>Shazam from a real speaker.</strong> Play the song out loud from a speaker, TV or another phone so Shazam can hear it clearly. Keep the room fairly quiet.</li>
+<li><strong>Give each Shazam a moment.</strong> Let one Shazam finish before you start the next and don't tap over and over within a few seconds. Shazaming the song in different places or at different times of day is more natural.</li>
+<li><strong>No bots or macros.</strong> Automated requests and Shazams can get flagged and thrown out, which hurts Jimin.</li>
+<li><strong>Requests don't guarantee airplay.</strong> Music directors pick most of the playlist, but listener requests and Shazams help show them a song has fans.</li>
+</ul>
+</section>
+</main>
+<div class="radio-toast" id="radio-toast" role="status" aria-live="polite" hidden></div>
+<footer><strong>@JIMERICA</strong><span>Source: Spotify and YouTube</span><small>Not affiliated with Spotify, YouTube or Jimin.</small></footer>
+<script data-goatcounter="https://jimerica.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
+<script src="./theme.js?v=202612252255" defer></script></body></html>

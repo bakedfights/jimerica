@@ -2036,3 +2036,7 @@ const TRFN=()=>LANG==='es'?translateEs:LANG==='pt'?translatePt:translateStr;
 Object.assign(KO,{"Voting":"투표","Stream Check":"스트리밍 체크","Award & Poll Voting":"시상식 및 투표","Streaming Checker":"스트리밍 검사기"});
 Object.assign(ES,{"Voting":"Votación","Stream Check":"Revisión de streaming","Award & Poll Voting":"Votaciones de premios y encuestas","Streaming Checker":"Verificador de streaming"});
 Object.assign(PT,{"Voting":"Votação","Stream Check":"Verificação de streaming","Award & Poll Voting":"Votações de prêmios e enquetes","Streaming Checker":"Verificador de streaming"});
+// Radio and Chart Week nav tabs and search labels (Dec 27, 2026 KST)
+Object.assign(KO,{"Radio":"라디오","Chart Week":"차트 주간","Radio Request & Shazam Hub":"라디오 신청 및 Shazam 허브","Billboard & Chart Tracking Week":"빌보드 및 차트 집계 주간"});
+Object.assign(ES,{"Radio":"Radio","Chart Week":"Semana de Charts","Radio Request & Shazam Hub":"Centro de peticiones de radio y Shazam","Billboard & Chart Tracking Week":"Semana de conteo de Billboard y charts"});
+Object.assign(PT,{"Radio":"Rádio","Chart Week":"Semana de Charts","Radio Request & Shazam Hub":"Central de pedidos de rádio e Shazam","Billboard & Chart Tracking Week":"Semana de contagem da Billboard e dos charts"});
