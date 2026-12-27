@@ -13,6 +13,9 @@
 
 <style>
 .vote-page section{scroll-margin-top:120px}
+.vote-team-banner{text-align:center;margin:0 0 14px;font-size:.95rem;color:var(--muted)}
+.vote-team-banner a{color:var(--gold);font-weight:700;text-decoration:none}
+.vote-team-banner a:hover{text-decoration:underline}
 .vote-clock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
 .vote-clock .metric{padding:16px;text-align:center}
 .vote-clock .metric span{display:block;color:var(--muted);font-size:.8rem;font-weight:600}
@@ -81,6 +84,7 @@ html[data-theme=dark] .vote-btn[aria-pressed=true]{color:#17301f}
 
 <section id="today">
 <h2>Today</h2>
+<p class="vote-team-banner">Follow Jimin Voting Team on X <a href="https://x.com/itJIMINvote" target="_blank" rel="noopener noreferrer">@itJIMINvote</a></p>
 <div class="vote-clock">
 <div class="metric"><span>Korea Standard Time</span><strong id="kst-clock">--:--:--</strong><small id="kst-date"></small></div>
 <div class="metric"><span>Your local time</span><strong id="local-clock">--:--:--</strong><small id="local-zone"></small></div>
