@@ -161,6 +161,10 @@
     actions.appendChild(linkBtn(item.url, item.linkLabel || "Open link"));
     actions.appendChild(voteToggle(item.id, closed));
     if (kind === "app" && item.guide) actions.appendChild(guideButton(item));
+    if (kind === "poll" && item.app) {
+      var matchedApp = DATA.apps.filter(function (a) { return a.guide && a.title && a.title.toLowerCase() === item.app.toLowerCase(); })[0];
+      if (matchedApp) actions.appendChild(guideButton(matchedApp));
+    }
     if (kind === "custom") {
       var del = el("button", "vote-btn vote-delete", "Delete");
       del.type = "button";
