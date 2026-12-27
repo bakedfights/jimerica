@@ -1,21 +1,32 @@
-/* JIMERICA Playlist Studio — English / 한국어 language option (Dec 27, 2026 KST).
+/* JIMERICA Playlist Studio — English / 한국어 / Español language option (Dec 27, 2026 KST).
  * Translates the rendered page (text nodes + labels) so the app code keeps working in English.
- * Language: the shared jimerica.wiki key "jimerica-lang" (ko -> Korean, anything else -> English).
+ * Language: the shared jimerica.wiki key "jimerica-lang" (ko -> Korean, es -> Spanish, anything else -> English).
  * Song titles, album names, artist names and playlist names are never translated. */
 (function () {
   "use strict";
   var SITE_KEY = "jimerica-lang";
-  var DATA = window.JIMERICA_PLAYLIST_KO || { exact: {}, patterns: [] };
-  var EXACT = DATA.exact || {};
-  var PATTERNS = (DATA.patterns || []).map(function (p) {
-    try { return [new RegExp(p[0]), p[1]]; } catch (e) { return null; }
-  }).filter(Boolean);
+  function compile(data) {
+    data = data || { exact: {}, patterns: [] };
+    return {
+      exact: data.exact || {},
+      patterns: (data.patterns || []).map(function (p) {
+        try { return [new RegExp(p[0]), p[1]]; } catch (e) { return null; }
+      }).filter(Boolean)
+    };
+  }
+  var DICTS = { ko: compile(window.JIMERICA_PLAYLIST_KO), es: compile(window.JIMERICA_PLAYLIST_ES) };
+  var EXACT = DICTS.ko.exact;
+  var PATTERNS = DICTS.ko.patterns;
 
+  function normalizeLang(v) { return v === "ko" || v === "es" ? v : "en"; }
   var lang = "en";
-  try { lang = localStorage.getItem(SITE_KEY) === "ko" ? "ko" : "en"; } catch (e) {}
+  try { lang = normalizeLang(localStorage.getItem(SITE_KEY)); } catch (e) {}
+  if (DICTS[lang]) { EXACT = DICTS[lang].exact; PATTERNS = DICTS[lang].patterns; }
 
   var EN_TITLE = "Playlists | JIMERICA";
   var KO_TITLE = "플레이리스트 | JIMERICA";
+  var ES_TITLE = "Listas de reproducción | JIMERICA";
+  var ES_DESC = "JIMERICA Playlist Studio: crea, organiza y respalda playlists de Spotify, arma playlists de Track Focus o exporta listas de canciones sin conexión.";
   var EN_DESC = null;
 
   // Elements whose text is a song, album, artist, playlist or user-entered name.
@@ -35,9 +46,11 @@
 
   var MONTHS = { January: 1, February: 2, March: 3, April: 4, May: 5, June: 6, July: 7, August: 8, September: 9, October: 10, November: 11, December: 12, Jan: 1, Feb: 2, Mar: 3, Apr: 4, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Sept: 9, Oct: 10, Nov: 11, Dec: 12 };
 
-  var LABELS = [["BTS Jimin Solos", "BTS 지민 솔로"], ["Jimin Solo Essentials", "지민 솔로 대표곡"], ["WHO Focus Rotation", "WHO 포커스 로테이션"], ["MUSE Album Mix", "MUSE 앨범 믹스"], ["Calm / Overnight", "잔잔한 / 밤새 듣기"], ["OSTs & Collabs", "OST & 콜라보"], ["Songs with featured artists", "피처링이 있는 곡"], ["All remixes", "모든 리믹스"], ["Angel songs", "Angel 곡"], ["Like Crazy songs", "Like Crazy 곡"], ["WHO songs", "WHO 곡"], ["Instrumentals", "연주곡"], ["All Jimin songs", "지민의 모든 노래"], ["Jimin main songs", "지민의 메인 곡"], ["WHO remixes", "WHO 리믹스"], ["Daily Rotation", "매일 로테이션"], ["Streaming Focus", "스밍 포커스"], ["Mood & Chill", "무드 & 휴식"], ["Archives", "아카이브"]];
+  var LABELS_KO = [["BTS Jimin Solos", "BTS 지민 솔로"], ["Jimin Solo Essentials", "지민 솔로 대표곡"], ["WHO Focus Rotation", "WHO 포커스 로테이션"], ["MUSE Album Mix", "MUSE 앨범 믹스"], ["Calm / Overnight", "잔잔한 / 밤새 듣기"], ["OSTs & Collabs", "OST & 콜라보"], ["Songs with featured artists", "피처링이 있는 곡"], ["All remixes", "모든 리믹스"], ["Angel songs", "Angel 곡"], ["Like Crazy songs", "Like Crazy 곡"], ["WHO songs", "WHO 곡"], ["Instrumentals", "연주곡"], ["All Jimin songs", "지민의 모든 노래"], ["Jimin main songs", "지민의 메인 곡"], ["WHO remixes", "WHO 리믹스"], ["Daily Rotation", "매일 로테이션"], ["Streaming Focus", "스밍 포커스"], ["Mood & Chill", "무드 & 휴식"], ["Archives", "아카이브"]];
+  var LABELS_ES = [["BTS Jimin Solos", "Solos de Jimin de BTS"], ["Jimin Solo Essentials", "Esenciales de Jimin en solitario"], ["WHO Focus Rotation", "Rotación Focus de WHO"], ["MUSE Album Mix", "Mix del álbum MUSE"], ["Calm / Overnight", "Tranquila / Para toda la noche"], ["OSTs & Collabs", "Bandas sonoras y colaboraciones"], ["Songs with featured artists", "Canciones con artistas invitados"], ["All remixes", "Todos los remixes"], ["Angel songs", "Canciones de Angel"], ["Like Crazy songs", "Canciones de Like Crazy"], ["WHO songs", "Canciones de WHO"], ["Instrumentals", "Instrumentales"], ["All Jimin songs", "Todas las canciones de Jimin"], ["Jimin main songs", "Canciones principales de Jimin"], ["WHO remixes", "Remixes de WHO"], ["Daily Rotation", "Rotación diaria"], ["Streaming Focus", "Enfoque en streaming"], ["Mood & Chill", "Ambiente y relax"], ["Archives", "Archivos"]];
   function isWordChar(ch) { return !!ch && /[A-Za-z0-9]/.test(ch); }
   function labelize(t) {
+    var LABELS = lang === "es" ? LABELS_ES : LABELS_KO;
     for (var i = 0; i < LABELS.length; i++) {
       var en = LABELS[i][0];
       var idx = t.indexOf(en);
@@ -74,7 +87,37 @@
     });
   }
 
+  var ES_MONTHS = ["", "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  function esSingular(t) {
+    // "1 canciones" -> "1 canción", and the verb that goes with it.
+    t = t.replace(/\b1 (canciones|copias|versiones|partes|vueltas|horas|líneas|publicaciones|pares)\b/g, function (all, w) {
+      return "1 " + { canciones: "canción", copias: "copia", versiones: "versión", partes: "parte", vueltas: "vuelta", horas: "hora", líneas: "línea", publicaciones: "publicación", pares: "par" }[w];
+    });
+    t = t.replace(/\b1 días\b/g, "1 día");
+    t = t.replace(/\b1 (canción|copia|par)([^.]*?)\b(están|quedaron|se pueden|coincidieron|se saltarán)\b/g, function (all, noun, mid, verb) {
+      return "1 " + noun + mid + { "están": "está", "quedaron": "quedó", "se pueden": "se puede", "coincidieron": "coincidió", "se saltarán": "se saltará" }[verb];
+    });
+    t = t.replace(/\b1 canciones? escritas\b/g, "1 canción escrita");
+    t = t.replace(/\b1 copia repetidas\b/g, "1 copia repetida");
+    t = t.replace(/\b1 de (\d+) líneas coincidieron\b/g, "1 de $1 líneas coincidió");
+    t = t.replace(/, 1 no se encontraron\b/g, ", 1 no se encontró");
+    return t;
+  }
+  function polishEs(t) {
+    t = t.replace(/(\d+)\s*hrs?\b/g, "$1 h").replace(/(\d+)\s*hours?\b/gi, "$1 h")
+      .replace(/(\d+)\s*min\b/g, "$1 min").replace(/(\d+)\s*minutes?\b/gi, "$1 min")
+      .replace(/(\d+)\s*sec\b/g, "$1 s").replace(/(\d+)\s*seconds?\b/gi, "$1 s")
+      .replace(/(\d+(?:\.\d+)?)\s*loops?\b/g, function (a, n) { return n + (n === "1" ? " vuelta" : " vueltas"); });
+    t = t.replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec) (\d{1,2})(?:, (\d{4}))?\b/g, function (all, mo, d, y) {
+      return d + " " + ES_MONTHS[MONTHS[mo]] + (y ? " " + y : "");
+    });
+    t = t.replace(/(\d+(?:\.\d+)?) billion\b/g, "$1 mil millones").replace(/(\d+(?:\.\d+)?) million\b/g, "$1 millones");
+    t = labelize(t);
+    t = esSingular(t);
+    return t;
+  }
   function polish(t) {
+    if (lang === "es") return polishEs(t);
     t = t.replace(/(\d+)\s*hr\b/g, "$1시간").replace(/(\d+)\s*min\b/g, "$1분").replace(/(\d+)\s*sec\b/g, "$1초")
       .replace(/(\d+)\s*hours?\b/g, "$1시간").replace(/(\d+)\s*minutes?\b/g, "$1분").replace(/(\d+)\s*seconds?\b/g, "$1초")
       .replace(/(\d+(?:\.\d+)?)\s*(loops?)\b/g, "$1바퀴").replace(/(\d+)\s*full loops?\b/g, "$1바퀴 전체");
@@ -128,8 +171,24 @@
       "from": "가져온 곳:"
     }]
   ];
+  var CONTEXT_ES = [
+    ["#modal-confirm-body", {
+      "Remove": "¿Quitar",
+      "unavailable track from this playlist? You can download a JSON backup first.": "canción no disponible de esta playlist? Puedes descargar un respaldo JSON primero.",
+      "unavailable tracks from this playlist? You can download a JSON backup first.": "canciones no disponibles de esta playlist? Puedes descargar un respaldo JSON primero.",
+      "selected duplicate copy? Unchecked copies will be kept intact.": "copia repetida marcada? Las copias sin marcar se quedan como están.",
+      "selected duplicate copies? Unchecked copies will be kept intact.": "copias repetidas marcadas? Las copias sin marcar se quedan como están.",
+      "Delete": "¿Eliminar",
+      "Move": "¿Mover"
+    }],
+    ["#modal-import-body", {
+      ". Import": ". ¿Importar",
+      "from": "de"
+    }]
+  ];
   function contextTranslate(el, raw) {
     if (!el || !el.closest) return null;
+    if (lang === "es") return contextTranslateEs(el, raw);
     var s = norm(raw);
     for (var i = 0; i < CONTEXT.length; i++) {
       if (!el.closest(CONTEXT[i][0])) continue;
@@ -140,6 +199,19 @@
       }
       var m = /^(\(position #\d+\) from) (\d+) "(.+)" to "(.+)"\? It will be added to (.+) first and removed from (.+) only after Spotify confirms the addition\. Other copies of this song stay in place\.$/.exec(s);
       if (m) return null;
+    }
+    return null;
+  }
+
+  function contextTranslateEs(el, raw) {
+    var s = norm(raw);
+    for (var i = 0; i < CONTEXT_ES.length; i++) {
+      if (!el.closest(CONTEXT_ES[i][0])) continue;
+      var map = CONTEXT_ES[i][1];
+      if (Object.prototype.hasOwnProperty.call(map, s)) {
+        var pre = /^\s*/.exec(raw)[0], post = /\s*$/.exec(raw)[0];
+        return pre + map[s] + post;
+      }
     }
     return null;
   }
@@ -183,7 +255,7 @@
 
   function handleText(node) {
     var cur = node.nodeValue;
-    if (lang === "ko") {
+    if (lang !== "en") {
       var orig = textOrig.get(node);
       if (orig !== undefined && cur === textLast.get(node)) return; // already ours
       var parent = node.parentElement;
@@ -213,7 +285,7 @@
     var cur = el.getAttribute(attr);
     var origs = attrOrig.get(el) || {};
     var lasts = attrLast.get(el) || {};
-    if (lang === "ko") {
+    if (lang !== "en") {
       if (origs[attr] !== undefined && cur === lasts[attr]) return;
       if (closestSkip(el)) return;
       var out = translate(cur);
@@ -244,15 +316,15 @@
 
   function updateHead() {
     document.documentElement.lang = lang;
-    document.title = lang === "ko" ? KO_TITLE : EN_TITLE;
+    document.title = lang === "ko" ? KO_TITLE : lang === "es" ? ES_TITLE : EN_TITLE;
     var meta = document.querySelector('meta[name="description"]');
     if (meta) {
       if (EN_DESC === null) EN_DESC = meta.getAttribute("content");
-      meta.setAttribute("content", lang === "ko" ? "JIMERICA Playlist Studio — Spotify 플레이리스트를 만들고, 정리하고, 백업하고, Track Focus 플레이리스트를 만들거나 트랙리스트를 오프라인으로 내보낼 수 있어요." : EN_DESC);
+      meta.setAttribute("content", lang === "es" ? ES_DESC : lang === "ko" ? "JIMERICA Playlist Studio — Spotify 플레이리스트를 만들고, 정리하고, 백업하고, Track Focus 플레이리스트를 만들거나 트랙리스트를 오프라인으로 내보낼 수 있어요." : EN_DESC);
     }
     var group = document.getElementById("studio-lang-switch");
     if (group) {
-      group.setAttribute("aria-label", lang === "ko" ? "언어" : "Language");
+      group.setAttribute("aria-label", lang === "ko" ? "언어" : lang === "es" ? "Idioma" : "Language");
       var btns = group.querySelectorAll("button[data-studio-lang]");
       for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-studio-lang") === lang ? "true" : "false");
     }
@@ -273,7 +345,7 @@
             for (var j = 0; j < r.addedNodes.length; j++) walk(r.addedNodes[j]);
           }
         }
-        if (lang === "ko") handleTextareas();
+        if (lang !== "en") handleTextareas();
       } finally { applying = false; }
     });
     observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
@@ -287,7 +359,7 @@
     for (var i = 0; i < areas.length; i++) {
       var ta = areas[i];
       var cur = ta.value;
-      if (lang === "ko") {
+      if (lang !== "en") {
         if (areaOrig.has(ta) && cur === areaLast.get(ta)) continue;
         var lines = cur.split("\n");
         var changed = false;
@@ -325,12 +397,19 @@
   }
 
   function setLang(next, save) {
-    lang = next === "ko" ? "ko" : "en";
+    var target = normalizeLang(next);
+    if (lang !== "en" && target !== lang) {
+      // Put the English text back first so the next language translates from English.
+      lang = "en";
+      refreshAll();
+    }
+    lang = target;
+    if (DICTS[lang]) { EXACT = DICTS[lang].exact; PATTERNS = DICTS[lang].patterns; }
     if (save) {
       try {
         var cur = localStorage.getItem(SITE_KEY);
-        // Keep a Spanish or Portuguese choice on the main site unless Korean is picked here.
-        if (lang === "ko" || !(cur === "es" || cur === "pt")) localStorage.setItem(SITE_KEY, lang);
+        // Keep a Portuguese choice on the main site unless Korean or Spanish is picked here.
+        if (lang !== "en" || cur !== "pt") localStorage.setItem(SITE_KEY, lang);
       } catch (e) {}
     }
     refreshAll();
@@ -342,7 +421,7 @@
     ["fillText", "strokeText"].forEach(function (fn) {
       var orig = proto[fn];
       proto[fn] = function (text) {
-        if (lang === "ko" && typeof text === "string") {
+        if (lang !== "en" && typeof text === "string") {
           var t = translate(text);
           if (t !== null) arguments[0] = t;
         }
@@ -363,11 +442,11 @@
     startObserver();
     refreshAll();
     document.addEventListener("click", function () { setTimeout(function () { applying = true; try { handleTextareas(); } finally { applying = false; } }, 0); }, true);
-    setInterval(function () { if (lang === "ko") { applying = true; try { handleTextareas(); } finally { applying = false; } } }, 800);
+    setInterval(function () { if (lang !== "en") { applying = true; try { handleTextareas(); } finally { applying = false; } } }, 800);
   }
 
   window.addEventListener("storage", function (e) {
-    if (e.key === SITE_KEY) setLang(e.newValue === "ko" ? "ko" : "en", false);
+    if (e.key === SITE_KEY) setLang(e.newValue, false);
   });
 
   document.documentElement.lang = lang;
