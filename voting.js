@@ -197,10 +197,7 @@
     $("progress-fill").style.width = pct + "%";
     $("progress-bar").setAttribute("aria-valuenow", String(pct));
     var s = streak();
-    $("streak-text").innerHTML = "";
-    $("streak-text").appendChild(document.createTextNode("Streak: "));
-    var b = el("b", "", s + (s === 1 ? " day" : " days"));
-    $("streak-text").appendChild(b);
+    $("streak-text").textContent = "Streak: " + s + (s === 1 ? " day" : " days");
 
     var reminders = state.custom.filter(function (c) {
       return c.remind && customState(c, now) !== "closed" && !isChecked(c.id);

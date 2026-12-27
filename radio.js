@@ -402,9 +402,7 @@
     $("progress-fill").style.width = pct + "%";
     $("progress-bar").setAttribute("aria-valuenow", String(pct));
     var s = streak();
-    $("streak-text").innerHTML = "";
-    $("streak-text").appendChild(document.createTextNode("Streak: "));
-    $("streak-text").appendChild(el("b", "", s + (s === 1 ? " day" : " days")));
+    $("streak-text").textContent = "Streak: " + s + (s === 1 ? " day" : " days");
   }
 
   /* Clocks */
