@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Check your Spotify and YouTube streaming setup and your playlists for habits that can get streams filtered, with simple fixes. By @JIMERICA.">
+<meta name="theme-color" content="#f7f5ef"><script>(function(){var d=document.documentElement,m=document.querySelector("meta[name=theme-color]"),t="light";try{if(localStorage.getItem("jimerica-theme")==="dark")t="dark"}catch(e){}d.setAttribute("data-theme",t);if(m)m.content=t==="dark"?"#2b2d31":"#f7f5ef"})()</script>
+<title>Streaming Checker · Archive of Jimin's Achievements | JIMERICA</title>
+<link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.json"><link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap"></noscript>
+<link rel="stylesheet" href="./style.css?v=202612252255">
+<script src="./data.js?v=202612252255" defer></script>
+<script src="./app.js?v=202612252255" defer></script>
+<script src="./extra.js?v=202612252255" defer></script>
+<link rel="canonical" href="https://jimerica.wiki/stream-check.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="JIMERICA"><meta property="og:title" content="Streaming Checker · Archive of Jimin's Achievements | JIMERICA"><meta property="og:description" content="Check your Spotify and YouTube streaming setup and your playlists for habits that can get streams filtered, with simple fixes. By @JIMERICA."><meta property="og:image" content="https://jimerica.wiki/og.png?v=2026-12-26-light"><meta property="og:url" content="https://jimerica.wiki/stream-check.html"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@JIMERICA"><meta name="twitter:image" content="https://jimerica.wiki/og.png?v=2026-12-26-light">
+<script src="./search-index.js?v=202612252255" defer></script>
+<script src="./search.js?v=202612252255" defer></script>
+<script src="./i18n.js?v=202612252255" defer></script>
+<script src="./install.js?v=202612252255" defer></script>
+<script src="./stream-check.js?v=20261226" defer></script>
+<style>
+.sc-page section{scroll-margin-top:80px}
+.sc-lead{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.sc-tabs{margin:0 0 18px}
+.sc-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.9fr);gap:22px;align-items:start}
+.sc-questions{display:grid;gap:12px}
+.sc-questions[hidden]{display:none}
+.sc-q{margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+.sc-q legend{float:left;width:100%;padding:0;margin:0 0 4px;font-weight:700}
+.sc-q .sc-help{clear:both;margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.sc-opts{clear:both;display:flex;flex-wrap:wrap;gap:8px}
+.sc-opt{position:relative;display:inline-flex}
+.sc-opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sc-opt span{display:inline-block;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--field);color:var(--text);font-size:.92rem;line-height:1.35;cursor:pointer}
+.sc-opt input:checked+span{background:var(--gold);border-color:var(--gold);color:var(--on-gold);font-weight:700}
+.sc-opt input:focus-visible+span{outline:3px solid var(--gold);outline-offset:3px}
+.sc-slider{clear:both;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.sc-slider input[type=range]{flex:1 1 200px;min-width:0;accent-color:var(--gold);height:32px}
+.sc-slider output{min-width:7.5em;font-weight:700;font-variant-numeric:tabular-nums}
+.sc-side{position:sticky;top:16px;display:grid;gap:14px}
+.sc-score{padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-align:center}
+.sc-ring{--p:0;--c:var(--muted);width:150px;height:150px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+.sc-ring-in{width:118px;height:118px;border-radius:50%;background:var(--panel);display:grid;place-items:center;align-content:center}
+.sc-ring-in strong{font-size:2.3rem;line-height:1;font-variant-numeric:tabular-nums}
+.sc-ring-in small{color:var(--muted);font-size:.8rem}
+.sc-badge{display:inline-block;padding:5px 14px;border-radius:999px;font-weight:700;font-size:.92rem;border:1px solid var(--line);color:var(--muted)}
+.sc-badge[data-level=safe]{color:var(--green);border-color:var(--green)}
+.sc-badge[data-level=tweak]{color:var(--gold);border-color:var(--gold)}
+.sc-badge[data-level=risk]{color:var(--red);border-color:var(--red)}
+.sc-score p{margin:10px 0 0;color:var(--muted);font-size:.9rem}
+.sc-actions{display:flex;flex-wrap:wrap;gap:10px}
+.sc-actions .cta,.sc-examples .cta{margin:0;background:transparent;font:inherit;font-weight:600;cursor:pointer}
+.sc-actions .cta[disabled]{opacity:.5;cursor:default}
+.sc-status{min-height:1.4em;margin:0;color:var(--muted);font-size:.9rem}
+.sc-check{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.sc-check li{padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;background:var(--panel);line-height:1.55}
+.sc-check li[data-state=pass]{border-left-color:var(--green)}
+.sc-check li[data-state=warn]{border-left-color:var(--gold)}
+.sc-check li[data-state=fix]{border-left-color:var(--red)}
+.sc-check li[data-state=todo]{border-left-color:var(--line);color:var(--muted)}
+.sc-tag{display:inline-block;min-width:3.2em;text-align:center;margin-right:8px;padding:1px 8px;border-radius:6px;font-size:.75rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;border:1px solid currentColor}
+.sc-check li[data-state=pass] .sc-tag,.pl-card[data-state=pass] .sc-tag{color:var(--green)}
+.sc-check li[data-state=warn] .sc-tag,.pl-card[data-state=warn] .sc-tag{color:var(--gold)}
+.sc-check li[data-state=fix] .sc-tag,.pl-card[data-state=fix] .sc-tag{color:var(--red)}
+.sc-check li strong{display:inline}
+.sc-check .sc-why{display:block;margin-top:4px;color:var(--muted)}
+.sc-check .sc-fixline{display:block;margin-top:4px}
+.sc-sub{margin:22px 0 0;font-size:1.1rem}
+.sc-examples{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.sc-textarea{display:block;width:100%;min-height:230px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--text);font:inherit;font-size:.95rem;line-height:1.5;resize:vertical}
+.sc-textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sc-label{display:block;font-weight:700;margin:14px 0 6px}
+.sc-example-note{margin:8px 0 0;color:var(--gold);font-weight:600}
+.pl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.pl-stat{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+.pl-stat strong{display:block;font-size:1.35rem;line-height:1.25;overflow-wrap:anywhere}
+.pl-stat span{color:var(--muted);font-size:.82rem}
+.pl-verdict{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0 0 12px}
+.pl-verdict p{margin:0;flex:1 1 240px}
+.pl-cards{display:grid;gap:10px}
+.pl-card{padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;background:var(--panel);line-height:1.55}
+.pl-card[data-state=pass]{border-left-color:var(--green)}
+.pl-card[data-state=warn]{border-left-color:var(--gold)}
+.pl-card[data-state=fix]{border-left-color:var(--red)}
+.pl-card p{margin:4px 0 0}
+.pl-card ul{margin:6px 0 0;padding-left:20px}
+.pl-card .sc-fixline{margin-top:6px}
+.pl-empty{color:var(--muted);margin:16px 0 0}
+.sc-ref{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.sc-ref h3{margin:0 0 10px;font-size:1.05rem}
+.sc-note{margin:16px 0 0;color:var(--muted);font-size:.92rem}
+@media(max-width:900px){.sc-layout{grid-template-columns:minmax(0,1fr)}.sc-side{position:static;order:-1}.sc-score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:center;text-align:left}.sc-ring{grid-row:span 3;margin:0;width:120px;height:120px}.sc-ring-in{width:94px;height:94px}.sc-ring-in strong{font-size:1.9rem}.sc-score .sc-badge{justify-self:start}.sc-score p{margin:0}}
+@media(max-width:600px){.pl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-ref{grid-template-columns:minmax(0,1fr)}.sc-opt span{padding:8px 12px}.sc-score{grid-template-columns:auto minmax(0,1fr);padding:14px}.sc-examples .cta,.sc-actions .cta{flex:1 1 auto;text-align:center}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="topbar" aria-label="Pages"><div class="toprow"><a class="logo" href="./">@JIMERICA</a><div class="site-search" role="search"><label class="sr-only" for="site-search">Search the site</label><input id="site-search" type="search" placeholder="Search songs, albums, dates…" autocomplete="off" aria-autocomplete="list" aria-controls="site-search-results" aria-expanded="false"><ul id="site-search-results" role="listbox" hidden></ul></div><div class="lang-pick"><label for="lang-select" id="lang-label">Language</label><select id="lang-select" aria-labelledby="lang-label"><option value="en">English</option><option value="ko">한국어</option><option value="es">Español</option><option value="pt">Português</option></select><div class="theme-pick"><span class="theme-label no-tr" id="theme-label">Theme</span><div class="theme-switch" id="theme-toggle" role="radiogroup" aria-labelledby="theme-label"><button type="button" class="theme-seg" data-theme-value="light" role="radio" aria-checked="true" aria-label="Light"><span class="ti-sun" aria-hidden="true">☀</span> <span class="theme-seg-text no-tr">Light</span></button><button type="button" class="theme-seg" data-theme-value="dark" role="radio" aria-checked="false" aria-label="Dark"><span class="ti-moon" aria-hidden="true">☾</span> <span class="theme-seg-text no-tr">Dark</span></button></div></div></div></div><div class="tabs-wrap"><button type="button" class="tab-arrow left" aria-label="Scroll tabs left" tabindex="-1" hidden>‹</button><div id="pagelinks" class="pagelinks tabs"><a href="./start.html">Start here</a><a href="./">Spotify</a><a href="./youtube.html">YouTube</a><a href="./playlists/">Playlists</a><a href="./songs.html">Songs</a><a href="./achievements.html">Achievements</a><a href="./discography.html">Discography</a><a href="./calendar.html">Calendar</a><a href="./wrapped.html">2026 Wrapped</a><a href="./voting.html">Voting</a><a href="./stream-check.html" aria-current="page">Stream Check</a><a href="./about.html">About</a></div><button type="button" class="tab-arrow right" aria-label="Scroll tabs right" tabindex="-1" hidden>›</button></div></nav>
+<header class="site-header"><div class="brand">@JIMERICA</div><h1>Streaming Checker</h1><p class="page-sub">Check your Spotify and YouTube setup and your playlists and see simple ways to keep your streams counting for Jimin.</p></header>
+<main id="main" class="sc-page">
+<noscript><p class="callout">Please turn on JavaScript to use the checker. The quick reference at the bottom of this page still works without it.</p></noscript>
+<nav class="jump-links" aria-label="On this page"><a href="#setup-audit">Setup check</a><a href="#playlist-audit">Playlist check</a><a href="#quick-reference">How streams count</a></nav>
+
+<section id="setup-audit">
+<h2>Setup check</h2>
+<p class="sc-lead">Pick the answers that match how you usually listen. Your score and checklist update as you go and your answers stay saved in this browser.</p>
+<div class="segmented sc-tabs" role="tablist" aria-label="Platform">
+<button type="button" role="tab" id="tab-spotify" aria-controls="panel-spotify" aria-selected="true" aria-pressed="true" data-platform="spotify">Spotify</button>
+<button type="button" role="tab" id="tab-youtube" aria-controls="panel-youtube" aria-selected="false" aria-pressed="false" data-platform="youtube" tabindex="-1">YouTube</button>
+</div>
+<div class="sc-layout">
+<div>
+<div id="panel-spotify" role="tabpanel" aria-labelledby="tab-spotify" class="sc-questions" data-platform="spotify"></div>
+<div id="panel-youtube" role="tabpanel" aria-labelledby="tab-youtube" class="sc-questions" data-platform="youtube" hidden></div>
+</div>
+<aside class="sc-side" aria-label="Filter-safety score">
+<div class="sc-score">
+<div class="sc-ring" id="sc-ring" aria-hidden="true"><div class="sc-ring-in"><strong id="sc-score">–</strong><small>out of 100</small></div></div>
+<div><span class="sc-badge" id="sc-badge" data-level="none">Not checked yet</span></div>
+<p id="sc-score-note" aria-live="polite">Answer the questions to see your score.</p>
+</div>
+<div class="sc-actions">
+<button type="button" class="cta" id="sc-copy">Copy fix summary</button>
+<button type="button" class="cta" id="sc-reset">Reset</button>
+</div>
+<p class="sc-status" id="sc-status" role="status"></p>
+</aside>
+</div>
+<h3 class="sc-sub" id="sc-check-title">Pass / fix checklist</h3>
+<ul class="sc-check" id="sc-checklist" aria-labelledby="sc-check-title"></ul>
+</section>
+
+<section id="playlist-audit">
+<h2>Playlist check</h2>
+<p class="sc-lead">Paste a playlist with one song title per line, copied from Spotify or from <a href="./playlists/">JIMERICA Playlist Studio</a>. The check runs right here in your browser and nothing you paste is sent anywhere.</p>
+<div class="sc-examples">
+<button type="button" class="cta" id="pl-good">Test a good WHO playlist (example)</button>
+<button type="button" class="cta" id="pl-bad">Test a bad looped playlist (example)</button>
+<button type="button" class="cta" id="pl-clear">Clear</button>
+</div>
+<label class="sc-label" for="pl-input">Song titles, one per line</label>
+<textarea class="sc-textarea" id="pl-input" spellcheck="false" placeholder="WHO&#10;Like Crazy&#10;Be Mine&#10;Set Me Free Pt.2"></textarea>
+<p class="sc-example-note" id="pl-example-note" hidden></p>
+<div id="pl-results" aria-live="polite"><p class="pl-empty">Paste a playlist or try one of the examples to see the results.</p></div>
+<p style="margin-top:18px"><a class="cta" href="./playlists/">Open JIMERICA Playlist Studio</a> <span class="caption">to space out repeats or build a fresh playlist.</span></p>
+</section>
+
+<section id="quick-reference">
+<h2>Quick reference: how Spotify and YouTube count streams</h2>
+<div class="sc-ref">
+<div>
+<h3>Spotify</h3>
+<ul class="start-list">
+<li><strong>30 seconds.</strong> A play counts as a stream once the song has played for at least 30 seconds. Letting the song play all the way through is the natural way to listen.</li>
+<li><strong>Free and Premium both count.</strong> Premium just lets you pick any song in any order.</li>
+<li><strong>Volume on.</strong> Keep the sound on in Spotify and on your device. A muted play isn't really listening.</li>
+<li><strong>No looping one song.</strong> Repeating the same track over and over looks automated. Mix in other songs and keep 2 or 3 different songs between repeats.</li>
+<li><strong>Human pacing.</strong> Spread plays of one song through the day instead of stacking lots of them close together.</li>
+<li><strong>Offline plays.</strong> Downloaded songs count once you go back online, which you need to do at least once every 30 days.</li>
+</ul>
+</div>
+<div>
+<h3>YouTube</h3>
+<ul class="start-list">
+<li><strong>Real views only.</strong> YouTube says it removes views that come from automated or artificial traffic, so watch the normal way.</li>
+<li><strong>Watch with the sound on.</strong> Keep the volume up and let the video play instead of refreshing or replaying it rapidly.</li>
+<li><strong>Signed in helps.</strong> Watching while signed in to your own account looks like normal viewing.</li>
+<li><strong>Mix it up.</strong> Watch from playlists, search results and recommendations, with other videos in between.</li>
+</ul>
+</div>
+</div>
+<h3 class="sc-sub">Counted streams and chart streams</h3>
+<ul class="start-list">
+<li><strong>Not every counted stream helps a chart.</strong> Spotify uses its own checks so charts reflect genuine listening, which means a chart's stream count can be lower than the play count in the app. Source: Spotify.</li>
+<li><strong>The exact rules aren't public.</strong> Spotify and YouTube don't publish how their filters work, so nobody can promise a stream will count. This checker uses well-known good habits, not secret formulas and the numbers like "about 20 plays a day" are fan guidelines, not official limits.</li>
+<li><strong>Never use bots or paid streams.</strong> They break the platforms' rules, get filtered out and can hurt the artist.</li>
+</ul>
+<p class="sc-note">More streaming tips are on the <a href="./start.html#streaming-tips">Start here</a> page.</p>
+</section>
+</main>
+<footer><strong>@JIMERICA</strong><span>Source: Spotify and YouTube</span><small>Not affiliated with Spotify, YouTube or Jimin.</small></footer>
+<script data-goatcounter="https://jimerica.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
+<script src="./theme.js?v=202612252255" defer></script></body></html>

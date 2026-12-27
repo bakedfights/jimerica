@@ -2032,3 +2032,7 @@ function translatePt(s){
 }
 
 const TRFN=()=>LANG==='es'?translateEs:LANG==='pt'?translatePt:translateStr;
+// Voting and Stream Check nav tabs and search labels (Dec 26, 2026)
+Object.assign(KO,{"Voting":"투표","Stream Check":"스트리밍 체크","Award & Poll Voting":"시상식 및 투표","Streaming Checker":"스트리밍 검사기"});
+Object.assign(ES,{"Voting":"Votación","Stream Check":"Revisión de streaming","Award & Poll Voting":"Votaciones de premios y encuestas","Streaming Checker":"Verificador de streaming"});
+Object.assign(PT,{"Voting":"Votação","Stream Check":"Verificação de streaming","Award & Poll Voting":"Votações de prêmios e enquetes","Streaming Checker":"Verificador de streaming"});
