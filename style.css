@@ -780,3 +780,24 @@ html.shot .yt-shot{padding:26px 24px 18px;background:var(--bg);border-bottom:0}
 @media(max-width:420px){.wr-card{padding:14px}}
 
 .upd-next{color:var(--muted);font-size:.9em}.upd-next::before{content:"·";margin:0 6px 0 2px;color:var(--gold,#b8860b)}
+
+/* Dec 27, 2026: nav tabs as wrapped gold-bordered pills (like Playlist Creator chips) so all 14 tabs show at once; replaces the sideways-scrolling tab row and its arrows on phones. */
+.tabs-wrap{padding:12px 0 4px}
+.pagelinks.tabs{display:flex!important;flex-wrap:wrap!important;flex-direction:row;justify-content:center;gap:8px!important;width:auto;overflow:visible!important;padding:0!important;scroll-snap-type:none}
+.pagelinks.tabs a,.pagelinks.tabs a:visited{display:inline-flex;align-items:center;padding:6px 15px!important;border:1.5px solid #c49a3a!important;border-radius:999px!important;background:var(--panel)!important;color:var(--text)!important;font-size:.98rem;font-weight:700;line-height:1.35;white-space:nowrap;box-shadow:none!important;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
+.pagelinks.tabs a:hover{background:#f6ecd2!important;border-color:#a8802a!important;color:var(--text)!important;text-decoration:none}
+.pagelinks.tabs a[aria-current=page],.pagelinks.tabs a.active{background:#e3b64f!important;border-color:#b8892c!important;color:#1f2024!important}
+.pagelinks.tabs a[aria-current=page]:hover,.pagelinks.tabs a.active:hover{background:#d9aa40!important;color:#1f2024!important}
+.pagelinks.tabs a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tab-arrow,.tab-arrow.left,.tab-arrow.right{display:none!important}
+.tabs-wrap::before,.tabs-wrap::after{content:none!important;display:none!important}
+[data-theme=dark] .pagelinks.tabs a,[data-theme=dark] .pagelinks.tabs a:visited{border-color:#c9a24d!important;background:var(--panel)!important;color:var(--text)!important}
+[data-theme=dark] .pagelinks.tabs a:hover{background:#3d3a30!important;border-color:#f0c674!important;color:#fff!important}
+[data-theme=dark] .pagelinks.tabs a[aria-current=page],[data-theme=dark] .pagelinks.tabs a.active{background:var(--gold)!important;border-color:var(--gold)!important;color:#2b2d31!important}
+@media(min-width:761px){.pagelinks.tabs a{padding:6px 15px!important;font-size:.98rem}}
+@media(max-width:760px){
+ .tabs-wrap{padding:10px 12px 4px}
+ .pagelinks.tabs{gap:7px!important;padding:0!important;justify-content:center}
+ .pagelinks.tabs a{padding:6px 12px!important;font-size:.95rem}
+}
+@media(max-width:380px){.pagelinks.tabs a{padding:5px 10px!important;font-size:.9rem}.pagelinks.tabs{gap:6px!important}}
