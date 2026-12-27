@@ -207,7 +207,7 @@ import {
   shareCardData,
   shortcutForEvent,
   spotifyPlaylistLink
-} from "./batch6-tools.js?v=20261221-0821";
+} from "./batch6-tools.js?v=20261227pt";
 import { DEMO_CATALOG as DEMO_SONGS_FOR_PASTE } from "./mock-spotify.js?v=20261221-0821";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.

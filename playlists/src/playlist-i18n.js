@@ -1,6 +1,6 @@
-/* JIMERICA Playlist Studio — English / 한국어 / Español language option (Dec 27, 2026 KST).
+/* JIMERICA Playlist Studio — English / 한국어 / Español / Português language option (Dec 27, 2026 KST).
  * Translates the rendered page (text nodes + labels) so the app code keeps working in English.
- * Language: the shared jimerica.wiki key "jimerica-lang" (ko -> Korean, es -> Spanish, anything else -> English).
+ * Language: the shared jimerica.wiki key "jimerica-lang" (ko -> Korean, es -> Spanish, pt -> Portuguese, anything else -> English).
  * Song titles, album names, artist names and playlist names are never translated. */
 (function () {
   "use strict";
@@ -14,11 +14,11 @@
       }).filter(Boolean)
     };
   }
-  var DICTS = { ko: compile(window.JIMERICA_PLAYLIST_KO), es: compile(window.JIMERICA_PLAYLIST_ES) };
+  var DICTS = { ko: compile(window.JIMERICA_PLAYLIST_KO), es: compile(window.JIMERICA_PLAYLIST_ES), pt: compile(window.JIMERICA_PLAYLIST_PT) };
   var EXACT = DICTS.ko.exact;
   var PATTERNS = DICTS.ko.patterns;
 
-  function normalizeLang(v) { return v === "ko" || v === "es" ? v : "en"; }
+  function normalizeLang(v) { return v === "ko" || v === "es" || v === "pt" ? v : "en"; }
   var lang = "en";
   try { lang = normalizeLang(localStorage.getItem(SITE_KEY)); } catch (e) {}
   if (DICTS[lang]) { EXACT = DICTS[lang].exact; PATTERNS = DICTS[lang].patterns; }
@@ -26,6 +26,8 @@
   var EN_TITLE = "Playlists | JIMERICA";
   var KO_TITLE = "플레이리스트 | JIMERICA";
   var ES_TITLE = "Listas de reproducción | JIMERICA";
+  var PT_TITLE = "Playlists | JIMERICA";
+  var PT_DESC = "JIMERICA Playlist Studio: crie, organize e faça backup de playlists do Spotify, monte playlists de Track Focus ou exporte listas de músicas offline.";
   var ES_DESC = "JIMERICA Playlist Studio: crea, organiza y respalda playlists de Spotify, arma playlists de Track Focus o exporta listas de canciones sin conexión.";
   var EN_DESC = null;
 
@@ -48,9 +50,10 @@
 
   var LABELS_KO = [["BTS Jimin Solos", "BTS 지민 솔로"], ["Jimin Solo Essentials", "지민 솔로 대표곡"], ["WHO Focus Rotation", "WHO 포커스 로테이션"], ["MUSE Album Mix", "MUSE 앨범 믹스"], ["Calm / Overnight", "잔잔한 / 밤새 듣기"], ["OSTs & Collabs", "OST & 콜라보"], ["Songs with featured artists", "피처링이 있는 곡"], ["All remixes", "모든 리믹스"], ["Angel songs", "Angel 곡"], ["Like Crazy songs", "Like Crazy 곡"], ["WHO songs", "WHO 곡"], ["Instrumentals", "연주곡"], ["All Jimin songs", "지민의 모든 노래"], ["Jimin main songs", "지민의 메인 곡"], ["WHO remixes", "WHO 리믹스"], ["Daily Rotation", "매일 로테이션"], ["Streaming Focus", "스밍 포커스"], ["Mood & Chill", "무드 & 휴식"], ["Archives", "아카이브"]];
   var LABELS_ES = [["BTS Jimin Solos", "Solos de Jimin de BTS"], ["Jimin Solo Essentials", "Esenciales de Jimin en solitario"], ["WHO Focus Rotation", "Rotación Focus de WHO"], ["MUSE Album Mix", "Mix del álbum MUSE"], ["Calm / Overnight", "Tranquila / Para toda la noche"], ["OSTs & Collabs", "Bandas sonoras y colaboraciones"], ["Songs with featured artists", "Canciones con artistas invitados"], ["All remixes", "Todos los remixes"], ["Angel songs", "Canciones de Angel"], ["Like Crazy songs", "Canciones de Like Crazy"], ["WHO songs", "Canciones de WHO"], ["Instrumentals", "Instrumentales"], ["All Jimin songs", "Todas las canciones de Jimin"], ["Jimin main songs", "Canciones principales de Jimin"], ["WHO remixes", "Remixes de WHO"], ["Daily Rotation", "Rotación diaria"], ["Streaming Focus", "Enfoque en streaming"], ["Mood & Chill", "Ambiente y relax"], ["Archives", "Archivos"]];
+  var LABELS_PT = [["BTS Jimin Solos", "Solos do Jimin do BTS"], ["Jimin Solo Essentials", "Essenciais do Jimin solo"], ["WHO Focus Rotation", "Rotação Focus de WHO"], ["MUSE Album Mix", "Mix do álbum MUSE"], ["Calm / Overnight", "Calma / Para a noite toda"], ["OSTs & Collabs", "Trilhas sonoras e colaborações"], ["Songs with featured artists", "Músicas com artistas convidados"], ["All remixes", "Todos os remixes"], ["Angel songs", "Músicas de Angel"], ["Like Crazy songs", "Músicas de Like Crazy"], ["WHO songs", "Músicas de WHO"], ["Instrumentals", "Instrumentais"], ["All Jimin songs", "Todas as músicas do Jimin"], ["Jimin main songs", "Músicas principais do Jimin"], ["WHO remixes", "Remixes de WHO"], ["Daily Rotation", "Rotação diária"], ["Streaming Focus", "Foco em streaming"], ["Mood & Chill", "Clima e relax"], ["Archives", "Arquivos"]];
   function isWordChar(ch) { return !!ch && /[A-Za-z0-9]/.test(ch); }
   function labelize(t) {
-    var LABELS = lang === "es" ? LABELS_ES : LABELS_KO;
+    var LABELS = lang === "es" ? LABELS_ES : lang === "pt" ? LABELS_PT : LABELS_KO;
     for (var i = 0; i < LABELS.length; i++) {
       var en = LABELS[i][0];
       var idx = t.indexOf(en);
@@ -116,8 +119,42 @@
     t = esSingular(t);
     return t;
   }
+  var PT_MONTHS = ["", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  function ptSingular(t) {
+    // "1 músicas" -> "1 música", and the verb that goes with it.
+    t = t.replace(/\b1 (músicas|cópias|versões|partes|voltas|horas|linhas|pares)\b/g, function (all, w) {
+      return "1 " + { músicas: "música", cópias: "cópia", versões: "versão", partes: "parte", voltas: "volta", horas: "hora", linhas: "linha", pares: "par" }[w];
+    });
+    t = t.replace(/\b1 dias\b/g, "1 dia");
+    t = t.replace(/\b1 (música|cópia|par)([^.]*?)\b(estão|ficaram|podem|foram encontradas|serão puladas|adicionadas|tiradas|enviadas|salvas|restauradas|confirmadas|copiadas|repetidas|marcadas)\b/g, function (all, noun, mid, verb) {
+      return "1 " + noun + mid + { "estão": "está", "ficaram": "ficou", "podem": "pode", "foram encontradas": "foi encontrada", "serão puladas": "será pulada", "adicionadas": "adicionada", "tiradas": "tirada", "enviadas": "enviada", "salvas": "salva", "restauradas": "restaurada", "confirmadas": "confirmada", "copiadas": "copiada", "repetidas": "repetida", "marcadas": "marcada" }[verb];
+    });
+    t = t.replace(/\b1 músicas? digitadas\b/g, "1 música digitada");
+    t = t.replace(/\b1 cópia repetidas\b/g, "1 cópia repetida");
+    t = t.replace(/\b1 de (\d+) linhas encontradas\b/g, "1 de $1 linhas encontrada");
+    t = t.replace(/, 1 não encontradas\b/g, ", 1 não encontrada");
+    return t;
+  }
+  function polishPt(t) {
+    t = t.replace(/(\d+)\s*hrs?\b/g, "$1 h").replace(/(\d+)\s*hours?\b/gi, "$1 h")
+      .replace(/(\d+)\s*min\b/g, "$1 min").replace(/(\d+)\s*minutes?\b/gi, "$1 min")
+      .replace(/(\d+)\s*sec\b/g, "$1 s").replace(/(\d+)\s*seconds?\b/gi, "$1 s")
+      .replace(/(\d+(?:\.\d+)?)\s*loops?\b/g, function (a, n) { return n + (n === "1" ? " volta" : " voltas"); });
+    t = t.replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec) (\d{1,2})(?:, (\d{4}))?\b/g, function (all, mo, d, y) {
+      return d + " " + PT_MONTHS[MONTHS[mo]] + (y ? " " + y : "");
+    });
+    t = t.replace(/(\d+(?:\.\d+)?) billion\b/g, "$1 bilhões").replace(/(\d+(?:\.\d+)?) million\b/g, "$1 milhões");
+    t = t.replace(/(\d)\.(\d+)(?= (?:bilhões|milhões|voltas?))/g, "$1,$2");
+    t = t.replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, function (all, mo, d, y) {
+      return PT_MONTHS[+mo] ? d + " " + PT_MONTHS[+mo] + " " + y : all;
+    });
+    t = labelize(t);
+    t = ptSingular(t);
+    return t;
+  }
   function polish(t) {
     if (lang === "es") return polishEs(t);
+    if (lang === "pt") return polishPt(t);
     t = t.replace(/(\d+)\s*hr\b/g, "$1시간").replace(/(\d+)\s*min\b/g, "$1분").replace(/(\d+)\s*sec\b/g, "$1초")
       .replace(/(\d+)\s*hours?\b/g, "$1시간").replace(/(\d+)\s*minutes?\b/g, "$1분").replace(/(\d+)\s*seconds?\b/g, "$1초")
       .replace(/(\d+(?:\.\d+)?)\s*(loops?)\b/g, "$1바퀴").replace(/(\d+)\s*full loops?\b/g, "$1바퀴 전체");
@@ -186,9 +223,38 @@
       "from": "de"
     }]
   ];
+  var CONTEXT_PT = [
+    ["#modal-confirm-body", {
+      "Remove": "Tirar",
+      "unavailable track from this playlist? You can download a JSON backup first.": "música indisponível desta playlist? Você pode baixar um backup JSON antes.",
+      "unavailable tracks from this playlist? You can download a JSON backup first.": "músicas indisponíveis desta playlist? Você pode baixar um backup JSON antes.",
+      "selected duplicate copy? Unchecked copies will be kept intact.": "cópia repetida marcada? As cópias desmarcadas continuam como estão.",
+      "selected duplicate copies? Unchecked copies will be kept intact.": "cópias repetidas marcadas? As cópias desmarcadas continuam como estão.",
+      "Delete": "Excluir",
+      "Move": "Mover"
+    }],
+    ["#modal-import-body", {
+      ". Import": ". Importar",
+      "from": "de"
+    }]
+  ];
+  function contextTranslatePt(el, raw) {
+    var s = norm(raw);
+    for (var i = 0; i < CONTEXT_PT.length; i++) {
+      if (!el.closest(CONTEXT_PT[i][0])) continue;
+      var map = CONTEXT_PT[i][1];
+      if (Object.prototype.hasOwnProperty.call(map, s)) {
+        var pre = /^\s*/.exec(raw)[0], post = /\s*$/.exec(raw)[0];
+        return pre + map[s] + post;
+      }
+    }
+    return null;
+  }
+
   function contextTranslate(el, raw) {
     if (!el || !el.closest) return null;
     if (lang === "es") return contextTranslateEs(el, raw);
+    if (lang === "pt") return contextTranslatePt(el, raw);
     var s = norm(raw);
     for (var i = 0; i < CONTEXT.length; i++) {
       if (!el.closest(CONTEXT[i][0])) continue;
@@ -315,16 +381,16 @@
   }
 
   function updateHead() {
-    document.documentElement.lang = lang;
-    document.title = lang === "ko" ? KO_TITLE : lang === "es" ? ES_TITLE : EN_TITLE;
+    document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
+    document.title = lang === "ko" ? KO_TITLE : lang === "es" ? ES_TITLE : lang === "pt" ? PT_TITLE : EN_TITLE;
     var meta = document.querySelector('meta[name="description"]');
     if (meta) {
       if (EN_DESC === null) EN_DESC = meta.getAttribute("content");
-      meta.setAttribute("content", lang === "es" ? ES_DESC : lang === "ko" ? "JIMERICA Playlist Studio — Spotify 플레이리스트를 만들고, 정리하고, 백업하고, Track Focus 플레이리스트를 만들거나 트랙리스트를 오프라인으로 내보낼 수 있어요." : EN_DESC);
+      meta.setAttribute("content", lang === "pt" ? PT_DESC : lang === "es" ? ES_DESC : lang === "ko" ? "JIMERICA Playlist Studio — Spotify 플레이리스트를 만들고, 정리하고, 백업하고, Track Focus 플레이리스트를 만들거나 트랙리스트를 오프라인으로 내보낼 수 있어요." : EN_DESC);
     }
     var group = document.getElementById("studio-lang-switch");
     if (group) {
-      group.setAttribute("aria-label", lang === "ko" ? "언어" : lang === "es" ? "Idioma" : "Language");
+      group.setAttribute("aria-label", lang === "ko" ? "언어" : lang === "es" || lang === "pt" ? "Idioma" : "Language");
       var btns = group.querySelectorAll("button[data-studio-lang]");
       for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-studio-lang") === lang ? "true" : "false");
     }
@@ -407,9 +473,7 @@
     if (DICTS[lang]) { EXACT = DICTS[lang].exact; PATTERNS = DICTS[lang].patterns; }
     if (save) {
       try {
-        var cur = localStorage.getItem(SITE_KEY);
-        // Keep a Portuguese choice on the main site unless Korean or Spanish is picked here.
-        if (lang !== "en" || cur !== "pt") localStorage.setItem(SITE_KEY, lang);
+        localStorage.setItem(SITE_KEY, lang);
       } catch (e) {}
     }
     refreshAll();
@@ -449,7 +513,7 @@
     if (e.key === SITE_KEY) setLang(e.newValue, false);
   });
 
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
