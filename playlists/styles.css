@@ -755,3 +755,25 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 7px; border: 1px sol
   .shortcuts-list dd { margin-bottom: 8px; }
   .b6-foot .btn { flex: 1 1 auto; }
 }
+
+/* English / 한국어 switch (Dec 27, 2026 KST) */
+.lang-switch {
+  display: inline-flex; align-items: center; padding: 2px; gap: 2px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--bg-subtle);
+  flex-shrink: 0;
+}
+.lang-switch button {
+  border: 0; background: transparent; color: var(--muted);
+  font-size: 0.78rem; font-weight: 600; line-height: 1.2;
+  padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+}
+.lang-switch button:hover { color: var(--text); background: var(--bg-hover); }
+.lang-switch button[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); }
+.lang-switch button[aria-pressed="true"]:hover { background: var(--gold); color: var(--on-gold); }
+html[lang="ko"] body, html[lang="ko"] button, html[lang="ko"] input, html[lang="ko"] select, html[lang="ko"] textarea {
+  font-family: Inter, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+}
+html[lang="ko"] .brand-title, html[lang="ko"] h2, html[lang="ko"] h3 { word-break: keep-all; }
+@media (max-width: 600px) {
+  .lang-switch button { padding: 5px 8px; font-size: 0.76rem; }
+}
