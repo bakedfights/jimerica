@@ -160,6 +160,7 @@
     var actions = el("div", "vote-actions");
     actions.appendChild(linkBtn(item.url, item.linkLabel || "Open link"));
     actions.appendChild(voteToggle(item.id, closed));
+    if (kind === "app" && item.guide) actions.appendChild(guideButton(item));
     if (kind === "custom") {
       var del = el("button", "vote-btn vote-delete", "Delete");
       del.type = "button";
@@ -348,7 +349,139 @@
     reader.readAsText(f);
   });
 
+
+  // How to use guides for the daily voting apps
+  var guideDialog = $("guide-dialog");
+  var guideOpener = null;
+  var guideOpenId = null;
+
+  function guideButton(item) {
+    var b = el("button", "vote-btn vote-guide-btn", "How to use");
+    b.type = "button";
+    b.dataset.guide = item.id;
+    b.setAttribute("aria-haspopup", "dialog");
+    b.setAttribute("aria-label", "How to use " + item.title);
+    b.addEventListener("click", function () { openGuide(item.id, b, true); });
+    return b;
+  }
+
+  function guideSection(num, title, steps) {
+    var box = el("section", "vote-guide-step");
+    box.appendChild(el("h3", "", num + ". " + title));
+    var ol = el("ul");
+    (steps || []).forEach(function (t) {
+      var li = el("li");
+      // Turn @itJIMINvote into a link to the PJM voting team on X.
+      var parts = String(t).split("@itJIMINvote");
+      parts.forEach(function (part, i) {
+        if (i > 0) {
+          var a = el("a", "", "@itJIMINvote");
+          a.href = "https://x.com/itJIMINvote";
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          li.appendChild(a);
+        }
+        if (part) li.appendChild(document.createTextNode(part));
+      });
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    return box;
+  }
+
+  function findApp(id) {
+    for (var i = 0; i < DATA.apps.length; i++) if (DATA.apps[i].id === id) return DATA.apps[i];
+    return null;
+  }
+
+  function setGuideHash(id) {
+    try {
+      var base = location.pathname + location.search;
+      history.replaceState(null, "", id ? base + "#guide-" + id : base + (location.hash && location.hash.indexOf("#guide-") !== 0 ? location.hash : ""));
+    } catch (e) {}
+  }
+
+  function openGuide(id, opener, updateHash) {
+    var app = findApp(id);
+    if (!app || !app.guide || !guideDialog) return false;
+    guideOpener = opener || document.querySelector('.vote-guide-btn[data-guide="' + id + '"]');
+    guideOpenId = id;
+    $("guide-title").textContent = app.title;
+    var body = $("guide-body");
+    body.innerHTML = "";
+    body.appendChild(guideSection(1, "Create an account", app.guide.account));
+    body.appendChild(guideSection(2, "Collect free daily votes", app.guide.collect));
+    body.appendChild(guideSection(3, "Vote for Jimin", app.guide.vote));
+    body.appendChild(el("p", "vote-guide-note", "App menus can move after updates. If a button isn't where it says here, look for the same name nearby."));
+    var foot = $("guide-foot");
+    var old = foot.querySelector("a");
+    if (old) old.remove();
+    if (safeUrl(app.url)) {
+      var link = linkBtn(app.url, app.linkLabel || "Open " + app.title);
+      link.classList.add("primary");
+      foot.insertBefore(link, foot.firstChild);
+    }
+    if (typeof guideDialog.showModal === "function") {
+      if (!guideDialog.open) guideDialog.showModal();
+    } else {
+      guideDialog.setAttribute("open", "");
+    }
+    document.documentElement.style.overflow = "hidden";
+    body.scrollTop = 0;
+    try { body.focus({ preventScroll: true }); } catch (e) { body.focus(); }
+    if (updateHash) setGuideHash(id);
+    return true;
+  }
+
+  function closeGuide() {
+    if (!guideDialog || !guideDialog.open) return;
+    if (typeof guideDialog.close === "function") guideDialog.close(); else guideDialog.removeAttribute("open");
+    afterGuideClose();
+  }
+
+  function afterGuideClose() {
+    document.documentElement.style.overflow = "";
+    if (guideOpenId && location.hash === "#guide-" + guideOpenId) setGuideHash(null);
+    guideOpenId = null;
+    var back = guideOpener;
+    guideOpener = null;
+    if (back && document.contains(back)) { try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); } }
+    else if (back && back.dataset && back.dataset.guide) {
+      var again = document.querySelector('.vote-guide-btn[data-guide="' + back.dataset.guide + '"]');
+      if (again) again.focus({ preventScroll: true });
+    }
+  }
+
+  if (guideDialog) {
+    $("guide-close").addEventListener("click", closeGuide);
+    $("guide-close-x").addEventListener("click", closeGuide);
+    guideDialog.addEventListener("close", afterGuideClose);
+    guideDialog.addEventListener("cancel", function () { /* Escape: the dialog closes itself, then the close event runs afterGuideClose */ });
+    // Backdrop click: a click on the dialog element itself lands outside the content box.
+    guideDialog.addEventListener("click", function (e) {
+      if (e.target !== guideDialog) return;
+      var r = guideDialog.getBoundingClientRect();
+      var inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!inside) closeGuide();
+    });
+    if (typeof guideDialog.showModal !== "function") {
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeGuide(); });
+    }
+  }
+
+  function openGuideFromHash() {
+    var h = location.hash || "";
+    if (h.indexOf("#guide-") !== 0) return;
+    var id = h.slice(7);
+    if (guideDialog && guideDialog.open && guideOpenId === id) return;
+    if (guideDialog && guideDialog.open) closeGuide();
+    if (filter !== "all" && filter !== "apps") { filter = "all"; applyFilter(); }
+    openGuide(id, null, false);
+  }
+  window.addEventListener("hashchange", openGuideFromHash);
+
   render();
   tick();
   setInterval(tick, 1000);
+  openGuideFromHash();
 })();
