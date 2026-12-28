@@ -9,6 +9,8 @@ window.VOTING_DATA = {
   "polls": [
     {
       "id": "podoal-member-dec-w5",
+      "voteOn": "both",
+      "free": true,
       "title": "PODOAL Chart, December Week 5 (Member)",
       "app": "PODOAL",
       "status": "Open",
@@ -21,6 +23,8 @@ window.VOTING_DATA = {
     },
     {
       "id": "kooky-aoty-2026-final",
+      "voteOn": "both",
+      "free": true,
       "title": "Kooky Artist of the Year 2026",
       "app": "Kooky",
       "status": "Open",
@@ -33,6 +37,8 @@ window.VOTING_DATA = {
     },
     {
       "id": "kingchoice-hot50-dec-2026",
+      "voteOn": "web",
+      "free": true,
       "title": "KingChoice Hot 50 World Songs, December 2026",
       "app": "KingChoice",
       "status": "Open",
@@ -45,6 +51,8 @@ window.VOTING_DATA = {
     },
     {
       "id": "gda-2027-choeaedol-popularity",
+      "voteOn": "app",
+      "free": true,
       "title": "41st Golden Disc Awards, CHOEAEDOL Most Popular Artist Award",
       "app": "CHOEAEDOL",
       "status": "Open",
@@ -57,6 +65,8 @@ window.VOTING_DATA = {
     },
     {
       "id": "fanplus-league-male-94",
+      "voteOn": "both",
+      "free": true,
       "title": "FanPlus 2026 League Vote, Male Idols, Round 94",
       "app": "FanPlus",
       "status": "Open",
@@ -70,6 +80,8 @@ window.VOTING_DATA = {
     },
     {
       "id": "fandora-mkma-artist-male-prer2",
+      "voteOn": "app",
+      "free": true,
       "title": "2027 MKMA Fandora Choice, Artist (Male), Pre-Round 2",
       "app": "Fandora",
       "status": "Open",
@@ -86,6 +98,35 @@ window.VOTING_DATA = {
   // Set jiminWon to true ONLY when @itJIMINvote or the app's official account posted the result showing Jimin won.
   // Leave jiminWon false when Jimin did not win or the result is not confirmed yet. Never guess a win.
   // endedLabel is the KST end date. sourceUrl links the result post.
+  // Voting app directory (Dec 29, 2026 KST). Every store and web link below was opened on December 29, 2026 (KST) and showed the real app or site.
+  // free: the store listing says the app is free (most have optional in-app purchases).
+  // account: whether an account is needed to vote.
+  "appDirectory": [
+    { "app": "Mubeat", "ios": "https://apps.apple.com/us/app/mubeat-for-kpop-lovers/id1320789688", "android": "https://play.google.com/store/apps/details?id=com.vlending.apps.mubeat&hl=en_US", "web": "https://mubeat.tv/", "free": true, "account": "Account needed" },
+    { "app": "IdolChamp", "ios": "https://apps.apple.com/kr/app/%EC%95%84%EC%9D%B4%EB%8F%8C%EC%B1%94%ED%94%84/id1185735018", "android": "https://play.google.com/store/apps/details?id=com.nwz.ichampclient&hl=en_US", "web": "https://www.idolchamp.co.kr/", "free": true, "account": "Account needed" },
+    { "app": "FanPlus", "ios": "https://apps.apple.com/kr/app/%ED%8C%AC%ED%94%8C%EB%9F%AC%EC%8A%A4/id1448805815", "android": "https://play.google.com/store/apps/details?id=com.photocard.allstar&hl=en_US", "web": "https://fanplus.co.kr/en/votes", "free": true, "account": "Account needed" },
+    { "app": "PODOAL", "ios": "https://apps.apple.com/kr/app/id1578068536", "android": "https://play.google.com/store/apps/details?id=kr.fanbridge.podoal&hl=en_US", "web": "https://podoal.io/en", "free": true, "account": "Account needed" },
+    { "app": "CHOEAEDOL", "ios": "https://apps.apple.com/us/app/kpop-idol-vote-choeaedol/id1131995698", "android": "https://play.google.com/store/apps/details?id=net.ib.mn&hl=en_US", "web": "https://www.choeaedol.com/", "free": true, "account": "Account needed" },
+    { "app": "Kooky", "ios": "https://apps.apple.com/us/app/kooky-for-k-pop-fans/id1506564650", "android": "https://play.google.com/store/apps/details?id=io.kooky.kooky&hl=en_US", "web": "https://www.kooky.io/", "free": true, "account": "Account needed" },
+    { "app": "KIWING", "ios": "https://apps.apple.com/us/app/%ED%82%A4%EC%9C%99-kiwing/id6749723550", "android": "https://play.google.com/store/apps/details?id=kr.donga.kiwingAOS&hl=en_US", "web": null, "free": true, "account": "Account needed" },
+    { "app": "KingChoice", "ios": "https://apps.apple.com/us/app/king-choice/id6769318537", "android": "https://play.google.com/store/apps/details?id=com.kingchoice.app&hl=en_US", "web": "https://kingchoice.me/", "free": true, "account": "No account needed to vote" }
+  ],
+  // App reset time guide. Only reset times confirmed by the app's own notice or site, or checked on December 27, 2026 (KST), are listed as times.
+  // type: "daily" (resets every day at resetKST, HH:MM in Korea Standard Time), "hourly", "monthly", "expiry" or "unconfirmed".
+  "appResets": [
+    { "app": "CHOEAEDOL", "type": "daily", "resetKST": "23:30", "text": "Daily hearts reset at 11:30 PM KST. Voting runs from 12:00 AM to 11:30 PM KST." },
+    { "app": "FanPlus", "type": "daily", "resetKST": "00:00", "text": "Daily VTs expire at 11:59:59 PM KST on the day you get them so use them the same day." },
+    { "app": "Kooky", "type": "daily", "resetKST": "00:00", "text": "The daily reset is at 12:00 AM KST." },
+    { "app": "KIWING", "type": "daily", "resetKST": "00:00", "text": "Daily check-in resets at 12:00 AM KST. Green Kiwis expire at the end of each Gold Race." },
+    { "app": "KingChoice", "type": "hourly", "text": "Free votes refill at the top of every hour. The daily bonus resets at 12:00 AM KST.", "resetKST": "00:00", "bonusOnly": true },
+    { "app": "IdolChamp", "type": "monthly", "text": "Attendance gives Time Chamsims once a day. They don't reset daily and expire on the 1st of the next month." },
+    { "app": "Mubeat", "type": "expiry", "text": "No daily reset time is confirmed. Heart Beats expire 90 days after you earn them." },
+    { "app": "PODOAL", "type": "unconfirmed", "text": "No daily reset time is confirmed. Free Jelly earned after July 30, 2026 lasts 90 days and AL lasts 1 year." }
+  ],
+  // Verified win streaks shown in the win counter. Only add one when an official account or @itJIMINvote posted it.
+  "winStreaks": [
+    { "text": "Jimin was No. 1 on the PODOAL member chart for 7 weeks in a row as of December Week 4.", "sourceUrl": "https://x.com/itJIMINvote/status/2137432652281991368" }
+  ],
   "endedPolls": [
     {
       "id": "podoal-member-dec-w4",

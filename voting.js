@@ -33,6 +33,7 @@
 
   var state = load();
   var filter = "all";
+  var pollFilter = "all";
 
   var kstFmt = new Intl.DateTimeFormat("en-CA", { timeZone: KST, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
   function kstParts(d) {
@@ -188,8 +189,14 @@
       return Date.parse(a.endsAt || "9999-01-01") - Date.parse(b.endsAt || "9999-01-01");
     });
     var openCount = polls.filter(function (p) { return pollState(p, now) !== "closed"; }).length;
-    polls.forEach(function (p) { pl.appendChild(card(p, "poll", now)); });
+    var shown = polls.filter(function (p) { return matchesPollFilter(p, now); });
+    shown.forEach(function (p) { pl.appendChild(card(p, "poll", now)); });
     if (!polls.length) pl.appendChild(el("p", "vote-empty", "No polls are listed right now."));
+    var pfEmpty = $("poll-filter-empty");
+    if (pfEmpty) pfEmpty.hidden = !(polls.length && !shown.length);
+    document.querySelectorAll("#poll-filters button").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.pollFilter === pollFilter ? "true" : "false");
+    });
     $("polls-intro").textContent = (openCount
       ? openCount + (openCount === 1 ? " vote is" : " votes are") + " open for Jimin right now. "
       : "No major award or poll vote for Jimin is open right now. The daily apps below are still open every day. ")
@@ -365,6 +372,17 @@
     openGuide(id, null, false);
   }
   window.addEventListener("hashchange", openGuideFromHash);
+
+  // Poll filter pills: All / Free / Web only / Ending soon
+  function matchesPollFilter(p, now) {
+    if (pollFilter === "free") return p.free === true;
+    if (pollFilter === "web") return p.voteOn === "web";
+    if (pollFilter === "soon") return pollState(p, now) === "soon";
+    return true;
+  }
+  document.querySelectorAll("#poll-filters button").forEach(function (b) {
+    b.addEventListener("click", function () { pollFilter = b.dataset.pollFilter; render(); });
+  });
 
   render();
   tick();

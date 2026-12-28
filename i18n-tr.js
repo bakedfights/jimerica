@@ -2260,3 +2260,47 @@ Object.assign(KO,{
 "PODOAL Chart, December Week 2 (Member)":"PODOAL 차트, 12월 2주차 (멤버)",
 "PICNIC 2026 Weekly Pic Chart, Week 52":"PICNIC 2026 위클리 픽차트 52주차"
 });
+
+// Voting tab: poll filters, app directory, reset time guide and win counter (Dec 29, 2026 KST).
+Object.assign(KO,{
+"Filter polls":"투표 필터",
+"Free":"무료",
+"Web only":"웹 전용",
+"Ending soon":"곧 마감",
+"No open polls match this filter right now.":"지금 이 필터에 맞는 진행 중인 투표가 없어요.",
+"App directory":"앱 목록",
+"Reset times":"초기화 시간",
+"Voting app directory":"투표 앱 목록",
+"Get Mubeat, IdolChamp, FanPlus, PODOAL, CHOEAEDOL, Kooky, KIWING and KingChoice on iPhone, Android or the web. Every link was opened and checked on December 29, 2026 (KST).":"Mubeat, IdolChamp, FanPlus, PODOAL, CHOEAEDOL, Kooky, KIWING, KingChoice를 아이폰, 안드로이드 또는 웹에서 이용해 보세요. 모든 링크는 2026년 12월 29일(KST)에 열어서 확인했어요.",
+"Account needed":"계정 필요",
+"No account needed to vote":"투표에 계정 필요 없음",
+"App only":"앱 전용",
+"Paid":"유료",
+"App reset time guide in your local time":"현지 시간으로 보는 앱 초기화 시간 안내",
+"See when each voting app resets its daily free votes or hearts, shown in your own time zone. Only reset times the app confirms are listed.":"각 투표 앱이 매일 주는 무료 투표나 하트를 언제 초기화하는지 내 시간대로 확인하세요. 앱이 확인해 주는 초기화 시간만 적었어요.",
+"Resets at":"초기화:",
+"Daily bonus resets at":"일일 보너스 초기화:",
+"your time":"(현지 시간)",
+"(the day before)":"(전날)",
+"(the next day)":"(다음 날)",
+"Refills every hour":"매시간 다시 채워져요",
+"No daily reset":"매일 초기화 없음",
+"Reset time not confirmed":"초기화 시간 확인 안 됨",
+"Daily hearts reset at 11:30 PM KST. Voting runs from 12:00 AM to 11:30 PM KST.":"일일 하트는 오후 11:30 KST에 초기화돼요. 투표는 오전 12:00부터 오후 11:30 KST까지 할 수 있어요.",
+"Daily VTs expire at 11:59:59 PM KST on the day you get them so use them the same day.":"일일 VT는 받은 날 오후 11:59:59 KST에 사라지니 같은 날 사용하세요.",
+"The daily reset is at 12:00 AM KST.":"매일 오전 12:00 KST에 초기화돼요.",
+"Daily check-in resets at 12:00 AM KST. Green Kiwis expire at the end of each Gold Race.":"일일 출석은 오전 12:00 KST에 초기화돼요. Green Kiwi는 각 Gold Race가 끝날 때 사라져요.",
+"Free votes refill at the top of every hour. The daily bonus resets at 12:00 AM KST.":"무료 투표는 매시 정각에 다시 채워져요. 일일 보너스는 오전 12:00 KST에 초기화돼요.",
+"Attendance gives Time Chamsims once a day. They don't reset daily and expire on the 1st of the next month.":"출석하면 하루 한 번 Time Chamsim을 받아요. 매일 초기화되지는 않고 다음 달 1일에 사라져요.",
+"No daily reset time is confirmed. Heart Beats expire 90 days after you earn them.":"확인된 일일 초기화 시간이 없어요. Heart Beats는 받은 날부터 90일 뒤에 사라져요.",
+"No daily reset time is confirmed. Free Jelly earned after July 30, 2026 lasts 90 days and AL lasts 1 year.":"확인된 일일 초기화 시간이 없어요. 2026년 7월 30일 이후 받은 무료 Jelly는 90일, AL은 1년 동안 유지돼요.",
+"Verified Jimin wins in the ended polls below":"아래 종료된 투표에서 확인된 지민 우승",
+"Jimin was No. 1 on the PODOAL member chart for 7 weeks in a row as of December Week 4.":"지민은 12월 4주차 기준 PODOAL 멤버 차트에서 7주 연속 1위를 했어요.",
+"See the post ↗":"게시글 보기 ↗"
+});
+PAT.push(
+ [/^Your time zone: (.+)$/,m=>`내 시간대: ${m[1]}`],
+ [/^(\d{1,2}:\d{2} [AP]M) \(the day before\)$/,m=>`${m[1]} (전날)`],
+ [/^(\d{1,2}:\d{2} [AP]M) \(the next day\)$/,m=>`${m[1]} (다음 날)`],
+ [/^(.+) on (iOS|Android|Web)$/,m=>`${m[2]}에서 ${m[1]}`]
+);

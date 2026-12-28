@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.json"><link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap"></noscript>
-<link rel="stylesheet" href="./style.css?v=202612290145">
+<link rel="stylesheet" href="./style.css?v=202612290200">
 
 <style>
 .vote-page section{scroll-margin-top:120px}
@@ -119,17 +119,43 @@ html[data-theme=dark] .vx-soon h2{color:#ff7a84}
 .vx-won{display:inline-block;align-self:flex-start;margin:0;background:var(--gold);color:var(--on-gold);font-weight:800;font-size:1rem;padding:5px 14px;border-radius:999px}
 .vx-ended-card.is-won{border-color:var(--gold);border-width:2px}
 @media(max-width:760px){.vx-soon-list,.vx-remind{grid-template-columns:1fr}.vx-starter{grid-template-columns:1fr}}
+/* Poll filters, app directory, reset guide and win counter (Dec 29, 2026 KST) */
+.poll-filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.poll-filters button{font:inherit;font-weight:600;font-size:.9rem;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
+.poll-filters button:hover{border-color:var(--gold)}
+.poll-filters button[aria-pressed=true]{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.poll-filter-empty{color:var(--muted);padding:14px 0;margin:0}
+.vx-dir{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.vx-dir-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.vx-dir-card h3{margin:0;font-size:1.02rem}
+.vx-dir-links{display:flex;flex-wrap:wrap;gap:8px}
+.vx-dir-links a.vote-btn{text-decoration:none;display:inline-flex;align-items:center}
+.vx-dir-facts{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.vx-reset-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.vx-reset-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.vx-reset-card h3{margin:0;font-size:1.02rem}
+.vx-reset-card p{margin:0;font-size:.92rem}
+.vx-reset-local{font-weight:700}
+.vx-reset-kst{color:var(--muted);font-size:.86rem}
+.vx-zone{color:var(--muted);font-size:.86rem;margin:8px 0 0}
+.vx-wins{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:16px 18px;margin:12px 0 4px}
+.vx-wins-num{font-size:2.2rem;font-weight:800;color:var(--gold);line-height:1;letter-spacing:-.02em}
+.vx-wins-text{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 220px}
+.vx-wins-text strong{font-size:1.05rem}
+.vx-wins-streak{margin:0;font-size:.94rem}
+.vx-wins a{color:var(--gold);font-weight:700}
+@media(max-width:760px){.vx-dir,.vx-reset-list{grid-template-columns:1fr}}
 </style>
 <link rel="canonical" href="https://jimerica.wiki/voting.html">
 <meta property="og:type" content="website"><meta property="og:site_name" content="JIMERICA"><meta property="og:title" content="Award &amp; Poll Voting · JIMERICA"><meta property="og:description" content="Award and poll voting command center for PJMs: open Jimin votes, daily voting apps, a KST reset countdown and your own poll tracker. By @JIMERICA."><meta property="og:image" content="https://jimerica.wiki/og.png?v=2026-12-28-light"><meta property="og:url" content="https://jimerica.wiki/voting.html"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@JIMERICA"><meta name="twitter:image" content="https://jimerica.wiki/og.png?v=2026-12-28-light">
-<script src="./data.js?v=202612290145" defer></script>
-<script src="./voting-data.js?v=202612290145" defer></script>
-<script src="./voting.js?v=202612290145" defer></script>
-<script src="./voting-extras.js?v=202612290145" defer></script>
-<script src="./search-index.js?v=202612290145" defer></script>
-<script src="./search.js?v=202612290145" defer></script>
-<script src="./i18n.js?v=202612290145" defer></script>
-<script src="./install.js?v=202612290145" defer></script>
+<script src="./data.js?v=202612290200" defer></script>
+<script src="./voting-data.js?v=202612290200" defer></script>
+<script src="./voting.js?v=202612290200" defer></script>
+<script src="./voting-extras.js?v=202612290200" defer></script>
+<script src="./search-index.js?v=202612290200" defer></script>
+<script src="./search.js?v=202612290200" defer></script>
+<script src="./i18n.js?v=202612290200" defer></script>
+<script src="./install.js?v=202612290200" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -142,7 +168,7 @@ html[data-theme=dark] .vx-soon h2{color:#ff7a84}
 <ul class="vx-soon-list" id="ending-soon-list"></ul>
 </section>
 
-<nav class="jump-links" aria-label="On this page"><a href="#today">Today</a><a href="#collector">Daily collector</a><a href="#starter">Starter pack</a><a href="#polls">Awards &amp; polls</a><a href="#ended">Ended polls</a><a href="#apps">Daily apps</a><a href="#reminders">Reminder posts</a><a href="#tips">Voting tips</a></nav>
+<nav class="jump-links" aria-label="On this page"><a href="#today">Today</a><a href="#collector">Daily collector</a><a href="#starter">Starter pack</a><a href="#polls">Awards &amp; polls</a><a href="#ended">Ended polls</a><a href="#apps">Daily apps</a><a href="#app-directory">App directory</a><a href="#reset-guide">Reset times</a><a href="#reminders">Reminder posts</a><a href="#tips">Voting tips</a></nav>
 
 <section id="today">
 <h2>Today</h2>
@@ -187,12 +213,23 @@ html[data-theme=dark] .vx-soon h2{color:#ff7a84}
 <section id="polls" data-group="polls">
 <h2>Active &amp; upcoming polls and awards</h2>
 <p class="caption" id="polls-intro"></p>
+<div class="poll-filters" id="poll-filters" role="group" aria-label="Filter polls">
+<button type="button" data-poll-filter="all" aria-pressed="true">All</button>
+<button type="button" data-poll-filter="free" aria-pressed="false">Free</button>
+<button type="button" data-poll-filter="web" aria-pressed="false">Web only</button>
+<button type="button" data-poll-filter="soon" aria-pressed="false">Ending soon</button>
+</div>
+<p class="poll-filter-empty" id="poll-filter-empty" hidden>No open polls match this filter right now.</p>
 <div class="vote-list" id="polls-list"></div>
 </section>
 
 <section id="ended">
 <h2>Recent ended polls</h2>
 <p class="caption">Polls that recently ended. When @itJIMINvote or the app's official account confirms Jimin won, the poll shows Jimin won.</p>
+<div class="vx-wins" id="win-counter" aria-labelledby="win-counter-title">
+<span class="vx-wins-num" id="win-count">0</span>
+<div class="vx-wins-text"><strong id="win-counter-title">Verified Jimin wins in the ended polls below</strong><p class="vx-wins-streak" id="win-streaks"></p></div>
+</div>
 <div class="vote-list" id="ended-list"></div>
 </section>
 
@@ -200,6 +237,19 @@ html[data-theme=dark] .vx-soon h2{color:#ff7a84}
 <h2>Daily voting apps (always open)</h2>
 <p class="caption">These apps are open every day. PJMs collect votes, hearts and tickets in them for birthday and anniversary ads, fan polls and award votes. Tap How to use on any app for steps to set up an account, collect free votes and vote for Jimin. Reset times are listed only where the app's own notice or site confirms them.</p>
 <div class="vote-list" id="apps-list"></div>
+</section>
+
+<section id="app-directory">
+<h2>Voting app directory</h2>
+<p class="caption">Get Mubeat, IdolChamp, FanPlus, PODOAL, CHOEAEDOL, Kooky, KIWING and KingChoice on iPhone, Android or the web. Every link was opened and checked on December 29, 2026 (KST).</p>
+<div class="vx-dir" id="app-directory-list"></div>
+</section>
+
+<section id="reset-guide">
+<h2>App reset time guide in your local time</h2>
+<p class="caption">See when each voting app resets its daily free votes or hearts, shown in your own time zone. Only reset times the app confirms are listed.</p>
+<p class="vx-zone" id="reset-zone"></p>
+<div class="vx-reset-list" id="reset-list"></div>
 </section>
 
 <section id="reminders">
@@ -232,4 +282,4 @@ html[data-theme=dark] .vx-soon h2{color:#ff7a84}
 <footer><strong>@JIMERICA</strong><span>Source: Spotify and YouTube</span><small>Not affiliated with Spotify, YouTube or Jimin.</small></footer>
 <script data-goatcounter="https://jimerica.goatcounter.com/count"
         async src="https://gc.zgo.at/count.js"></script>
-<script src="./theme.js?v=202612290145" defer></script></body></html>
+<script src="./theme.js?v=202612290200" defer></script></body></html>

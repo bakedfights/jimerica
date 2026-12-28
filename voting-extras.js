@@ -1,5 +1,5 @@
 /* JIMERICA Voting tab extras (Dec 29, 2026 KST):
-   Ending Soon banner, Daily Heart & Ticket Collector,
+   Ending Soon banner, Daily Heart & Ticket Collector, Voting App Directory, App Reset Time Guide, Jimin Voting Win Counter,
    Beginner's 5-Minute Starter Pack, One-Click Voting Reminder Posts and Recent Ended Polls.
    Everything a visitor ticks is saved only in their own browser, keyed by the KST day. */
 (function () {
@@ -257,10 +257,118 @@
     });
   }
 
+  // ---------- voting app directory ----------
+  function renderDirectory() {
+    var list = $("app-directory-list");
+    if (!list) return;
+    list.innerHTML = "";
+    (DATA.appDirectory || []).forEach(function (a) {
+      var c = el("article", "vx-dir-card");
+      c.appendChild(el("h3", "", a.app));
+      var facts = el("p", "vx-dir-facts");
+      facts.appendChild(el("span", "vote-pill open", a.free ? "Free" : "Paid"));
+      facts.appendChild(el("span", "vote-pill", a.account));
+      c.appendChild(facts);
+      var links = el("div", "vx-dir-links");
+      [["iOS", a.ios], ["Android", a.android], ["Web", a.web]].forEach(function (pair) {
+        if (!pair[1] || !/^https:\/\//.test(pair[1])) return;
+        var link = el("a", "vote-btn", pair[0] + " ↗");
+        link.href = pair[1];
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.setAttribute("aria-label", a.app + " on " + pair[0]);
+        links.appendChild(link);
+      });
+      if (!a.web) links.appendChild(el("span", "vote-note", "App only"));
+      c.appendChild(links);
+      list.appendChild(c);
+    });
+  }
+
+  // ---------- app reset time guide ----------
+  function kstClockToDate(hhmm, now) {
+    // next occurrence of hhmm KST at or after now (today's occurrence if still ahead, else tomorrow)
+    var parts = {};
+    new Intl.DateTimeFormat("en-CA", { timeZone: KST, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now).forEach(function (x) { parts[x.type] = x.value; });
+    var base = Date.parse(parts.year + "-" + parts.month + "-" + parts.day + "T" + hhmm + ":00+09:00");
+    return base;
+  }
+  function localTime(ms) {
+    return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(ms));
+  }
+  function kstTimeLabel(hhmm) {
+    var h = +hhmm.slice(0, 2), m = hhmm.slice(3);
+    var ap = h >= 12 ? "PM" : "AM";
+    var h12 = h % 12 === 0 ? 12 : h % 12;
+    return h12 + ":" + m + " " + ap + " KST";
+  }
+  function localDayNote(ms) {
+    var kstDay = new Intl.DateTimeFormat("en-CA", { timeZone: KST, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+    var locDay = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+    if (locDay === kstDay) return "";
+    return locDay < kstDay ? " (the day before)" : " (the next day)";
+  }
+  function renderResets() {
+    var list = $("reset-list");
+    if (!list) return;
+    var now = new Date();
+    var zone = "";
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    $("reset-zone").textContent = zone ? "Your time zone: " + zone : "";
+    list.innerHTML = "";
+    (DATA.appResets || []).forEach(function (r) {
+      var c = el("article", "vx-reset-card");
+      c.dataset.app = r.app;
+      c.appendChild(el("h3", "", r.app));
+      if (r.resetKST && (r.type === "daily" || r.bonusOnly)) {
+        var ms = kstClockToDate(r.resetKST, now);
+        var line = el("p", "vx-reset-local");
+        line.appendChild(el("span", "vx-reset-label", r.bonusOnly ? "Daily bonus resets at " : "Resets at "));
+        line.appendChild(el("span", "vx-reset-time", localTime(ms) + localDayNote(ms)));
+        line.appendChild(el("span", "vx-reset-label", " your time"));
+        c.appendChild(line);
+        c.appendChild(el("p", "vx-reset-kst", kstTimeLabel(r.resetKST)));
+      } else if (r.type === "hourly") {
+        c.appendChild(el("p", "vx-reset-local", "Refills every hour"));
+      } else if (r.type === "monthly") {
+        c.appendChild(el("p", "vx-reset-local", "No daily reset"));
+      } else {
+        c.appendChild(el("p", "vx-reset-local", "Reset time not confirmed"));
+      }
+      c.appendChild(el("p", "", r.text));
+      list.appendChild(c);
+    });
+  }
+
+  // ---------- win counter ----------
+  function renderWins() {
+    var box = $("win-counter");
+    if (!box) return;
+    var wins = (DATA.endedPolls || []).filter(function (p) { return p.jiminWon === true; }).length;
+    $("win-count").textContent = String(wins);
+    var st = $("win-streaks");
+    st.innerHTML = "";
+    (DATA.winStreaks || []).forEach(function (w, i) {
+      if (i) st.appendChild(document.createElement("br"));
+      st.appendChild(document.createTextNode(w.text + " "));
+      if (w.sourceUrl && /^https:\/\//.test(w.sourceUrl)) {
+        var a = el("a", "", "See the post ↗");
+        a.href = w.sourceUrl;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        st.appendChild(a);
+      }
+    });
+    box.hidden = !(DATA.endedPolls || []).length;
+  }
+
   function renderAll() {
     renderSoon();
     renderCollector();
     renderEnded();
+    renderWins();
+    renderDirectory();
+    renderResets();
     renderReminders();
   }
 
