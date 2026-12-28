@@ -1,35 +1,23 @@
 // JIMERICA Award & Poll Voting Command Center data.
-// Checked Sunday, December 27, 2026 (KST). Every link below was opened and returned the real app or poll page.
+// Checked Monday, December 28, 2026 (KST). Every link below was opened and returned the real app or poll page.
 // Deadlines are ISO 8601 with their zone. Items with no verified deadline have endsAt: null.
 // No vote counts are stored here, because they change all day.
 // Each daily app has a guide (account, collect, vote) shown by the How to use button. Guide steps were checked against the apps' own sites, store listings, help pages and fan voting guides on December 27, 2026 (KST).
 window.VOTING_DATA = {
-  "checkedAt": "2026-12-27",
-  "checkedLabel": "December 27, 2026 (KST)",
+  "checkedAt": "2026-12-28",
+  "checkedLabel": "December 28, 2026 (KST)",
   "polls": [
     {
-      "id": "podoal-member-dec-w4",
-      "title": "PODOAL Chart, December Week 4 (Member)",
+      "id": "podoal-member-dec-w5",
+      "title": "PODOAL Chart, December Week 5 (Member)",
       "app": "PODOAL",
       "status": "Open",
       "detail": "Weekly member chart vote. Jimin was No. 1 on the chart when checked.",
       "where": "Vote on the PODOAL website or in the app.",
-      "endsAt": "2026-12-27T15:00:00Z",
-      "endsLabel": "December 27, 2026, 11:59 PM KST",
-      "url": "https://podoal.io/en/chart/member/live/2026-12-w4",
+      "endsAt": "2027-01-03T15:00:00Z",
+      "endsLabel": "January 3, 2027, 11:59 PM KST",
+      "url": "https://podoal.io/en/chart/member/live/2026-12-w5",
       "linkLabel": "Open PODOAL chart"
-    },
-    {
-      "id": "kiwing-gold-race-13-solo",
-      "title": "KIWING Gold Race, Solo (13th)",
-      "app": "KIWING",
-      "status": "Open",
-      "detail": "Solo Gold Race in the KIWING app. Jimin fan voting teams are asking PJMs to vote for Jimin here.",
-      "where": "App vote only. Open KIWING and find Gold Race, Solo.",
-      "endsAt": "2026-12-27T23:59:00+09:00",
-      "endsLabel": "December 27, 2026, 11:59 PM KST",
-      "url": "https://play.google.com/store/apps/details?id=kr.donga.kiwingAOS&hl=en_US",
-      "linkLabel": "Get KIWING"
     },
     {
       "id": "kooky-aoty-2026-final",
