@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Live countdowns to the end of the Billboard, UK Official Charts, Spotify Weekly and Circle Chart tracking weeks in KST and your time, plus which Jimin versions combine on the charts, a safe buying checklist and digital store links. By @JIMERICA.">
 <meta name="theme-color" content="#f7f5ef"><script>(function(){var d=document.documentElement,m=document.querySelector("meta[name=theme-color]"),t="light";try{if(localStorage.getItem("jimerica-theme")==="dark")t="dark"}catch(e){}d.setAttribute("data-theme",t);if(m)m.content=t==="dark"?"#2b2d31":"#f7f5ef"})()</script>
-<title>Billboard &amp; Chart Tracking Week · JIMERICA</title>
+<title>BB Charts &amp; Tracking Week · JIMERICA</title>
 <link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.json"><link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap"></noscript>
@@ -79,22 +79,57 @@
 @media(max-width:760px){.cw-grid,.cw-rules,.cw-store-grid{grid-template-columns:1fr}.cw-store-row{grid-template-columns:1fr}}
 @media(max-width:420px){.cw-clock{grid-template-columns:1fr}.cw-card,.cw-song{padding:14px}}
 @media(prefers-reduced-motion:reduce){.cw-bar span{transition:none}}
+
+.cw-guide h3{margin:26px 0 8px;font-size:1.15rem;scroll-margin-top:120px}
+.cw-guide-jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.cw-guide-jump a{padding:5px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;font-size:.84rem;font-weight:600}
+.cw-guide-jump a:hover,.cw-guide-jump a:focus-visible{border-color:var(--gold);color:var(--gold)}
+.cw-acc{border:1px solid var(--line);border-radius:14px;background:var(--panel);margin:0 0 10px}
+.cw-acc summary{cursor:pointer;padding:13px 16px;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cw-acc summary::-webkit-details-marker{display:none}
+.cw-acc summary::after{content:"+";color:var(--gold);font-size:1.3rem;line-height:1;font-weight:700}
+.cw-acc[open] summary::after{content:"\2212"}
+.cw-acc[open] summary{border-bottom:1px solid var(--line)}
+.cw-acc summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:14px}
+.cw-chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px}
+.cw-chart{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px;background:var(--bg);padding:12px 14px;min-width:0}
+.cw-chart h4{margin:0 0 2px;font-size:.98rem}
+.cw-chart .cw-region{margin:0 0 6px;color:var(--gold);font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.cw-chart p:last-child{margin:0;font-size:.9rem;line-height:1.55}
+.cw-fans,.cw-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cw-fan,.cw-action{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.cw-fan h4,.cw-action h4{margin:0 0 8px;font-size:1.02rem;color:var(--gold)}
+.cw-fan ul,.cw-action ul{margin:0;padding-left:20px;line-height:1.6;font-size:.93rem}
+.cw-fan li,.cw-action li{margin-bottom:5px}
+.cw-wide{margin-top:4px}
+.cw-links-line{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:.9rem;font-weight:600}
+.cw-links-line a{color:var(--gold)}
+.cw-timeline{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cw-timeline li{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr);gap:4px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 14px;font-size:.93rem}
+.cw-timeline b{color:var(--gold)}
+.cw-mistakes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cw-mistakes li{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;font-size:.93rem;line-height:1.55}
+.cw-mistakes b{display:block;margin-bottom:2px}
+@media(max-width:900px){.cw-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.cw-fans,.cw-actions,.cw-mistakes{grid-template-columns:1fr}.cw-timeline li{grid-template-columns:1fr}.cw-fan,.cw-action{padding:14px}}
+@media(max-width:520px){.cw-chart-grid{grid-template-columns:1fr}}
 </style>
 <link rel="canonical" href="https://jimerica.wiki/chart-week.html">
-<meta property="og:type" content="website"><meta property="og:site_name" content="JIMERICA"><meta property="og:title" content="Billboard &amp; Chart Tracking Week · JIMERICA"><meta property="og:description" content="Live countdowns to the end of the Billboard, UK Official Charts, Spotify Weekly and Circle Chart tracking weeks in KST and your time, plus which Jimin versions combine on the charts, a safe buying checklist and digital store links. By @JIMERICA."><meta property="og:image" content="https://jimerica.wiki/og.png?v=2026-12-27-light"><meta property="og:url" content="https://jimerica.wiki/chart-week.html"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@JIMERICA"><meta name="twitter:image" content="https://jimerica.wiki/og.png?v=2026-12-27-light">
+<meta property="og:type" content="website"><meta property="og:site_name" content="JIMERICA"><meta property="og:title" content="BB Charts &amp; Tracking Week · JIMERICA"><meta property="og:description" content="Live countdowns to the end of the Billboard, UK Official Charts, Spotify Weekly and Circle Chart tracking weeks in KST and your time, plus which Jimin versions combine on the charts, a safe buying checklist and digital store links. By @JIMERICA."><meta property="og:image" content="https://jimerica.wiki/og.png?v=2026-12-27-light"><meta property="og:url" content="https://jimerica.wiki/chart-week.html"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@JIMERICA"><meta name="twitter:image" content="https://jimerica.wiki/og.png?v=2026-12-27-light">
 <script src="./data.js?v=202612271030" defer></script>
 <script src="./chart-week.js?v=202612271030" defer></script>
-<script src="./search-index.js?v=202612271030" defer></script>
+<script src="./search-index.js?v=202612281010" defer></script>
 <script src="./search.js?v=202612271030" defer></script>
-<script src="./i18n.js?v=202612271030" defer></script>
+<script src="./i18n.js?v=202612281010" defer></script>
 <script src="./install.js?v=202612271030" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<nav class="topbar" aria-label="Pages"><div class="toprow"><a class="logo" href="./">@JIMERICA</a><div class="site-search" role="search"><label class="sr-only" for="site-search">Search the site</label><input id="site-search" type="search" placeholder="Search songs, albums, dates…" autocomplete="off" aria-autocomplete="list" aria-controls="site-search-results" aria-expanded="false"><ul id="site-search-results" role="listbox" hidden></ul></div><div class="lang-pick"><label for="lang-select" id="lang-label">Language</label><select id="lang-select" aria-labelledby="lang-label"><option value="en">English</option><option value="ko">한국어</option><option value="es">Español</option><option value="pt">Português</option></select><div class="theme-pick"><span class="theme-label no-tr" id="theme-label">Theme</span><div class="theme-switch" id="theme-toggle" role="radiogroup" aria-labelledby="theme-label"><button type="button" class="theme-seg" data-theme-value="light" role="radio" aria-checked="true" aria-label="Light"><span class="ti-sun" aria-hidden="true">☀</span> <span class="theme-seg-text no-tr">Light</span></button><button type="button" class="theme-seg" data-theme-value="dark" role="radio" aria-checked="false" aria-label="Dark"><span class="ti-moon" aria-hidden="true">☾</span> <span class="theme-seg-text no-tr">Dark</span></button></div></div></div></div><div class="tabs-wrap"><button type="button" class="tab-arrow left" aria-label="Scroll tabs left" tabindex="-1" hidden>‹</button><div id="pagelinks" class="pagelinks tabs"><a href="./start.html">Start here</a><a href="./">Spotify</a><a href="./youtube.html">YouTube</a><a href="./playlists/">Playlists</a><a href="./songs.html">Songs</a><a href="./achievements.html">Achievements</a><a href="./discography.html">Discography</a><a href="./calendar.html">Calendar</a><a href="./wrapped.html">2026 Wrapped</a><a href="./voting.html">Voting</a><a href="./stream-check.html">Stream Check</a><a href="./radio.html">Radio</a><a href="./chart-week.html" aria-current="page">Chart Week</a><a href="./about.html">About</a></div><button type="button" class="tab-arrow right" aria-label="Scroll tabs right" tabindex="-1" hidden>›</button></div></nav>
-<header class="site-header"><div class="brand">@JIMERICA</div><h1>Billboard &amp; Chart Tracking Week</h1><p class="page-sub">See how long is left in each chart's tracking week, which Jimin versions count together and how to buy digital tracks safely.</p></header>
+<nav class="topbar" aria-label="Pages"><div class="toprow"><a class="logo" href="./">@JIMERICA</a><div class="site-search" role="search"><label class="sr-only" for="site-search">Search the site</label><input id="site-search" type="search" placeholder="Search songs, albums, dates…" autocomplete="off" aria-autocomplete="list" aria-controls="site-search-results" aria-expanded="false"><ul id="site-search-results" role="listbox" hidden></ul></div><div class="lang-pick"><label for="lang-select" id="lang-label">Language</label><select id="lang-select" aria-labelledby="lang-label"><option value="en">English</option><option value="ko">한국어</option><option value="es">Español</option><option value="pt">Português</option></select><div class="theme-pick"><span class="theme-label no-tr" id="theme-label">Theme</span><div class="theme-switch" id="theme-toggle" role="radiogroup" aria-labelledby="theme-label"><button type="button" class="theme-seg" data-theme-value="light" role="radio" aria-checked="true" aria-label="Light"><span class="ti-sun" aria-hidden="true">☀</span> <span class="theme-seg-text no-tr">Light</span></button><button type="button" class="theme-seg" data-theme-value="dark" role="radio" aria-checked="false" aria-label="Dark"><span class="ti-moon" aria-hidden="true">☾</span> <span class="theme-seg-text no-tr">Dark</span></button></div></div></div></div><div class="tabs-wrap"><button type="button" class="tab-arrow left" aria-label="Scroll tabs left" tabindex="-1" hidden>‹</button><div id="pagelinks" class="pagelinks tabs"><a href="./start.html">Start here</a><a href="./">Spotify</a><a href="./youtube.html">YouTube</a><a href="./playlists/">Playlists</a><a href="./songs.html">Songs</a><a href="./achievements.html">Achievements</a><a href="./discography.html">Discography</a><a href="./calendar.html">Calendar</a><a href="./wrapped.html">2026 Wrapped</a><a href="./voting.html">Voting</a><a href="./stream-check.html">Stream Check</a><a href="./radio.html">Radio</a><a href="./chart-week.html" aria-current="page">BB Charts</a><a href="./about.html">About</a></div><button type="button" class="tab-arrow right" aria-label="Scroll tabs right" tabindex="-1" hidden>›</button></div></nav>
+<header class="site-header"><div class="brand">@JIMERICA</div><h1>BB Charts &amp; Tracking Week</h1><p class="page-sub">See how long is left in each chart's tracking week, how to chart well on Billboard, which Jimin versions count together and how to buy digital tracks safely.</p></header>
 <main id="main" class="cw-page">
-<nav class="jump-links" aria-label="On this page"><a href="#clocks">Clocks</a><a href="#weeks">Tracking weeks</a><a href="#versions">Versions &amp; remixes</a><a href="#checklist">Buying checklist</a><a href="#stores">Store links</a><a href="#sources">Sources</a></nav>
+<nav class="jump-links" aria-label="On this page"><a href="#clocks">Clocks</a><a href="#weeks">Tracking weeks</a><a href="#how-to-chart">How to chart well</a>
+<a href="#versions">Versions &amp; remixes</a><a href="#checklist">Buying checklist</a><a href="#stores">Store links</a><a href="#sources">Sources</a></nav>
 
 <section id="clocks">
 <h2>Right now</h2>
@@ -110,6 +145,161 @@
 <p class="cw-lead">Every chart counts streams and sales inside its own week. Streams and purchases made before the week closes count for that week and anything after goes to the next one. Each card shows when the current week ends in KST and in your local time. Daylight saving is handled automatically.</p>
 <div class="cw-grid" id="week-cards"></div>
 <noscript><p>Turn on JavaScript to see the live countdowns.</p></noscript>
+</section>
+
+<section id="how-to-chart" class="cw-guide">
+<h2>How to Chart Well on Billboard</h2>
+<p class="cw-lead">Every Billboard chart counts something a little different, so it helps to know which one your streams, buys and radio requests go to. Here's what counts where, what US and international PJMs can each do and a simple weekly plan. Billboard doesn't publish every detail of its formulas, so this guide sticks to the rules it does share.</p>
+<nav class="cw-guide-jump" aria-label="Charting guide sections">
+<a href="#chart-guide-charts">Which charts count what</a>
+<a href="#chart-guide-fans">US &amp; international PJMs</a>
+<a href="#chart-guide-actions">What to do each week</a>
+<a href="#chart-guide-albums">Albums &amp; physical sales</a>
+<a href="#chart-guide-timeline">Weekly timeline</a>
+<a href="#chart-guide-mistakes">Mistakes to avoid</a>
+</nav>
+
+<h3 id="chart-guide-charts">Which charts count what</h3>
+<p class="cw-lead">Open a group to see what feeds each chart. Almost all of these use the same Friday to Thursday tracking week.</p>
+<details class="cw-acc" open>
+<summary>Main song charts</summary>
+<div class="cw-chart-grid">
+<div class="cw-chart"><h4>Billboard Hot 100</h4><p class="cw-region">United States</p><p>US audio and video streams, US digital song downloads and US radio airplay. Paid streams carry more weight than free, ad-supported streams.</p></div>
+<div class="cw-chart"><h4>Billboard Global 200</h4><p class="cw-region">Worldwide, including the US</p><p>Streams and digital song sales from more than 200 territories. Radio airplay doesn't count here.</p></div>
+<div class="cw-chart"><h4>Billboard Global Excl. U.S.</h4><p class="cw-region">Worldwide, outside the US</p><p>The same mix as the Global 200, but only streams and digital sales from outside the US. Radio doesn't count. This is a big one for international PJMs.</p></div>
+</div>
+</details>
+<details class="cw-acc">
+<summary>Album &amp; artist charts</summary>
+<div class="cw-chart-grid">
+<div class="cw-chart"><h4>Billboard 200</h4><p class="cw-region">US albums</p><p>Physical and digital album sales in the US, plus track equivalent albums (TEA) from song downloads and streaming equivalent albums (SEA) from streams of the album's songs.</p></div>
+<div class="cw-chart"><h4>Top Album Sales</h4><p class="cw-region">US albums</p><p>Pure US album sales, physical and digital. Streams don't count on this one.</p></div>
+<div class="cw-chart"><h4>Top Current Album Sales</h4><p class="cw-region">US albums</p><p>This was Top Album Sales with older catalog albums left out. Billboard stopped publishing it as a weekly chart in June 2026, though a year-end list is still posted.</p></div>
+<div class="cw-chart"><h4>World Albums</h4><p class="cw-region">US world music albums</p><p>World music albums in the US, ranked by album sales plus track and streaming equivalents. Jimin's Korean-language albums can show up here.</p></div>
+<div class="cw-chart"><h4>Artist 100</h4><p class="cw-region">US artists</p><p>Ranks artists by their overall US activity across their whole catalog, using album and track sales, streaming and radio airplay. Everything PJMs do for Jimin's songs and albums in the US adds up here.</p></div>
+</div>
+</details>
+<details class="cw-acc">
+<summary>Component song charts</summary>
+<div class="cw-chart-grid">
+<div class="cw-chart"><h4>Digital Song Sales</h4><p class="cw-region">United States</p><p>US digital song downloads only. These downloads also feed the Hot 100.</p></div>
+<div class="cw-chart"><h4>World Digital Song Sales</h4><p class="cw-region">United States</p><p>This ranked US downloads of foreign-language songs. Billboard discontinued it after the chart dated June 27, 2026, but those downloads still count on Digital Song Sales and the Hot 100.</p></div>
+<div class="cw-chart"><h4>Streaming Songs</h4><p class="cw-region">United States</p><p>US audio and video streams. These streams also feed the Hot 100.</p></div>
+<div class="cw-chart"><h4>Radio Songs</h4><p class="cw-region">US radio</p><p>Ranked by the audience of US radio airplay across all formats.</p></div>
+<div class="cw-chart"><h4>Pop Airplay</h4><p class="cw-region">US pop radio</p><p>Ranked by how many times songs are played on US pop radio stations.</p></div>
+</div>
+</details>
+<details class="cw-acc">
+<summary>International Billboard charts</summary>
+<div class="cw-chart-grid">
+<div class="cw-chart"><h4>Hits of the World</h4><p class="cw-region">Country charts</p><p>Billboard's country song charts, like Germany Songs, France Songs and Taiwan Songs. Each one counts streams and digital sales inside that country.</p></div>
+<div class="cw-chart"><h4>Billboard Japan Hot 100</h4><p class="cw-region">Japan</p><p>Songs in Japan, combining physical and digital sales, audio streams, radio airplay, YouTube and GYAO! video views and karaoke data.</p></div>
+<div class="cw-chart"><h4>Billboard Korea Global K-Songs</h4><p class="cw-region">Worldwide</p><p>Songs by Korean artists or in Korean, ranked by streams and digital sales from more than 200 territories, including South Korea.</p></div>
+<div class="cw-chart"><h4>South Korea charts</h4><p class="cw-region">South Korea</p><p>Billboard's South Korea Songs chart ended in January 2025, and Billboard Korea Hot 100 stopped updating after the week of April 11, 2026. Streams and downloads in Korea still count toward the Global 200, Global Excl. U.S. and Billboard Korea Global K-Songs.</p></div>
+</div>
+</details>
+
+<h3 id="chart-guide-fans">US PJMs vs. international PJMs</h3>
+<p class="cw-lead">Where you stream and buy decides which charts your activity reaches. Here's a quick look at what each group affects directly.</p>
+<div class="cw-fans">
+<div class="cw-fan">
+<h4>If you're in the US</h4>
+<ul>
+<li>Your US streams, downloads and radio requests count on the Hot 100.</li>
+<li>Your US album buys and streams of album tracks count on the Billboard 200 and Top Album Sales.</li>
+<li>All of that US activity across Jimin's catalog adds up on the Artist 100.</li>
+<li>Downloads count on Digital Song Sales, streams count on Streaming Songs and radio plays count on Radio Songs and Pop Airplay.</li>
+<li>Your US streams and downloads also count on the Global 200.</li>
+</ul>
+</div>
+<div class="cw-fan">
+<h4>If you're outside the US</h4>
+<ul>
+<li>Your streams and downloads count on the Global 200 and Global Excl. U.S.</li>
+<li>Streams and downloads in your own country count on its Hits of the World chart.</li>
+<li>In Japan, local sales, streams, radio, video views and karaoke count on the Japan Hot 100.</li>
+<li>Korean songs also count on Billboard Korea Global K-Songs.</li>
+<li>US-only charts like the Hot 100 only count activity inside the US, and a VPN won't change that.</li>
+<li>You can still help US radio by sharing request posts and reminding US PJMs to call in and Shazam.</li>
+</ul>
+</div>
+</div>
+
+<h3 id="chart-guide-actions">What to do each week</h3>
+<div class="cw-actions">
+<div class="cw-action">
+<h4>Stream effectively</h4>
+<ul>
+<li>Use a paid or Premium account when you have one. Paid streams carry more weight than free, ad-supported streams.</li>
+<li>Spread your streams across the platforms that report to Billboard, like Spotify, Apple Music, Amazon Music and Tidal.</li>
+<li>YouTube views haven't counted on US Billboard charts since January 2026. They're set to return in 2027, and they still count on the Japan Hot 100.</li>
+<li>Play songs naturally, mixed in with other artists. Muted playback, nonstop looping and bots get filtered out.</li>
+<li>Spread your streams steadily across the whole week, from Friday 12:00 AM ET to Thursday 11:59 PM ET. Starting right at the Friday reset gives you all 7 days.</li>
+</ul>
+<p class="cw-links-line"><a href="./stream-check.html">Check your playlist with Stream Check</a> <a href="./playlists/">Build a playlist in Playlist Studio</a></p>
+</div>
+<div class="cw-action">
+<h4>Buy so every sale counts</h4>
+<ul>
+<li>Buy from official chart-reporting stores like iTunes, Amazon and Qobuz.</li>
+<li>Billboard counts 1 digital download of the same version per customer per tracking week. Extra copies of the same version that week are filtered out.</li>
+<li>Download the track to your device after you buy it.</li>
+<li>For the Hot 100 and Billboard 200, buy with a US account and a US billing address, without a VPN.</li>
+<li>For singles charts, buy the song on its own instead of the full album.</li>
+</ul>
+<p class="cw-links-line"><a href="#checklist">Go through the buying checklist</a> <a href="#stores">Find the store links</a></p>
+</div>
+<div class="cw-action">
+<h4>Official remixes &amp; versions</h4>
+<ul>
+<li>Billboard combines eligible versions of the same song, like the original, acoustic, instrumental and official remixes, into one Hot 100 or Global 200 entry.</li>
+<li>So streaming or buying an official version helps the same song.</li>
+<li>Each version is its own product, so one download of each version can count.</li>
+</ul>
+<p class="cw-links-line"><a href="#versions">See which versions count together</a></p>
+</div>
+<div class="cw-action">
+<h4>US radio &amp; Shazam</h4>
+<ul>
+<li>Request Jimin's songs on US radio stations. Radio airplay is part of the Hot 100 and decides Radio Songs and Pop Airplay.</li>
+<li>Shazam the song when you hear it. Shazam isn't part of Billboard's formula, but lots of Shazams show stations that people want to hear it.</li>
+<li>PJMs outside the US can share request posts so more US fans join in.</li>
+</ul>
+<p class="cw-links-line"><a href="./radio.html">Open the Radio tab for stations and request tips</a></p>
+</div>
+</div>
+
+<h3 id="chart-guide-albums">Billboard 200: physical &amp; official store albums</h3>
+<div class="cw-action cw-wide">
+<ul>
+<li>Physical albums count when they're bought from US retailers that report sales to the charts, like Target, Walmart, Barnes &amp; Noble, indie record stores and official US stores that report their sales.</li>
+<li>Chart buying guides say up to 4 physical copies of an album per customer can count in one tracking week. Buying more than that doesn't add more counted sales.</li>
+<li>Online physical orders count in the tracking week they ship, not the day you pre-order. Buying in a store counts on the day you buy it.</li>
+<li>Digital albums count in the week you buy them, and Billboard counts 1 digital album per customer per week.</li>
+<li>Track equivalent albums: 10 song downloads from an album add up to 1 album unit.</li>
+<li>Streaming equivalent albums: streams of the album's songs are turned into album units, and paid streams need fewer plays per unit than ad-supported streams.</li>
+</ul>
+</div>
+
+<h3 id="chart-guide-timeline">The Billboard week at a glance</h3>
+<ol class="cw-timeline">
+<li><b>Friday 12:00 AM ET</b><span>The tracking week starts. Streams, sales and radio airplay from here count for the new week.</span></li>
+<li><b>Friday to Thursday</b><span>Keep streaming steadily all week. Radio airplay for the Hot 100 runs Friday through Thursday too.</span></li>
+<li><b>Thursday 11:59 PM ET</b><span>The tracking week ends. Anything after this goes to the next week.</span></li>
+<li><b>Sunday afternoon</b><span>Billboard's Billboard 200 stories usually come out.</span></li>
+<li><b>Monday afternoon ET</b><span>Billboard's Hot 100 stories usually come out, often with the top 10.</span></li>
+<li><b>Tuesday morning ET</b><span>The full weekly charts are published. In weeks with a Monday holiday, they come out Wednesday.</span></li>
+</ol>
+<p class="cw-note">The countdowns above show when the current tracking week ends in KST and your local time.</p>
+
+<h3 id="chart-guide-mistakes">Mistakes that waste effort</h3>
+<ul class="cw-mistakes">
+<li><b>Using a VPN.</b><span>Your activity can land in the wrong country or get filtered, so stream and buy from where you really are.</span></li>
+<li><b>Buying lots of copies of the same digital version.</b><span>Only 1 digital download of the same version per customer counts each tracking week.</span></li>
+<li><b>Muted or looped streaming.</b><span>Playback that looks automated can be filtered, so listen normally and mix in other songs.</span></li>
+<li><b>Waiting until Thursday night.</b><span>By then the tracking week is almost over. Start on Friday and keep going all week.</span></li>
+<li><b>Buying from stores that don't report.</b><span>Stick to chart-reporting stores so your purchase can be counted.</span></li>
+</ul>
 </section>
 
 <section id="versions">
