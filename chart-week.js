@@ -188,12 +188,12 @@
     },
     {
       id: "setmefree", tab: "Set Me Free Pt.2", title: "Set Me Free Pt.2",
-      blurb: "Set Me Free Pt.2 has one version on streaming, so every stream and download goes to that one entry.",
+      blurb: "Set Me Free Pt.2 has one version on streaming so every stream and download goes to that one entry.",
       versions: ["Set Me Free Pt.2"]
     },
     {
       id: "smeraldo", tab: "Smeraldo Garden Marching Band", title: "Smeraldo Garden Marching Band (feat. Loco)",
-      blurb: "Smeraldo Garden Marching Band (feat. Loco) has one version, so every stream and download goes to that one entry.",
+      blurb: "Smeraldo Garden Marching Band (feat. Loco) has one version so every stream and download goes to that one entry.",
       versions: ["Smeraldo Garden Marching Band (feat. Loco)"]
     }
   ];
@@ -268,7 +268,7 @@
       '<p>' + esc(info.blurb) + ' ' + (count > 1 ? 'All ' + count + ' versions below count toward one ' + esc(info.tab) + ' entry on the Billboard Hot 100, Global 200 and UK Official Singles Chart.' : '') + '</p>' +
       '<ul class="cw-versions">' + items + '</ul>' +
       totalLine +
-      '<p class="cw-note" style="margin:0">' + (count > 1 ? 'Buying a remix or another version still helps ' + esc(info.tab) + ', and each version is its own product, so one copy of each version can count.' : 'There are no remixes or alternate versions to add here.') + asOf + '</p>';
+      '<p class="cw-note" style="margin:0">' + (count > 1 ? 'Buying a remix or another version still helps ' + esc(info.tab) + ' and each version is its own product so one copy of each version can count.' : 'There are no remixes or alternate versions to add here.') + asOf + '</p>';
     document.querySelectorAll("#song-tabs button[data-song]").forEach(function (b) {
       b.setAttribute("aria-selected", b.dataset.song === info.id ? "true" : "false");
       b.tabIndex = b.dataset.song === info.id ? 0 : -1;
@@ -277,9 +277,9 @@
 
   // ---------- checklist ----------
   var CHECKS = [
-    { id: "one", t: "One copy of each version per store", d: "Billboard counts only 1 digital copy of the same version from the same customer. Buying the same version again on the same store won't add more. A different version is a different product, so one copy of each version can count." },
+    { id: "one", t: "One copy of each version per store", d: "Billboard counts only 1 digital copy of the same version from the same customer. Buying the same version again on the same store won't add more. A different version is a different product so one copy of each version can count." },
     { id: "stores", t: "Spread purchases across stores if you buy more than once", d: "iTunes, Amazon and Qobuz report their sales separately. Many buying guides say the same version bought once on each store can count once on each." },
-    { id: "single", t: "Buy the track on its own for singles charts", d: "For the Hot 100 or the UK Singles Chart, buy the song itself. Buying the full album counts as an album sale, so skip \"Complete My Album\" if the song is your target." },
+    { id: "single", t: "Buy the track on its own for singles charts", d: "For the Hot 100 or the UK Singles Chart, buy the song itself. Buying the full album counts as an album sale so skip \"Complete My Album\" if the song is your target." },
     { id: "download", t: "Download the file after you buy it", d: "Open your purchase and download it to your device so the sale is complete." },
     { id: "local", t: "Stream the online version, not your downloaded file", d: "If you own the track on Apple Music or keep it downloaded, make sure you're playing the streaming version. Playing a local file on your device isn't a stream." },
     { id: "vpn", t: "No VPN", d: "Buy and stream from your real location. VPN traffic can look unusual and may get filtered." },

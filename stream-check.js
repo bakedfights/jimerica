@@ -20,7 +20,7 @@
     spotify: [
       { id: "account", label: "Account type", help: "Which Spotify account do you stream with?", options: [
         { v: "premium", t: "Premium", p: 0, s: "pass", why: "Premium and Free streams both count and Premium lets you pick songs in any order." },
-        { v: "free", t: "Free", p: 0, s: "pass", why: "Free streams count too. The catch is that Free shuffles on phones, so a playlist won't always play in the order you built it." }
+        { v: "free", t: "Free", p: 0, s: "pass", why: "Free streams count too. The catch is that Free shuffles on phones so a playlist won't always play in the order you built it." }
       ] },
       { id: "repeat", label: "Repeat / loop mode", help: "What is repeat set to while you stream?", options: [
         { v: "off", t: "Off", p: 0, s: "pass", why: "With repeat off, songs play once and move on, which looks like normal listening." },
@@ -29,7 +29,7 @@
       ] },
       { id: "autoplay", label: "Autoplay", help: "Is Autoplay on? (It keeps playing similar songs after your playlist ends.)", options: [
         { v: "off", t: "Off", p: 0, s: "pass", why: "Autoplay off is fine. Just start your playlist again yourself when it ends." },
-        { v: "on", t: "On", p: 0, s: "pass", why: "Autoplay is fine. It adds similar songs after your playlist ends, so your focus song won't loop." }
+        { v: "on", t: "On", p: 0, s: "pass", why: "Autoplay is fine. It adds similar songs after your playlist ends so your focus song won't loop." }
       ] },
       { id: "volume", label: "Volume", help: "Is the sound on in Spotify and on your device?", options: [
         { v: "audible", t: "Audible", p: 0, s: "pass", why: "Listening with the sound on is normal listening." },

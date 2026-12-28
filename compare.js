@@ -77,7 +77,7 @@
     legend.replaceChildren(); [[A,'cmp-a'],[B,'cmp-b']].forEach(([t,c])=>{const i=el('span','cmp-key '+c); i.append(el('i'),el('b','no-tr',t)); legend.append(i);});
     const none=[A,B].filter((t,i)=>![sa,sb][i].values.some(v=>v!=null));
     const bits=[];
-    if(mode==='daily') bits.push('Both songs use the same scale, so a much bigger song can flatten the smaller one. Use the first-day view to compare shapes.');
+    if(mode==='daily') bits.push('Both songs use the same scale so a much bigger song can flatten the smaller one. Use the first-day view to compare shapes.');
     else if(mode==='index') bits.push('Each song is scaled so its first day with streams = 100. This compares trends, not size.');
     else bits.push('Percent change in total streams since the day before the first day shown.');
     note.replaceChildren(el('span',null,bits[0]));

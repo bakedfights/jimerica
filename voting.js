@@ -227,7 +227,7 @@
     $("polls-intro").textContent = (openCount
       ? openCount + (openCount === 1 ? " vote is" : " votes are") + " open for Jimin right now. "
       : "No major award or poll vote for Jimin is open right now. The daily apps below are still open every day. ")
-      + "Checked " + DATA.checkedLabel + ". Deadlines are in KST, and closed votes stay listed but drop out of today's count.";
+      + "Checked " + DATA.checkedLabel + ". Deadlines are in KST and closed votes stay listed but drop out of today's count.";
 
     var al = $("apps-list");
     al.innerHTML = "";

@@ -58,7 +58,7 @@ window.RADIO_DATA = {
 
     /* Australia */
     { id: "kiis1065", name: "KIIS 1065", place: "Sydney, NSW", country: "au", freq: "106.5 FM", url: "https://www.kiis1065.com.au/", contactUrl: "https://www.kiis1065.com.au/about-us/contact-and-complaints/", urlLabel: "Station website", x: "KIIS1065" },
-    { id: "nova969", name: "Nova 96.9", place: "Sydney, NSW", country: "au", freq: "96.9 FM", url: "https://novafm.com.au/station/nova969", urlLabel: "Station website", x: "", note: "We couldn't confirm an official X account for Nova, so only the website is linked." },
+    { id: "nova969", name: "Nova 96.9", place: "Sydney, NSW", country: "au", freq: "96.9 FM", url: "https://novafm.com.au/station/nova969", urlLabel: "Station website", x: "", note: "We couldn't confirm an official X account for Nova so only the website is linked." },
 
     /* Brazil */
     { id: "mix-fm", name: "Mix FM", place: "São Paulo, SP", country: "br", freq: "106.3 FM", url: "https://radiomixfm.com.br/", urlLabel: "Station website", x: "radiomixfm" },

@@ -207,7 +207,7 @@ import {
   shareCardData,
   shortcutForEvent,
   spotifyPlaylistLink
-} from "./batch6-tools.js?v=20261227pt";
+} from "./batch6-tools.js?v=202612281230";
 import { DEMO_CATALOG as DEMO_SONGS_FOR_PASTE } from "./mock-spotify.js?v=20261221-0821";
 
 // Public Client ID of the JIMERICA Playlist Studio app in Spotify's developer dashboard.
@@ -530,7 +530,7 @@ function renderDashboard() {
     statusBox.innerHTML = `<strong>Connected to Spotify:</strong> Signed in as <strong>${esc(state.user?.display_name)}</strong>. All playlist saves and edits write directly to your Spotify account after confirmation.`;
   } else if (state.mode === "demo") {
     statusBox.className = "notice notice-gold";
-    statusBox.innerHTML = `<strong>Demo Mode active:</strong> You're trying sample JIMERICA playlists, and nothing here changes a real Spotify account. Connect Spotify anytime to manage your real playlists, or switch to Offline Export Mode.`;
+    statusBox.innerHTML = `<strong>Demo Mode active:</strong> You're trying sample JIMERICA playlists and nothing here changes a real Spotify account. Connect Spotify anytime to manage your real playlists, or switch to Offline Export Mode.`;
   } else {
     statusBox.className = "notice notice-blue";
     statusBox.innerHTML = `<strong>Offline Export Mode:</strong> No Spotify login needed. Build Track Focus or custom playlists and export them as copyable text, Spotify URIs, CSV, or JSON backup.`;
@@ -925,7 +925,7 @@ function useCreatorStarter(id) {
   const dnuSplit = splitDoNotUse(built, doNotUseList);
   const tracks = dnuSplit.kept;
   const skipNote = skippedNote(dnuSplit.skipped.length);
-  if (!tracks.length) return toast("Every song in " + tp.name + " is on your Do-not-use list, so nothing was applied.", "error");
+  if (!tracks.length) return toast("Every song in " + tp.name + " is on your Do-not-use list so nothing was applied.", "error");
   rememberAddedSongs(tracks);
   pushCreatorUndo();
   state.creatorSelected = tracks;
@@ -1025,7 +1025,7 @@ function renderCreatorSession() {
     return;
   }
   text += " Total Jimin streams: " + about + r.totalJiminStreams + ".";
-  if (r.estimated) text += " Some song lengths aren't known, so 3:15 is estimated for them.";
+  if (r.estimated) text += " Some song lengths aren't known so 3:15 is estimated for them.";
   summary.textContent = text;
   listEl.innerHTML = r.jiminSongs.map(g => {
     const detail = g.partial ? " (" + g.full + " from full loops + " + g.partial + " in the last loop)" : "";
@@ -1319,7 +1319,7 @@ function shuffleCreatorPlaylist() {
   if (state.creatorSelected.length < 2) return toast("Add at least two songs to shuffle.", "error");
   pushCreatorUndo();
   const locked = lockedCount(state.creatorSelected);
-  if (locked >= state.creatorSelected.length - 1) return toast("All or all but one of your songs are locked, so there's nothing to shuffle.", "error");
+  if (locked >= state.creatorSelected.length - 1) return toast("All or all but one of your songs are locked so there's nothing to shuffle.", "error");
   state.creatorSelected = shuffleKeepingLocked(state.creatorSelected);
   renderCreatorSelected();
   toast(locked ? "Shuffled your playlist. " + locked + " locked song" + (locked === 1 ? "" : "s") + " stayed in place." : "Shuffled your playlist.", "success");
@@ -1483,7 +1483,7 @@ async function addCreatorSongsToExistingPlaylist(playlistId) {
   const ok = await askConfirm({
     title: "Add to existing playlist?",
     bodyHtml: "Add " + uris.length + " song" + (uris.length === 1 ? "" : "s") + " to the end of <strong>" + esc(pl.name) + "</strong> in " + where +
-      ". Songs already in that playlist stay as they are, and repeated songs are kept." +
+      ". Songs already in that playlist stay as they are and repeated songs are kept." +
       (skipped ? " " + skipped + " typed-in song" + (skipped === 1 ? "" : "s") + " without a Spotify link will be skipped." : ""),
     confirmLabel: "Add Songs",
     danger: false
@@ -1602,7 +1602,7 @@ function renderCreatorTargetStatus() {
   const now = list.length + (list.length === 1 ? " song" : " songs") + " · " + (unknownNow ? "about " : "") + formatTotalDurationVerbose(totalDurationMs(list));
   const status = targetStatus(list, target);
   const msg = status === "under" ? "under the target" : status === "over" ? "over the target" : "at the target";
-  const unknown = hasUnknownDurations(list) && target.kind === "time" ? " Some song lengths aren't known, so 3:15 is estimated for them." : "";
+  const unknown = hasUnknownDurations(list) && target.kind === "time" ? " Some song lengths aren't known so 3:15 is estimated for them." : "";
   el.textContent = "Now: " + now + ". Target: " + targetLabel(target) + (list.length ? ", " + msg : "") + "." + unknown;
 }
 
@@ -1775,8 +1775,8 @@ function renderCompareResults() {
   btnA.title = 'Add songs only in "' + nameB + '" to "' + nameA + '"';
   btnA.disabled = compareState.busy || !copyableToA || !editA;
   const ro = [];
-  if (!editB && copyableToB) ro.push('"' + nameB + '" (Playlist B) is read-only because you do not own it, so songs cannot be copied into it.');
-  if (!editA && copyableToA) ro.push('"' + nameA + '" (Playlist A) is read-only because you do not own it, so songs cannot be copied into it.');
+  if (!editB && copyableToB) ro.push('"' + nameB + '" (Playlist B) is read-only because you do not own it so songs cannot be copied into it.');
+  if (!editA && copyableToA) ro.push('"' + nameA + '" (Playlist A) is read-only because you do not own it so songs cannot be copied into it.');
   $("#compare-readonly-note").hidden = !ro.length;
   $("#compare-readonly-note").textContent = ro.join(" ");
 }
@@ -3285,7 +3285,7 @@ function wireEvents() {
       setProgress(60);
       const sourceNow = (await state.client.getPlaylistTracks(sourceId)).map(t => t.uri);
       if (sourceNow.length !== sourceBefore.length || sourceNow.some((u, i) => u !== sourceBefore[i])) {
-        throw new Error(`"${sourceName}" changed while the move was running, so "${tr.name}" was left in it.`);
+        throw new Error(`"${sourceName}" changed while the move was running so "${tr.name}" was left in it.`);
       }
       const nextUris = sourceBefore.filter((_, i) => i !== idx);
       const rep = await state.client.replacePlaylistTracks(sourceId, nextUris);
@@ -4177,7 +4177,7 @@ function addFavoritesTo(kind, songs, { skipDoNotUse = false } = {}) {
     const split = splitDoNotUse(songs, doNotUseList);
     note = skippedNote(split.skipped.length);
     songs = split.kept;
-    if (!songs.length) return toast("Every favorite song is on your Do-not-use list, so nothing was added.", "info");
+    if (!songs.length) return toast("Every favorite song is on your Do-not-use list so nothing was added.", "info");
   }
   if (kind === "creator") {
     addSongsToCreator(songs, "Added " + songs.length + " favorite song" + (songs.length === 1 ? "" : "s") + " to your playlist." + (note ? " " + note : ""));
@@ -4233,7 +4233,7 @@ function applyPack(kind, id) {
   const dnuSplit = splitDoNotUse(packSongs, doNotUseList);
   const songs = dnuSplit.kept;
   const dnuNote = skippedNote(dnuSplit.skipped.length);
-  if (!songs.length) return toast("Every song in " + pk.name + " is on your Do-not-use list, so nothing was added.", "info");
+  if (!songs.length) return toast("Every song in " + pk.name + " is on your Do-not-use list so nothing was added.", "info");
   if (kind === "creator") {
     const res = addMissingSongs(state.creatorSelected, songs);
     if (!res.added) return toast("All " + pk.name + " songs are already in your playlist." + (dnuNote ? " " + dnuNote : ""), "info");
@@ -5416,7 +5416,7 @@ async function refreshPlaylistOrderById(id) {
     if (!res.changed) {
       libraryBulkBusy = false;
       setProgress(100);
-      return toast('"' + name + '" has fewer than 2 supporting songs that can move, so the order stays the same.', "info");
+      return toast('"' + name + '" has fewer than 2 supporting songs that can move so the order stays the same.', "info");
     }
     const before = loadFreshness()[id] || null;
     const saved = await state.client.replacePlaylistTracks(id, res.tracks.map(t => t.uri).filter(Boolean));
@@ -6519,7 +6519,7 @@ async function applyCover() {
   const record = { dataUrl, mode: b6Cover.mode, theme: b6Cover.theme, upload: b6Cover.upload };
   if (state.mode === "offline") {
     if (kind !== "org") b6PendingCover[kind] = record;
-    $("#cover-status").textContent = "You're offline, so the cover can't go to Spotify. Use Download cover (JPG) to keep it.";
+    $("#cover-status").textContent = "You're offline so the cover can't go to Spotify. Use Download cover (JPG) to keep it.";
     return;
   }
   if (info.savedId) {
@@ -6627,7 +6627,7 @@ async function copyShareCard() {
     status.textContent = "Image copied. Paste it into your post.";
     toast("Share card copied.", "success");
   } catch {
-    status.textContent = "Your browser won't let this page copy images, so use Download PNG instead.";
+    status.textContent = "Your browser won't let this page copy images so use Download PNG instead.";
     toast("Copying images isn't available here. Use Download PNG instead.", "info");
   }
 }
@@ -6677,7 +6677,7 @@ function renderPostHelper() {
   }
   const typed = ($("#post-link").value || "").trim();
   $("#post-status").textContent = typed && !normalizePlaylistLink(typed)
-    ? "That doesn't look like a Spotify playlist link, so the post uses jimerica.wiki/playlists for now."
+    ? "That doesn't look like a Spotify playlist link so the post uses jimerica.wiki/playlists for now."
     : "Version " + (draft.variant + 1) + " of " + POST_VARIATION_COUNT + ". Links count as 23 characters on X.";
 }
 

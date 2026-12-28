@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Playlists | JIMERICA</title>
-  <meta name="description" content="JIMERICA Playlist Studio — build, organize, back up, and create Track Focus playlists for Spotify, or export tracklists offline.">
+  <meta name="description" content="JIMERICA Playlist Studio — build, organize, back up and create Track Focus playlists for Spotify, or export tracklists offline.">
   <meta name="theme-color" content="#f7f5ef">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="./manifest.json">
@@ -12,10 +12,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="./styles.css?v=20261227pt">
-  <script src="./src/playlist-i18n-ko.js?v=20261228-ko"></script>
-  <script src="./src/playlist-i18n-es.js?v=20261227es"></script>
-  <script src="./src/playlist-i18n-pt.js?v=20261227pt"></script>
-  <script src="./src/playlist-i18n.js?v=20261227pt"></script>
+  <script src="./src/playlist-i18n-ko.js?v=202612281230"></script>
+  <script src="./src/playlist-i18n-es.js?v=202612281230"></script>
+  <script src="./src/playlist-i18n-pt.js?v=202612281230"></script>
+  <script src="./src/playlist-i18n.js?v=202612281230"></script>
 </head>
 <body>
   <a class="sr-only" href="#main-content">Skip to main content</a>
@@ -119,8 +119,8 @@
           <div class="notice" style="font-size:0.82rem;">
             <strong>Good to know about Spotify:</strong>
             <ul style="margin:6px 0 0 18px; padding:0;">
-              <li><strong>Who can sign in:</strong> Spotify lets a personal developer app be used by its owner, who needs Spotify Premium, and up to 5 other people the owner adds. This page uses the JIMERICA Spotify app, so you can sign in if JIMERICA has added your Spotify account. You can also use Demo Mode or Offline Export Mode without signing in.</li>
-              <li><strong>Your password:</strong> You sign in on Spotify's own page, so this app never sees or stores your Spotify password. Your connection is kept only while this tab is open and is cleared when you disconnect or close the tab.</li>
+              <li><strong>Who can sign in:</strong> Spotify lets a personal developer app be used by its owner, who needs Spotify Premium and up to 5 other people the owner adds. This page uses the JIMERICA Spotify app so you can sign in if JIMERICA has added your Spotify account. You can also use Demo Mode or Offline Export Mode without signing in.</li>
+              <li><strong>Your password:</strong> You sign in on Spotify's own page so this app never sees or stores your Spotify password. Your connection is kept only while this tab is open and is cleared when you disconnect or close the tab.</li>
               <li><strong>Suggested songs:</strong> These come from searching Spotify by artist, album and genre, because Spotify no longer offers its recommendations feature to new apps.</li>
             </ul>
           </div>
@@ -130,7 +130,7 @@
           <div class="card-head">
             <div>
               <h3 class="card-title">Recent Studio Activity</h3>
-              <p class="card-sub">Confirmed playlist saves, edits, and backups</p>
+              <p class="card-sub">Confirmed playlist saves, edits and backups</p>
             </div>
           </div>
           <div id="dash-activity-list" class="track-list"></div>
@@ -143,7 +143,7 @@
       <div class="view-head">
         <div>
           <h2 id="lib-heading">Playlist Library &amp; Management</h2>
-          <p>Search, filter by custom categories, track modification dates, merge playlists, and back up tracklists.</p>
+          <p>Search, filter by custom categories, track modification dates, merge playlists and back up tracklists.</p>
         </div>
         <div class="btn-row">
           <button id="btn-refresh-playlists" class="btn" type="button">Refresh Playlists</button>
@@ -317,7 +317,7 @@
           </details>
           <details class="favorites-block dnu-block" id="creator-dnu">
             <summary>Do-not-use list <span id="creator-dnu-count" class="pack-count">0</span></summary>
-            <p class="creator-hint">Songs and artists here are skipped by era and mood packs, starter templates and Add all favorites, and flagged in search results and Paste a list.</p>
+            <p class="creator-hint">Songs and artists here are skipped by era and mood packs, starter templates and Add all favorites and flagged in search results and Paste a list.</p>
             <div class="dnu-add-row">
               <input id="creator-dnu-song" class="input" type="text" placeholder="Song title" aria-label="Song to add to your Do-not-use list" autocomplete="off">
               <button id="btn-creator-dnu-add-song" class="btn btn-sm" type="button" data-dnu-add-song="creator">Add song</button>
@@ -415,7 +415,7 @@
                   <input id="creator-rotate-toggle" type="checkbox">
                   <span>Rotate versions</span>
                 </label>
-                <p class="creator-hint">When you spread copies, each copy uses the next version you tick, so the same version isn't back-to-back.</p>
+                <p class="creator-hint">When you spread copies, each copy uses the next version you tick so the same version isn't back-to-back.</p>
                 <div id="creator-rotator-versions" class="rotator-versions"></div>
                 <p class="creator-hint" id="creator-rotator-status" aria-live="polite"></p>
               </div>
@@ -598,7 +598,7 @@
       <div class="view-head">
         <div>
           <h2 id="org-heading">Playlist Organizer</h2>
-          <p>Sort by metadata, reorder tracks, move songs between playlists, edit details, detect unavailable tracks, and review duplicates before removing anything.</p>
+          <p>Sort by metadata, reorder tracks, move songs between playlists, edit details, detect unavailable tracks and review duplicates before removing anything.</p>
         </div>
         <div class="inline-row">
           <label class="sr-only" for="org-playlist-select">Select playlist</label>
@@ -761,7 +761,7 @@
       <div class="view-head">
         <div>
           <h2 id="focus-heading">Track Focus Playlist Builder</h2>
-          <p>Select one or more focus songs, set exact copy counts, choose grouped or distributed placement, and place supporting tracks between them. Duplicates are preserved on purpose.</p>
+          <p>Select one or more focus songs, set exact copy counts, choose grouped or distributed placement and place supporting tracks between them. Duplicates are preserved on purpose.</p>
         </div>
         <span class="badge badge-gold">Duplicates Preserved · Never Auto-Removed</span>
       </div>
@@ -806,7 +806,7 @@
       <section class="card quick-build" id="quick-build" aria-labelledby="quick-build-heading">
         <div class="quick-build-head">
           <h3 class="card-title" id="quick-build-heading">Quick build</h3>
-          <p class="card-sub">Pick a focus song and a length, and the preview fills in with supporting songs and spacing ready to save.</p>
+          <p class="card-sub">Pick a focus song and a length and the preview fills in with supporting songs and spacing ready to save.</p>
         </div>
         <div class="quick-build-row">
           <label class="sr-only" for="quick-build-song">Focus song for Quick build</label>
@@ -877,7 +877,7 @@
             </details>
             <details class="favorites-block dnu-block" id="focus-dnu">
               <summary>Do-not-use list <span id="focus-dnu-count" class="pack-count">0</span></summary>
-              <p class="creator-hint">Songs and artists here are skipped by era and mood packs and Add all favorites, and flagged in search results and Paste a list.</p>
+              <p class="creator-hint">Songs and artists here are skipped by era and mood packs and Add all favorites and flagged in search results and Paste a list.</p>
               <div class="dnu-add-row">
                 <input id="focus-dnu-song" class="input" type="text" placeholder="Song title" aria-label="Song to add to your Do-not-use list" autocomplete="off">
                 <button class="btn btn-sm" type="button" data-dnu-add-song="focus">Add song</button>
@@ -910,7 +910,7 @@
                 <input id="focus-rotate-toggle" type="checkbox">
                 <span>Rotate versions</span>
               </label>
-              <p class="creator-hint">Switches between versions of the focus song from one focus spot to the next, so the same version doesn't keep coming back.</p>
+              <p class="creator-hint">Switches between versions of the focus song from one focus spot to the next so the same version doesn't keep coming back.</p>
               <div id="focus-rotator-versions" class="rotator-versions"></div>
               <p class="creator-hint" id="focus-rotator-status" aria-live="polite"></p>
             </div>
@@ -1297,6 +1297,6 @@ Dynamite - BTS"></textarea>
 
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="./src/app.js?v=20261227pt"></script>
+  <script type="module" src="./src/app.js?v=202612281230"></script>
 </body>
 </html>

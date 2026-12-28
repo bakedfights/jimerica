@@ -14,4 +14,4 @@ const ACH_BRAND = [
  ["September 2026",1,3905514,"https://www.starnewskorea.com/music/2026/09/19/2026091908430512782","2026-09-19"],
  ["August 2026",1,3992107,"https://www.starnewskorea.com/music/2026/08/19/2026081907380080934","2026-08-19"]
 ];
-const ACH_BRAND_NOTE = ["61 total #1s, a record, as reported after the August 2026 ranking (StarNews/TopStarNews). The September, October, and November reports did not restate the cumulative count.","https://www.topstarnews.net/news/articleView.html?idxno=16166992"];
+const ACH_BRAND_NOTE = ["61 total #1s, a record, as reported after the August 2026 ranking (StarNews/TopStarNews). The September, October and November reports did not restate the cumulative count.","https://www.topstarnews.net/news/articleView.html?idxno=16166992"];

@@ -50,8 +50,8 @@
     mk('p','wr-hero-cap',`streams across his songs on Spotify in ${span} days`));
   out.push(hero);
   // Honest range note
-  out.push(mk('p','caption wr-note',B?`Counts start from each song's Spotify stream count on ${longDate(B.date)}, from an archived snapshot. JIMERICA's own daily totals begin ${longDate(first)}, so Best day and Best days cover ${dayRange}. The page updates every morning.`
-    :`JIMERICA started saving daily Spotify totals on ${longDate(d0)}, so stream gains on this page start ${longDate(first)}. Earlier ${YEAR} days are not counted here. The page updates every morning.`));
+  out.push(mk('p','caption wr-note',B?`Counts start from each song's Spotify stream count on ${longDate(B.date)}, from an archived snapshot. JIMERICA's own daily totals begin ${longDate(first)} so Best day and Best days cover ${dayRange}. The page updates every morning.`
+    :`JIMERICA started saving daily Spotify totals on ${longDate(d0)} so stream gains on this page start ${longDate(first)}. Earlier ${YEAR} days are not counted here. The page updates every morning.`));
   // Cards
   const grid=mk('section','wr-grid'); grid.id='wr-cards';
   grid.append(card('All-time streams',format(TOTALS.streams),`As of ${liveAsOfLabel()}`,'gold'));

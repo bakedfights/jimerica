@@ -573,7 +573,7 @@ export function spotifyPlaylistLink(pl) {
 
 const SINGLE_TEMPLATES = [
   (d) => "Streaming party time. " + d.name + " is ready with " + d.songs + (d.hasRuntime ? " and about " + d.runtime + " of music" : "") + d.focusBit + ". Grab your headphones and let's stream together.",
-  (d) => "Anyone up for a streaming party? " + d.name + " has " + d.songs + d.focusBit + ", so there's plenty to play on repeat. Drop in whenever you can.",
+  (d) => "Anyone up for a streaming party? " + d.name + " has " + d.songs + d.focusBit + " so there's plenty to play on repeat. Drop in whenever you can.",
   (d) => "New playlist for the streaming party: " + d.name + ". " + d.songsCap + d.focusBit + (d.hasRuntime ? " and " + d.runtime : "") + " to keep us going. Come stream along.",
   (d) => "Made a playlist for today: " + d.name + ". It's " + d.songs + " long" + d.focusBit + ". Put it on, keep it playing and let's stream together.",
   (d) => "Streaming party starts now. Queue up " + d.name + " (" + d.songs + (d.hasRuntime ? ", " + d.runtime : "") + ")" + (d.focusBit ? d.focusBit.replace(/^, with/, " with") : "") + " and let's go."

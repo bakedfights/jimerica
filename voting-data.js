@@ -60,7 +60,7 @@ window.VOTING_DATA = {
       "title": "41st Golden Disc Awards, CHOEAEDOL Most Popular Artist Award",
       "app": "CHOEAEDOL",
       "status": "Open",
-      "detail": "Fan-voted popularity award. BTS is one of the 36 nominees, and CHOEAEDOL says votes for a member also count toward the group.",
+      "detail": "Fan-voted popularity award. BTS is one of the 36 nominees and CHOEAEDOL says votes for a member also count toward the group.",
       "where": "In CHOEAEDOL, open the Golden Disc Awards voting page or Jimin's community. You can vote each day from 12:00 AM to 11:30 PM KST.",
       "endsAt": "2027-01-03T23:30:00+09:00",
       "endsLabel": "January 3, 2027, 11:30 PM KST",
@@ -100,7 +100,7 @@ window.VOTING_DATA = {
       "title": "CHOEAEDOL",
       "detail": "Idol ranking and vote app. You get daily hearts from the login bonus and keep hearts you earn from posts until you vote.",
       "daily": "Log in once a day for the daily hearts and send them before voting closes.",
-      "reset": "Daily hearts reset at 11:30 PM KST. Voting runs 12:00 AM to 11:30 PM KST, and daily rankings reset at 12:00 AM KST.",
+      "reset": "Daily hearts reset at 11:30 PM KST. Voting runs 12:00 AM to 11:30 PM KST and daily rankings reset at 12:00 AM KST.",
       "url": "https://www.choeaedol.com/",
       "linkLabel": "Open CHOEAEDOL",
       "guide": {
@@ -110,7 +110,7 @@ window.VOTING_DATA = {
           "Agree to the terms, pick a nickname and choose Jimin as your favorite if the app asks."
         ],
         "collect": [
-          "CHOEAEDOL votes with hearts. Daily Hearts come from logging in and reset at 11:30 PM KST, so use them the same day. Ever Hearts can be saved up.",
+          "CHOEAEDOL votes with hearts. Daily Hearts come from logging in and reset at 11:30 PM KST so use them the same day. Ever Hearts can be saved up.",
           "Log in once a day for your attendance hearts and any level hearts.",
           "Tap the heart icon at the top right to watch video ads, open Heart Boxes and do missions for more Ever Hearts.",
           "Posting a photo or a video link on your board also earns Ever Hearts."
@@ -126,7 +126,7 @@ window.VOTING_DATA = {
       "id": "app-fanplus",
       "title": "FanPlus",
       "detail": "Vote app and website where votes (VTs) go toward birthday, league and ad votes.",
-      "daily": "Open the app once a day for the daily votes, check in, and watch ads. On the website you can cast 1,000 free votes a day.",
+      "daily": "Open the app once a day for the daily votes, check in and watch ads. On the website you can cast 1,000 free votes a day.",
       "reset": "Daily vote points expire at 11:59:59 PM KST on the day you get them.",
       "url": "https://fanplus.co.kr/en/votes",
       "linkLabel": "Open FanPlus",
@@ -140,7 +140,7 @@ window.VOTING_DATA = {
           "FanPlus votes with VTs (voting tickets).",
           "Open the app once a day to get your daily VTs and check in under Home, Attendance.",
           "Watch ads from Home and review photos to earn more VTs. You can also send and receive VTs with friends.",
-          "Daily VTs expire at 11:59:59 PM KST on the day you get them, so use them before then. On the website you can cast 1,000 free VTs a day."
+          "Daily VTs expire at 11:59:59 PM KST on the day you get them so use them before then. On the website you can cast 1,000 free VTs a day."
         ],
         "vote": [
           "Open the Vote tab, find the poll, tap Vote next to Jimin, choose how many VTs to use and confirm.",
@@ -195,7 +195,7 @@ window.VOTING_DATA = {
         ],
         "vote": [
           "Tap Vote at the bottom, open the poll, tap Vote next to Jimin, choose how many Chamsims to use and confirm.",
-          "Not every poll accepts Time Chamsims, so check the poll rules first. If you're saving Chamsims for a big award round, check @itJIMINvote for coordinated drops."
+          "Not every poll accepts Time Chamsims so check the poll rules first. If you're saving Chamsims for a big award round, check @itJIMINvote for coordinated drops."
         ]
       }
     },
@@ -273,7 +273,7 @@ window.VOTING_DATA = {
         ],
         "vote": [
           "Open the vote from the home page, find Jimin in the candidate list, enter how many tickets to use and tap Vote.",
-          "Some votes only count in certain countries, so check the vote rules. If you're saving tickets for a big award round, check @itJIMINvote for coordinated drops."
+          "Some votes only count in certain countries so check the vote rules. If you're saving tickets for a big award round, check @itJIMINvote for coordinated drops."
         ]
       }
     },
@@ -317,7 +317,7 @@ window.VOTING_DATA = {
           "Choose Jimin as your favorite if the app asks."
         ],
         "collect": [
-          "KDOL votes with purple hearts. They don't expire, so you can save them for birthday and anniversary ads.",
+          "KDOL votes with purple hearts. They don't expire so you can save them for birthday and anniversary ads.",
           "Open the Heart tab and claim the daily attendance boxes. Some need the app or invitation links from friends.",
           "Watch ads, which you can do every 10 minutes and finish heart missions for more hearts."
         ],
@@ -372,7 +372,7 @@ window.VOTING_DATA = {
           "KIWING votes with kiwis. Green Kiwis are free and come from check-ins, ads and events. Gold Kiwis are bought or earned from offer walls.",
           "Check in every day for Green Kiwis. Check-in resets at midnight KST.",
           "Watch ads, do daily missions and level up your Kiwing for more Green Kiwis.",
-          "Green Kiwis expire at the end of each Gold Race, so use them before the race ends."
+          "Green Kiwis expire at the end of each Gold Race so use them before the race ends."
         ],
         "vote": [
           "Open the Vote tab, find the race (like Gold Race, Solo), pick Jimin, choose how many kiwis to use and vote.",
@@ -384,7 +384,7 @@ window.VOTING_DATA = {
       "id": "app-kingchoice",
       "title": "KingChoice",
       "detail": "International fan-voting website for K-pop polls and rankings.",
-      "daily": "Free votes refill at the top of every hour, and you can claim bonus votes once a day.",
+      "daily": "Free votes refill at the top of every hour and you can claim bonus votes once a day.",
       "reset": "Free votes refill every hour.",
       "url": "https://kingchoice.me/",
       "linkLabel": "Open KingChoice",
@@ -399,7 +399,7 @@ window.VOTING_DATA = {
           "Sign in and claim the daily bonus for 3 extra votes. You can claim it once a day and it resets at midnight KST."
         ],
         "vote": [
-          "Open the poll, find Jimin or his song and tap the filled heart to vote for him. The slashed heart is a disagree vote, so skip it.",
+          "Open the poll, find Jimin or his song and tap the filled heart to vote for him. The slashed heart is a disagree vote so skip it.",
           "Come back through the day as your free votes refill. For polls PJMs are pushing together, check @itJIMINvote."
         ]
       }
