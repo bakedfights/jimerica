@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.json"><link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap"></noscript>
-<link rel="stylesheet" href="./style.css?v=202612272258">
+<link rel="stylesheet" href="./style.css?v=202612290112">
 
 <style>
 .cw-page section{scroll-margin-top:120px}
@@ -179,15 +179,94 @@
 .bh-table tbody tr:hover{background:var(--panel)}
 #hist-songs.bh-single tbody tr{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* BB Charts: budget planner, platform weights, quick checker, Hot 100 visualizer, records and promo cards (Dec 29, 2026 KST) */
+.bp-label{display:block;font-weight:600;font-size:.93rem;margin:0 0 6px}
+.bp-presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.bp-presets button[aria-pressed=true],.bp-focus button[aria-pressed=true],.wc-filters button[aria-pressed=true]{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.bp-custom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bp-custom label{display:block;font-weight:600;font-size:.86rem;margin:0 0 4px}
+.bp-custom input,.bp-custom select{width:100%;font:inherit;font-size:1rem;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--text);font-variant-numeric:tabular-nums;min-width:0}
+.bp-custom input:focus-visible,.bp-custom select:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.bp-focus{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.bp-lines{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bp-lines li{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:.93rem;line-height:1.5}
+.bp-lines li b{color:var(--gold);font-variant-numeric:tabular-nums}
+.bp-lines li small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+.bp-sum{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.bp-sum li{display:flex;justify-content:space-between;gap:12px;font-size:.92rem;padding:4px 0;border-bottom:1px solid var(--line)}
+.bp-sum li span:last-child{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.bp-msg{margin:0;font-size:.92rem;line-height:1.55}
+.pw-wrap{margin:0 0 12px}
+.pw-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.pw-table th,.pw-table td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.5}
+.pw-table thead th{background:var(--panel);color:var(--muted);font-size:.76rem;letter-spacing:.03em;text-transform:uppercase}
+.pw-table th[scope=row]{font-weight:700;white-space:nowrap}
+.pw-table tbody tr:last-child td,.pw-table tbody tr:last-child th{border-bottom:0}
+.pw-table td.pw-off{color:var(--red);font-weight:600}
+.wc-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.wc-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wc-item{border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0;overflow:hidden}
+.wc-item[hidden]{display:none}
+.wc-item button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;font:inherit;font-weight:600;font-size:.95rem;text-align:left;padding:13px 14px;border:0;background:transparent;color:var(--text);cursor:pointer}
+.wc-item button:hover{color:var(--gold)}
+.wc-item button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.wc-badge{flex:none;display:inline-block;padding:2px 10px;border-radius:999px;font-size:.76rem;font-weight:700;border:1px solid currentColor}
+.wc-badge.counts{color:var(--green)}
+.wc-badge.filtered{color:var(--red)}
+.wc-badge.partial{color:var(--gold)}
+.wc-answer{margin:0;padding:0 14px 13px;font-size:.92rem;line-height:1.6;border-top:1px solid var(--line);padding-top:10px}
+.wc-answer[hidden]{display:none}
+.hv-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.hv-sliders{display:grid;gap:14px}
+.hv-row label{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:.93rem;margin:0 0 6px}
+.hv-row label output{color:var(--gold);font-variant-numeric:tabular-nums}
+.hv-row input[type=range]{width:100%;accent-color:var(--gold);margin:0}
+.hv-stack{display:flex;height:22px;border-radius:999px;overflow:hidden;border:1px solid var(--line);background:var(--panel2,var(--field))}
+.hv-stack span{display:block;height:100%;width:0;transition:width .25s}
+.hv-c1{background:var(--gold)}
+.hv-c2{background:var(--blue)}
+.hv-c3{background:var(--green)}
+.hv-c4{background:var(--red)}
+.hv-legend{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hv-legend li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:.92rem}
+.hv-legend i{width:14px;height:14px;border-radius:4px;display:block}
+.hv-legend b{font-variant-numeric:tabular-nums}
+.hv-legend small{color:var(--muted);font-weight:400}
+.rec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rec-card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:14px;padding:16px;min-width:0}
+.rec-card strong{display:block;font-size:clamp(1.4rem,3.4vw,1.9rem);color:var(--gold);letter-spacing:-.02em;line-height:1.2}
+.rec-card b{display:block;margin-top:4px;font-size:.98rem;line-height:1.35}
+.rec-card p{margin:6px 0 0;color:var(--muted);font-size:.88rem;line-height:1.55}
+.promo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.promo-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.promo-card h3{margin:0;font-size:1.02rem}
+.promo-text{margin:0;flex:1;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.88rem;line-height:1.55;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.promo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.promo-actions .cw-btn.is-copied{border-color:var(--green);color:var(--green)}
+.promo-status{color:var(--green);font-size:.86rem;font-weight:600}
+@media(max-width:900px){.rec-grid,.promo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+.hv-grid,.wc-list,.bp-custom{grid-template-columns:1fr}
+.pw-wrap{border:0;box-shadow:none;overflow:visible;background:transparent}
+.pw-table,.pw-table tbody{display:block;width:100%}
+.pw-table thead{display:none}
+.pw-table tbody tr{display:block;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 12px;margin:0 0 8px}
+.pw-table tbody th[scope=row]{display:block;padding:0 0 6px;border-bottom:1px solid var(--line);font-size:1rem}
+.pw-table tbody td{display:block;padding:6px 0 0;border:0}
+.pw-table tbody td::before{content:attr(data-label);display:block;color:var(--muted);font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+}
+@media(max-width:560px){.rec-grid,.promo-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.hv-stack span{transition:none}}
 </style>
 <link rel="canonical" href="https://jimerica.wiki/chart-week.html">
 <meta property="og:type" content="website"><meta property="og:site_name" content="JIMERICA"><meta property="og:title" content="BB Charts &amp; Tracking Week · JIMERICA"><meta property="og:description" content="Live countdowns to the end of the Billboard, UK Official Charts, Spotify Weekly and Circle Chart tracking weeks in KST and your time, plus which Jimin versions combine on the charts, a safe buying checklist and digital store links. By @JIMERICA."><meta property="og:image" content="https://jimerica.wiki/og.png?v=2026-12-28-light"><meta property="og:url" content="https://jimerica.wiki/chart-week.html"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@JIMERICA"><meta name="twitter:image" content="https://jimerica.wiki/og.png?v=2026-12-28-light">
-<script src="./data.js?v=202612272258" defer></script>
-<script src="./chart-week.js?v=202612272258" defer></script>
-<script src="./search-index.js?v=202612272258" defer></script>
-<script src="./search.js?v=202612272258" defer></script>
-<script src="./i18n.js?v=202612272258" defer></script>
-<script src="./install.js?v=202612272258" defer></script>
+<script src="./data.js?v=202612290112" defer></script>
+<script src="./chart-week.js?v=202612290112" defer></script>
+<script src="./search-index.js?v=202612290112" defer></script>
+<script src="./search.js?v=202612290112" defer></script>
+<script src="./i18n.js?v=202612290112" defer></script>
+<script src="./install.js?v=202612290112" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -195,7 +274,7 @@
 <header class="site-header"><div class="brand">@JIMERICA</div><h1>BB Charts &amp; Tracking Week</h1><p class="page-sub">See how long is left in each chart's tracking week, how to chart well on Billboard, which Jimin versions count together and how to buy digital tracks safely.</p></header>
 <main id="main" class="cw-page">
 <nav class="jump-links" aria-label="On this page"><a href="#clocks">Clocks</a><a href="#weeks">Tracking weeks</a><a href="#how-to-chart">How to chart well</a>
-<a href="#chart-history">Chart history</a><a href="#unit-calculator">Unit calculator</a><a href="#bb-faq">Billboard FAQ</a><a href="#versions">Versions &amp; remixes</a><a href="#checklist">Buying checklist</a><a href="#stores">Store links</a><a href="#sources">Sources</a></nav>
+<a href="#chart-history">Chart history</a><a href="#unit-calculator">Unit calculator</a><a href="#bb-faq">Billboard FAQ</a><a href="#budget-planner">Budget planner</a><a href="#platform-weights">Platform weights</a><a href="#will-this-count">Will this count?</a><a href="#hot100-weights">Hot 100 weights</a><a href="#bb-records">Billboard records</a><a href="#promo-cards">Cheat sheets</a><a href="#versions">Versions &amp; remixes</a><a href="#checklist">Buying checklist</a><a href="#stores">Store links</a><a href="#sources">Sources</a></nav>
 
 <section id="clocks">
 <h2>Right now</h2>
@@ -504,6 +583,137 @@
 </details>
 </section>
 
+<section id="budget-planner">
+<h2>Comeback Budget Planner</h2>
+<p class="cw-lead">Type in what you can spend and see a simple mix of US digital tracks and physical CDs that stays inside Billboard's weekly limits so your money doesn't go to copies that get filtered out.</p>
+<div class="uc-grid">
+<div class="uc-box">
+<span class="bp-label" id="bp-budget-label">Your budget</span>
+<div class="bp-presets" role="group" aria-labelledby="bp-budget-label" id="bp-presets">
+<button type="button" class="cw-btn" data-budget="5" aria-pressed="false">$5</button>
+<button type="button" class="cw-btn" data-budget="10" aria-pressed="false">$10</button>
+<button type="button" class="cw-btn" data-budget="25" aria-pressed="true">$25</button>
+<button type="button" class="cw-btn" data-budget="50" aria-pressed="false">$50</button>
+</div>
+<div class="bp-custom">
+<div><label for="bp-amount">Custom amount ($)</label><input id="bp-amount" type="number" inputmode="decimal" min="0" step="0.01" value="25"></div>
+<div><label for="bp-digital-price">Price per digital track ($)</label><input id="bp-digital-price" type="number" inputmode="decimal" min="0.01" step="0.01" value="1.29"></div>
+<div><label for="bp-versions">Different versions you can buy</label><input id="bp-versions" type="number" inputmode="numeric" min="1" max="20" step="1" value="3"></div>
+</div>
+<span class="bp-label" id="bp-focus-label" style="margin-top:14px">What are you pushing?</span>
+<div class="bp-focus" role="group" aria-labelledby="bp-focus-label" id="bp-focus">
+<button type="button" class="cw-btn" data-focus="both" aria-pressed="true">Song &amp; album charts</button>
+<button type="button" class="cw-btn" data-focus="song" aria-pressed="false">Song charts</button>
+<button type="button" class="cw-btn" data-focus="album" aria-pressed="false">Album charts</button>
+</div>
+<div class="bp-custom" id="bp-cd-wrap" style="margin-top:12px">
+<div><label for="bp-cd-price">Price per physical CD ($)</label><select id="bp-cd-price"><option value="18">$18</option><option value="20" selected>$20</option><option value="22">$22</option><option value="25">$25</option></select></div>
+</div>
+</div>
+<div class="uc-box uc-out" aria-live="polite">
+<ul class="bp-lines" id="bp-lines"></ul>
+<ul class="bp-sum">
+<li><span>Estimated cost</span><span id="bp-cost">$0.00</span></li>
+<li><span>Left over</span><span id="bp-left">$0.00</span></li>
+</ul>
+<p class="bp-msg" id="bp-msg"></p>
+</div>
+</div>
+<p class="uc-note">Billboard counts 1 digital download of the same version per customer per tracking week so this plan buys each version only once. Each official version or remix is its own product so one copy of each can count. Chart buying guides say up to 4 physical copies of an album per customer can count in one tracking week at stores that report to Billboard. Digital prices are often around $1.29 and physical CDs often run about $18 to $25 so change the prices to match the store you use.</p>
+<p class="cw-note">Digital tracks help the Hot 100 and Digital Song Sales and they also add a little to album units. Physical CDs count on the Billboard 200 and Top Album Sales when they're bought from US stores that report their sales. This plan is for one person buying on their own account. <a href="#stores">Find the store links</a>.</p>
+<noscript><p>Turn on JavaScript to use the budget planner.</p></noscript>
+</section>
+
+<section id="platform-weights">
+<h2>Streaming Platform Weight Chart</h2>
+<p class="cw-lead">A quick side by side look at the big streaming platforms, how paid and free listening compare and which Billboard charts they can reach.</p>
+<div class="table-wrap pw-wrap" tabindex="0" role="region" aria-label="Streaming platforms and how they count on Billboard">
+<table class="pw-table">
+<thead><tr><th scope="col">Platform</th><th scope="col">Paid tier</th><th scope="col">Free or ad-supported tier</th><th scope="col">US charts like the Hot 100</th><th scope="col">Global 200 &amp; Global Excl. U.S.</th></tr></thead>
+<tbody>
+<tr><th scope="row">Spotify</th><td data-label="Paid tier">Premium streams carry more weight</td><td data-label="Free or ad-supported tier">Free streams can count, with less weight</td><td data-label="US charts like the Hot 100">Counts for listeners in the US</td><td data-label="Global 200 &amp; Global Excl. U.S.">Counts worldwide</td></tr>
+<tr><th scope="row">Apple Music</th><td data-label="Paid tier">Subscription streams carry more weight</td><td data-label="Free or ad-supported tier">No free tier</td><td data-label="US charts like the Hot 100">Counts for listeners in the US</td><td data-label="Global 200 &amp; Global Excl. U.S.">Counts worldwide</td></tr>
+<tr><th scope="row">Amazon Music</th><td data-label="Paid tier">Unlimited streams carry more weight</td><td data-label="Free or ad-supported tier">Free streams can count, with less weight</td><td data-label="US charts like the Hot 100">Counts for listeners in the US</td><td data-label="Global 200 &amp; Global Excl. U.S.">Counts worldwide</td></tr>
+<tr><th scope="row">YouTube Music</th><td data-label="Paid tier">Premium</td><td data-label="Free or ad-supported tier">Free with ads</td><td class="pw-off" data-label="US charts like the Hot 100">Not counted since January 2026</td><td data-label="Global 200 &amp; Global Excl. U.S.">YouTube views still count on the Japan Hot 100</td></tr>
+<tr><th scope="row">Tidal</th><td data-label="Paid tier">Subscription streams carry more weight</td><td data-label="Free or ad-supported tier">No free tier</td><td data-label="US charts like the Hot 100">Counts for listeners in the US</td><td data-label="Global 200 &amp; Global Excl. U.S.">Counts worldwide</td></tr>
+<tr><th scope="row">Pandora</th><td data-label="Paid tier">Paid streams carry more weight</td><td data-label="Free or ad-supported tier">Free streams can count, with less weight</td><td data-label="US charts like the Hot 100">Counts for listeners in the US</td><td data-label="Global 200 &amp; Global Excl. U.S.">Pandora is a US service</td></tr>
+</tbody>
+</table>
+</div>
+<ul class="bh-notes">
+<li>Paid streams carry more weight than free, ad-supported streams on Billboard's charts.</li>
+<li>YouTube views haven't counted on US Billboard charts since January 2026. They're set to return in 2027 and they still count on the Japan Hot 100.</li>
+<li>On the Billboard 200 in 2026, 1,000 paid streams or 2,500 ad-supported streams equal 1 album unit. From the chart dated January 16, 2027, ad-supported streams change to 1,500 per unit and paid streams stay at 1,000.</li>
+<li>Billboard doesn't publish exact weights for each platform so this chart shows tiers and eligibility, not exact ratios.</li>
+</ul>
+</section>
+
+<section id="will-this-count">
+<h2>"Will This Count?" Quick Checker</h2>
+<p class="cw-lead">Tap a habit to see if it counts on Billboard. Use the filters to show only the ones that count, get filtered or only partly count.</p>
+<div class="wc-filters" role="group" aria-label="Filter habits" id="wc-filters">
+<button type="button" class="cw-btn" data-wc="all" aria-pressed="true">All</button>
+<button type="button" class="cw-btn" data-wc="counts" aria-pressed="false">Counts</button>
+<button type="button" class="cw-btn" data-wc="filtered" aria-pressed="false">Filtered</button>
+<button type="button" class="cw-btn" data-wc="partial" aria-pressed="false">Partial</button>
+</div>
+<ul class="wc-list" id="wc-list"></ul>
+<noscript><p>Turn on JavaScript to use the quick checker.</p></noscript>
+</section>
+
+<section id="hot100-weights">
+<h2>Hot 100 Weight Visualizer</h2>
+<p class="cw-lead">Move the sliders to see how US digital sales, paid streams, ad-supported streams and radio airplay can add up on the Hot 100.</p>
+<div class="hv-grid">
+<div class="uc-box hv-sliders">
+<div class="hv-row"><label for="hv-sales"><span>US digital sales</span><output for="hv-sales" id="hv-sales-out">50</output></label><input type="range" id="hv-sales" min="0" max="100" value="50"></div>
+<div class="hv-row"><label for="hv-paid"><span>Paid US streams</span><output for="hv-paid" id="hv-paid-out">50</output></label><input type="range" id="hv-paid" min="0" max="100" value="50"></div>
+<div class="hv-row"><label for="hv-free"><span>Ad-supported US streams</span><output for="hv-free" id="hv-free-out">50</output></label><input type="range" id="hv-free" min="0" max="100" value="50"></div>
+<div class="hv-row"><label for="hv-radio"><span>US radio airplay</span><output for="hv-radio" id="hv-radio-out">50</output></label><input type="range" id="hv-radio" min="0" max="100" value="50"></div>
+<div class="bp-presets" style="margin:0"><button type="button" class="cw-btn" id="hv-reset">Reset sliders</button></div>
+</div>
+<div class="uc-box uc-out" aria-live="polite">
+<div class="hv-stack" id="hv-stack" role="img" aria-label="Illustrative Hot 100 breakdown"><span class="hv-c1" id="hv-bar-sales"></span><span class="hv-c2" id="hv-bar-paid"></span><span class="hv-c3" id="hv-bar-free"></span><span class="hv-c4" id="hv-bar-radio"></span></div>
+<ul class="hv-legend">
+<li><i class="hv-c1"></i><span>US digital sales <small>weight 3</small></span><b id="hv-pct-sales">0%</b></li>
+<li><i class="hv-c2"></i><span>Paid US streams <small>weight 2</small></span><b id="hv-pct-paid">0%</b></li>
+<li><i class="hv-c3"></i><span>Ad-supported US streams <small>weight 1</small></span><b id="hv-pct-free">0%</b></li>
+<li><i class="hv-c4"></i><span>US radio airplay <small>weight 3</small></span><b id="hv-pct-radio">0%</b></li>
+</ul>
+<p class="bp-msg" id="hv-top"></p>
+</div>
+</div>
+<p class="uc-note">This is an educational model, not Billboard's real formula. Billboard keeps its exact weekly Hot 100 formula private so the weights here (3 for digital sales, 2 for paid streams, 1 for ad-supported streams and 3 for radio airplay) are only there to show the idea that sales, paid streams and radio tend to carry more weight. Each slider is a 0 to 100 activity level, not a real sales or stream count.</p>
+<noscript><p>Turn on JavaScript to use the visualizer.</p></noscript>
+</section>
+
+<section id="bb-records">
+<h2>Jimin's Billboard Records &amp; Next Milestones</h2>
+<p class="cw-lead">Jimin's biggest Billboard records in one place, taken from the chart history and achievements already on this site.</p>
+<div class="rec-grid">
+<div class="rec-card"><strong>No. 1</strong><b>Like Crazy on the Hot 100</b><p>Like Crazy debuted at No. 1, making Jimin the first South Korean soloist to top the Hot 100.</p></div>
+<div class="rec-card"><strong>No. 1</strong><b>Jimin on the Artist 100</b><p>Jimin has reached No. 1 on the Artist 100 and spent 40 weeks on the chart.</p></div>
+<div class="rec-card"><strong>33 weeks</strong><b>WHO on the Hot 100</b><p>WHO peaked at No. 12 and charted for 33 weeks on the Hot 100.</p></div>
+<div class="rec-card"><strong>No. 1</strong><b>WHO on the Global 200</b><p>WHO debuted at No. 1 on the Global 200 and has spent 74 weeks on the chart through December 26, 2026.</p></div>
+<div class="rec-card"><strong>No. 1</strong><b>WHO on Global Excl. U.S.</b><p>WHO debuted at No. 1 on Global Excl. U.S. and has spent 89 weeks on the chart through December 26, 2026.</p></div>
+<div class="rec-card"><strong>No. 2 ×2</strong><b>FACE and MUSE on the Billboard 200</b><p>FACE and MUSE both debuted at No. 2 on the Billboard 200. MUSE spent 34 weeks on the chart.</p></div>
+</div>
+<h3 style="margin:22px 0 8px;font-size:1.1rem">Next milestones PJMs can help with</h3>
+<ul class="cw-mistakes">
+<li><b>A No. 1 album on the Billboard 200.</b><span>FACE and MUSE both peaked at No. 2 so a future Jimin album reaching No. 1 would be a new best.</span></li>
+<li><b>More weeks for WHO on the global charts.</b><span>WHO has 74 weeks on the Global 200 and 89 weeks on Global Excl. U.S. Steady global streams help those totals keep growing if WHO returns to the charts.</span></li>
+<li><b>More weeks for MUSE on the Billboard 200.</b><span>MUSE has 34 weeks on the Billboard 200 so far.</span></li>
+</ul>
+<p class="cw-note">Chart numbers were checked against Billboard's chart history on December 28, 2026, for the charts dated December 26, 2026. <a href="#chart-history">See the full chart history</a>.</p>
+</section>
+
+<section id="promo-cards">
+<h2>Shareable Billboard Cheat Sheets</h2>
+<p class="cw-lead">Copy a short cheat sheet and share it on X or Threads when a push week starts. The cheat sheets stay in English so everyone gets the same rules.</p>
+<div class="promo-grid" id="promo-grid"></div>
+<noscript><p>Turn on JavaScript to use the copy buttons.</p></noscript>
+</section>
+
 <section id="versions">
 <h2>Versions &amp; remixes that count together</h2>
 <p class="cw-lead">Pick a song to see every version that gets added into the same chart entry. Spotify play counts come from this site's daily data and are here for reference only. Chart streams are filtered separately so they won't match exactly.</p>
@@ -557,4 +767,4 @@
 <footer><strong>@JIMERICA</strong><span>Source: Spotify and YouTube</span><small>Not affiliated with Spotify, YouTube or Jimin.</small></footer>
 <script data-goatcounter="https://jimerica.goatcounter.com/count"
         async src="https://gc.zgo.at/count.js"></script>
-<script src="./theme.js?v=202612272258" defer></script></body></html>
+<script src="./theme.js?v=202612290112" defer></script></body></html>

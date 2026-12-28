@@ -488,6 +488,239 @@
     ucCalc();
   }
 
+  // ---------- Comeback Budget Planner ----------
+  var BP = { budget: 25, focus: "both" };
+
+  function bpNum(id, fallback, min) {
+    var el = $(id);
+    var v = el ? parseFloat(String(el.value).replace(/,/g, "")) : NaN;
+    if (!isFinite(v) || v < min) v = fallback;
+    return v;
+  }
+
+  function bpMoney(n) {
+    return "$" + (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function bpLine(main, small) {
+    return "<li>" + main + (small ? "<small>" + small + "</small>" : "") + "</li>";
+  }
+
+  function bpCalc() {
+    var lines = $("bp-lines");
+    if (!lines) return;
+    var budget = Math.max(0, BP.budget);
+    var dPrice = bpNum("bp-digital-price", 1.29, 0.01);
+    var cdPrice = bpNum("bp-cd-price", 20, 0.01);
+    var versions = Math.max(1, Math.min(20, Math.floor(bpNum("bp-versions", 3, 1))));
+    var dig = 0, cds = 0;
+    var maxDig = Math.min(versions, Math.floor(budget / dPrice + 1e-9));
+    if (BP.focus === "song") {
+      dig = maxDig;
+    } else if (BP.focus === "album") {
+      cds = Math.min(4, Math.floor(budget / cdPrice + 1e-9));
+      dig = Math.min(versions, Math.floor((budget - cds * cdPrice) / dPrice + 1e-9));
+    } else {
+      if (budget + 1e-9 >= cdPrice + dPrice) {
+        cds = 1;
+        dig = Math.min(versions, Math.floor((budget - cdPrice) / dPrice + 1e-9));
+        var rest = budget - cdPrice - dig * dPrice;
+        cds += Math.min(3, Math.floor(rest / cdPrice + 1e-9));
+        rest = budget - cds * cdPrice - dig * dPrice;
+        dig += Math.min(versions - dig, Math.floor(rest / dPrice + 1e-9));
+      } else {
+        dig = maxDig;
+        if (dig === 0) cds = Math.min(4, Math.floor(budget / cdPrice + 1e-9));
+      }
+    }
+    var html = "";
+    if (dig > 0) {
+      html += bpLine(esc("Buy " + dig + " " + (dig === 1 ? "digital track" : "digital tracks") + ", each a different version"),
+        dig + " x " + bpMoney(dPrice) + " = " + bpMoney(dig * dPrice));
+    }
+    if (cds > 0) {
+      html += bpLine(esc("Buy " + cds + " " + (cds === 1 ? "physical CD" : "physical CDs")),
+        cds + " x " + bpMoney(cdPrice) + " = " + bpMoney(cds * cdPrice));
+    }
+    if (!html) html = bpLine("This budget is too small for a counted purchase yet.", "Save up a little more or join the streaming and radio push instead.");
+    lines.innerHTML = html;
+    var cost = dig * dPrice + cds * cdPrice;
+    $("bp-cost").textContent = bpMoney(cost);
+    $("bp-left").textContent = bpMoney(Math.max(0, budget - cost));
+    var msg = "";
+    if (dig > 0 && dig >= versions && BP.focus !== "album") {
+      msg = "That's one copy of every version you listed. Buying the same version again this week would be filtered so the rest is better saved.";
+    } else if (cds >= 4) {
+      msg = "That's the most physical copies chart buying guides say can count for one customer in a week. More copies wouldn't add more counted sales.";
+    } else if (budget - cost >= dPrice && dig >= versions) {
+      msg = "Every version you listed is already in the plan. Buying the same version again this week would be filtered.";
+    } else if (budget - cost > 0.004) {
+      msg = "The money left over isn't enough for another counted purchase in this plan.";
+    }
+    $("bp-msg").textContent = msg;
+    Array.prototype.forEach.call(document.querySelectorAll("#bp-presets button"), function (b) {
+      b.setAttribute("aria-pressed", Math.abs(parseFloat(b.getAttribute("data-budget")) - budget) < 0.001 ? "true" : "false");
+    });
+  }
+
+  function initBudget() {
+    if (!$("bp-lines")) return;
+    var amount = $("bp-amount");
+    Array.prototype.forEach.call(document.querySelectorAll("#bp-presets button"), function (b) {
+      b.addEventListener("click", function () {
+        BP.budget = parseFloat(b.getAttribute("data-budget"));
+        amount.value = String(BP.budget);
+        bpCalc();
+      });
+    });
+    amount.addEventListener("input", function () {
+      var v = parseFloat(amount.value);
+      BP.budget = isFinite(v) && v > 0 ? v : 0;
+      bpCalc();
+    });
+    ["bp-digital-price", "bp-versions", "bp-cd-price"].forEach(function (id) {
+      $(id).addEventListener("input", bpCalc);
+      $(id).addEventListener("change", bpCalc);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#bp-focus button"), function (b) {
+      b.addEventListener("click", function () {
+        BP.focus = b.getAttribute("data-focus");
+        Array.prototype.forEach.call(document.querySelectorAll("#bp-focus button"), function (x) {
+          x.setAttribute("aria-pressed", x === b ? "true" : "false");
+        });
+        bpCalc();
+      });
+    });
+    bpCalc();
+  }
+
+  // ---------- "Will This Count?" Quick Checker ----------
+  var WC = [
+    { v: "filtered", t: "Using a VPN", d: "Your activity can land in the wrong country or get filtered so stream and buy from where you really are." },
+    { v: "filtered", t: "Playing with the volume muted", d: "Muted playback can look automated and gets filtered out. Keep the sound on at a normal level." },
+    { v: "filtered", t: "Looping one song on repeat nonstop", d: "Nonstop looping looks automated and can be filtered. Mix Jimin's songs in with other artists and listen naturally." },
+    { v: "filtered", t: "Buying 2 or more digital copies of the same version in one week", d: "Billboard counts 1 digital download of the same version per customer per tracking week. Extra copies of that version are filtered out." },
+    { v: "partial", t: "Buying a Weverse Albums version", d: "Weverse Albums play inside the Weverse app and those plays aren't counted like streams on platforms that report to Billboard. Whether a purchase counts depends on the store reporting it so check the latest guides from Jimin's chart teams first." },
+    { v: "partial", t: "Streaming on Spotify Free instead of Premium", d: "Free streams can count, but paid streams carry more weight. Use Premium when you can and keep listening normally." },
+    { v: "counts", t: "Buying 1 copy each of different official remixes", d: "Each official version or remix is its own product and Billboard combines them into the same song entry so one copy of each version can count." },
+    { v: "partial", t: "Joining a listening party on Stationhead", d: "If the party plays through your own Spotify or Apple Music account, those plays can count like normal streams. Joining the party doesn't add extra chart points on its own." },
+    { v: "counts", t: "Streaming on a paid or Premium account", d: "Paid streams count and carry more weight than free, ad-supported streams." },
+    { v: "counts", t: "Requesting Jimin on US radio", d: "US radio airplay is part of the Hot 100 and decides Radio Songs and Pop Airplay." }
+  ];
+  var WC_LABEL = { counts: "Counts", filtered: "Filtered", partial: "Partial" };
+
+  function initChecker() {
+    var ul = $("wc-list");
+    if (!ul) return;
+    ul.innerHTML = WC.map(function (c, i) {
+      return '<li class="wc-item" data-verdict="' + c.v + '">' +
+        '<button type="button" aria-expanded="false" aria-controls="wc-a-' + i + '"><span>' + esc(c.t) + '</span><span class="wc-badge ' + c.v + '">' + WC_LABEL[c.v] + '</span></button>' +
+        '<p class="wc-answer" id="wc-a-' + i + '" hidden>' + esc(c.d) + '</p></li>';
+    }).join("");
+    ul.addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      var open = b.getAttribute("aria-expanded") === "true";
+      b.setAttribute("aria-expanded", open ? "false" : "true");
+      var p = $(b.getAttribute("aria-controls"));
+      if (p) p.hidden = open;
+    });
+    var filters = $("wc-filters");
+    filters.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-wc]");
+      if (!b) return;
+      var f = b.getAttribute("data-wc");
+      Array.prototype.forEach.call(filters.querySelectorAll("button"), function (x) {
+        x.setAttribute("aria-pressed", x === b ? "true" : "false");
+      });
+      Array.prototype.forEach.call(ul.querySelectorAll(".wc-item"), function (li) {
+        li.hidden = f !== "all" && li.getAttribute("data-verdict") !== f;
+      });
+    });
+  }
+
+  // ---------- Hot 100 Weight Visualizer (educational model) ----------
+  var HV = [
+    { k: "sales", w: 3, name: "US digital sales" },
+    { k: "paid", w: 2, name: "Paid US streams" },
+    { k: "free", w: 1, name: "Ad-supported US streams" },
+    { k: "radio", w: 3, name: "US radio airplay" }
+  ];
+
+  function hvCalc() {
+    if (!$("hv-stack")) return;
+    var vals = HV.map(function (h) { return { h: h, v: +$("hv-" + h.k).value, pts: +$("hv-" + h.k).value * h.w }; });
+    var total = vals.reduce(function (s, x) { return s + x.pts; }, 0);
+    var best = null;
+    vals.forEach(function (x) {
+      var pct = total ? Math.round(x.pts / total * 1000) / 10 : 0;
+      $("hv-" + x.h.k + "-out").textContent = String(x.v);
+      $("hv-pct-" + x.h.k).textContent = pct + "%";
+      $("hv-bar-" + x.h.k).style.width = pct + "%";
+      if (x.pts > 0 && (!best || x.pts > best.pts)) best = x;
+    });
+    $("hv-top").textContent = best ? "Biggest share in this model: " + best.h.name : "Move a slider up to see the breakdown.";
+  }
+
+  function initHot100() {
+    if (!$("hv-stack")) return;
+    HV.forEach(function (h) { $("hv-" + h.k).addEventListener("input", hvCalc); });
+    $("hv-reset").addEventListener("click", function () {
+      HV.forEach(function (h) { $("hv-" + h.k).value = "50"; });
+      hvCalc();
+    });
+    hvCalc();
+  }
+
+  // ---------- Shareable Billboard cheat sheets ----------
+  var PROMOS = [
+    { t: "US Push Week Rules", text: "US Billboard push week for PJMs\n\nThe tracking week runs Friday 12:00 AM ET to Thursday 11:59 PM ET.\nUS streams, US downloads and US radio airplay feed the Hot 100.\nPaid streams carry more weight than free, ad-supported streams.\nPlay songs normally and mix in other artists.\nRequest Jimin on US radio and Shazam when you hear him.\nYouTube views haven't counted on US Billboard charts since January 2026.\n\nFull guide: jimerica.wiki/chart-week.html" },
+    { t: "Global 200 & Global Excl. U.S. Rules", text: "Global 200 and Global Excl. U.S. rules for PJMs\n\nThe Global 200 counts streams and digital song sales from more than 200 territories, including the US.\nGlobal Excl. U.S. counts the same mix from outside the US.\nRadio airplay doesn't count on these two charts.\nStreams and downloads from outside the US help WHO and Jimin's other songs on the global charts.\nA VPN won't move your streams into another country for the charts.\n\nFull guide: jimerica.wiki/chart-week.html" },
+    { t: "Digital Buying Rules", text: "Digital buying rules for PJMs\n\nBuy from chart-reporting stores like iTunes, Amazon and Qobuz.\nBillboard counts 1 digital download of the same version per customer per tracking week.\nEach official version is its own product so one copy of each version can count.\nDownload the track after you buy it.\nUse your own account and skip the VPN.\nFor the Hot 100, buy the song on its own instead of the full album.\n\nFull guide: jimerica.wiki/chart-week.html" }
+  ];
+
+  function promoFallback(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function initPromos() {
+    var grid = $("promo-grid");
+    if (!grid) return;
+    grid.innerHTML = PROMOS.map(function (p, i) {
+      return '<div class="promo-card"><h3>' + esc(p.t) + '</h3>' +
+        '<p class="promo-text no-tr" id="promo-text-' + i + '">' + esc(p.text) + '</p>' +
+        '<div class="promo-actions"><button type="button" class="cw-btn" data-promo="' + i + '">Copy</button><span class="promo-status" id="promo-status-' + i + '" role="status" aria-live="polite"></span></div></div>';
+    }).join("");
+    grid.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-promo]");
+      if (!b) return;
+      var i = +b.getAttribute("data-promo");
+      var text = PROMOS[i].text;
+      var status = $("promo-status-" + i);
+      var done = function (ok) {
+        b.textContent = ok ? "Copied!" : "Copy failed";
+        b.classList.toggle("is-copied", ok);
+        if (status) status.textContent = ok ? "" : "Select the text and copy it yourself.";
+        setTimeout(function () { b.textContent = "Copy"; b.classList.remove("is-copied"); }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(promoFallback(text)); });
+      } else {
+        done(promoFallback(text));
+      }
+    });
+  }
+
   function init() {
     buildCards();
     buildTabs();
@@ -496,6 +729,10 @@
     buildStores();
     initHistory();
     initCalc();
+    initBudget();
+    initChecker();
+    initHot100();
+    initPromos();
     tick();
     setInterval(tick, 1000);
   }
