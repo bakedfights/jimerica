@@ -1,11 +1,10 @@
 /* JIMERICA Voting tab extras (Dec 29, 2026 KST):
-   Ending Soon banner, Personal Voting Streak, Daily Heart & Ticket Collector,
+   Ending Soon banner, Daily Heart & Ticket Collector,
    Beginner's 5-Minute Starter Pack, One-Click Voting Reminder Posts and Recent Ended Polls.
    Everything a visitor ticks is saved only in their own browser, keyed by the KST day. */
 (function () {
   "use strict";
   var DATA = window.VOTING_DATA || { polls: [], apps: [], endedPolls: [] };
-  var VOTE_STORE = "jimerica-voting-v1";
   var COLLECT_STORE = "jimerica-voting-collect-v1";
   var KST = "Asia/Seoul";
   var SOON_MS = 48 * 3600000;
@@ -43,16 +42,6 @@
   function readJSON(key) {
     try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
-  function votedDays() {
-    var o = readJSON(VOTE_STORE);
-    var out = {};
-    if (o && o.days && typeof o.days === "object") Object.keys(o.days).forEach(function (d) { if (o.days[d]) out[d] = true; });
-    if (o && o.checks && typeof o.checks === "object") Object.keys(o.checks).forEach(function (d) {
-      var c = o.checks[d];
-      if (c && typeof c === "object" && Object.keys(c).some(function (k) { return c[k]; })) out[d] = true;
-    });
-    return out;
-  }
   function loadCollect() {
     var o = readJSON(COLLECT_STORE);
     return o && typeof o === "object" && !Array.isArray(o) ? o : {};
@@ -61,20 +50,6 @@
     var keys = Object.keys(o).sort();
     while (keys.length > 400) delete o[keys.shift()];
     try { localStorage.setItem(COLLECT_STORE, JSON.stringify(o)); } catch (e) {}
-  }
-  function collectedDays() {
-    var o = loadCollect(), out = {};
-    Object.keys(o).forEach(function (d) {
-      var c = o[d];
-      if (c && typeof c === "object" && Object.keys(c).some(function (k) { return c[k]; })) out[d] = true;
-    });
-    return out;
-  }
-  function activeDays() {
-    var a = votedDays(), b = collectedDays(), out = {};
-    Object.keys(a).forEach(function (d) { out[d] = true; });
-    Object.keys(b).forEach(function (d) { out[d] = true; });
-    return out;
   }
 
   // ---------- collector items (from each app's How to use guide on this page) ----------
@@ -110,7 +85,6 @@
         if (box.checked) store[d][item.id] = true; else delete store[d][item.id];
         saveCollect(store);
         renderCollector();
-        renderStreak();
       });
       label.appendChild(box);
       var txt = el("span", "vx-collect-text");
@@ -132,40 +106,6 @@
     $("collect-fill").style.width = pct + "%";
     $("collect-bar").setAttribute("aria-valuenow", String(pct));
     $("collect-day").textContent = "Today is " + dayLabel(day) + " KST. The list clears at 12:00 AM KST.";
-  }
-
-  // ---------- streak ----------
-  function renderStreak() {
-    if (!$("vx-streak-days")) return;
-    var days = activeDays();
-    var today = kstDate();
-    var todayDone = !!days[today];
-    var d = todayDone ? today : shiftDate(today, -1);
-    var n = 0;
-    while (days[d] && n < 1000) { n++; d = shiftDate(d, -1); }
-    $("vx-streak-days").textContent = n + (n === 1 ? " day streak" : " day streak");
-
-    var monday = shiftDate(today, -weekdayMon0(today));
-    var week = $("vx-week");
-    week.innerHTML = "";
-    var count = 0;
-    for (var i = 0; i < 7; i++) {
-      var iso = shiftDate(monday, i);
-      var on = !!days[iso];
-      if (on) count++;
-      var cell = el("div", "vx-day" + (on ? " is-on" : "") + (iso === today ? " is-today" : "") + (iso > today ? " is-future" : ""));
-      cell.appendChild(el("span", "vx-day-name", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]));
-      cell.appendChild(el("span", "vx-day-mark", on ? "✓" : ""));
-      cell.setAttribute("aria-label", dayLabel(iso) + (on ? ", voted" : ", not voted yet"));
-      week.appendChild(cell);
-    }
-    $("vx-week-text").textContent = count + " of 7 days this week";
-    var pct = Math.round(count / 7 * 100);
-    $("vx-week-fill").style.width = pct + "%";
-    $("vx-week-bar").setAttribute("aria-valuenow", String(pct));
-    $("vx-streak-note").textContent = todayDone
-      ? "Today is counted. Come back tomorrow to keep it going."
-      : (n > 0 ? "Mark a vote or tick a collector box today to keep your streak going." : "Mark a vote or tick a collector box today to start your streak.");
   }
 
   // ---------- ending soon ----------
@@ -320,7 +260,6 @@
   function renderAll() {
     renderSoon();
     renderCollector();
-    renderStreak();
     renderEnded();
     renderReminders();
   }
@@ -333,20 +272,18 @@
       delete store[kstDate()];
       saveCollect(store);
       renderCollector();
-      renderStreak();
-    });
+      });
     setupCopy("remind-x-copy", "remind-x-text", "remind-x-status");
     setupCopy("remind-threads-copy", "remind-threads-text", "remind-threads-status");
-    document.addEventListener("jimerica-voting-change", function () { renderStreak(); });
     window.addEventListener("storage", function (e) {
-      if (!e.key || e.key === VOTE_STORE || e.key === COLLECT_STORE) { renderCollector(); renderStreak(); }
+      if (!e.key || e.key === COLLECT_STORE) renderCollector();
     });
     renderAll();
     var day = kstDate();
     setInterval(function () {
       renderSoon();
       var d = kstDate();
-      if (d !== day) { day = d; renderCollector(); renderStreak(); renderReminders(); }
+      if (d !== day) { day = d; renderCollector(); renderReminders(); }
     }, 1000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

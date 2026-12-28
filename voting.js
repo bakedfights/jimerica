@@ -11,22 +11,18 @@
   function load() {
     try {
       var raw = localStorage.getItem(STORE);
-      if (!raw) return { checks: {}, days: {}, custom: [] };
+      if (!raw) return { checks: {}, days: {} };
       var o = JSON.parse(raw);
       return {
         checks: o && typeof o.checks === "object" && o.checks ? o.checks : {},
-        days: o && typeof o.days === "object" && o.days ? o.days : {},
-        custom: o && Array.isArray(o.custom) ? o.custom.filter(validCustom) : []
+        days: o && typeof o.days === "object" && o.days ? o.days : {}
       };
     } catch (e) {
-      return { checks: {}, days: {}, custom: [] };
+      return { checks: {}, days: {} };
     }
   }
   function save() {
     try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
-  }
-  function validCustom(c) {
-    return c && typeof c.id === "string" && typeof c.title === "string" && typeof c.url === "string" && safeUrl(c.url);
   }
   function safeUrl(u) {
     try {
@@ -89,13 +85,6 @@
     if (end - now <= 48 * 3600000) return "soon";
     return "open";
   }
-  function customState(c, now) {
-    if (!c.deadline) return "open";
-    var end = Date.parse(c.deadline);
-    if (isNaN(end)) return "open";
-    return now >= end ? "closed" : (end - now <= 48 * 3600000 ? "soon" : "open");
-  }
-
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -129,13 +118,12 @@
       refreshDays();
       save();
       render();
-      try { document.dispatchEvent(new CustomEvent("jimerica-voting-change")); } catch (e) {}
     });
     return b;
   }
 
   function card(item, kind, now) {
-    var st = kind === "custom" ? customState(item, now) : (kind === "poll" ? pollState(item, now) : "open");
+    var st = kind === "poll" ? pollState(item, now) : "open";
     var closed = st === "closed";
     var c = el("article", "vote-card" + (isChecked(item.id) ? " is-done" : "") + (closed ? " is-closed" : ""));
     c.dataset.id = item.id;
@@ -145,7 +133,6 @@
     else if (st === "soon") meta.appendChild(pill("soon", "Ends soon"));
     else meta.appendChild(pill("open", "Open"));
     if (item.app) meta.appendChild(pill("", item.app));
-    if (kind === "custom" && item.remind) meta.appendChild(pill("soon", "Daily reminder"));
     c.appendChild(meta);
     c.appendChild(el("h3", "", item.title));
     if (item.detail) c.appendChild(el("p", "", item.detail));
@@ -160,16 +147,6 @@
       if (item.endsNote) endLine.appendChild(el("span", "vote-end-note", "(" + item.endsNote.replace(/\.$/, "") + ")"));
       c.appendChild(endLine);
     }
-    if (kind === "custom") {
-      if (item.deadline) {
-        var dlLine = el("p", "vote-end");
-        dlLine.appendChild(el("span", "vote-end-label", "Deadline:"));
-        dlLine.appendChild(el("span", "vote-end-date", kstLabel(Date.parse(item.deadline))));
-        c.appendChild(dlLine);
-      } else {
-        c.appendChild(el("p", "vote-sub", "No deadline set"));
-      }
-    }
     var actions = el("div", "vote-actions");
     actions.appendChild(linkBtn(item.url, item.linkLabel || "Open link"));
     actions.appendChild(voteToggle(item.id, closed));
@@ -177,18 +154,6 @@
     if (kind === "poll" && item.app) {
       var matchedApp = DATA.apps.filter(function (a) { return a.guide && a.title && a.title.toLowerCase() === item.app.toLowerCase(); })[0];
       if (matchedApp) actions.appendChild(guideButton(matchedApp));
-    }
-    if (kind === "custom") {
-      var del = el("button", "vote-btn vote-delete", "Delete");
-      del.type = "button";
-      del.addEventListener("click", function () {
-        state.custom = state.custom.filter(function (x) { return x.id !== item.id; });
-        Object.keys(state.checks).forEach(function (d) { delete state.checks[d][item.id]; });
-        refreshDays();
-        save();
-        render();
-      });
-      actions.appendChild(del);
     }
     c.appendChild(actions);
     return c;
@@ -198,7 +163,6 @@
     var list = [];
     DATA.polls.forEach(function (p) { if (pollState(p, now) !== "closed") list.push(p.id); });
     DATA.apps.forEach(function (a) { list.push(a.id); });
-    state.custom.forEach(function (c) { if (customState(c, now) !== "closed") list.push(c.id); });
     return list;
   }
 
@@ -212,17 +176,6 @@
     var s = streak();
     $("streak-text").textContent = "Streak: " + s + (s === 1 ? " day" : " days");
 
-    var reminders = state.custom.filter(function (c) {
-      return c.remind && customState(c, now) !== "closed" && !isChecked(c.id);
-    });
-    var box = $("reminder-box");
-    if (reminders.length) {
-      box.hidden = false;
-      box.textContent = "Reminder: " + reminders.map(function (c) { return c.title; }).join(", ") + (reminders.length === 1 ? " is" : " are") + " not marked voted yet today.";
-    } else {
-      box.hidden = true;
-      box.textContent = "";
-    }
   }
 
   function render() {
@@ -245,11 +198,6 @@
     var al = $("apps-list");
     al.innerHTML = "";
     DATA.apps.forEach(function (a) { al.appendChild(card(a, "app", now)); });
-
-    var cl = $("custom-list");
-    cl.innerHTML = "";
-    state.custom.forEach(function (c) { cl.appendChild(card(c, "custom", now)); });
-    $("custom-empty").hidden = state.custom.length > 0;
 
     applyFilter();
     renderProgress(now);
@@ -287,82 +235,6 @@
   document.querySelectorAll(".vote-tabs button").forEach(function (b) {
     b.addEventListener("click", function () { filter = b.dataset.filter; applyFilter(); });
   });
-
-  // Custom polls
-  $("custom-form").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var err = $("custom-error");
-    var title = $("custom-title").value.trim();
-    var url = $("custom-url").value.trim();
-    var dl = $("custom-deadline").value;
-    err.hidden = true;
-    if (!title) { err.textContent = "Add a name for the poll."; err.hidden = false; return; }
-    if (!/^https?:\/\//i.test(url) || !safeUrl(url)) { err.textContent = "Add a link that starts with https:// or http://."; err.hidden = false; return; }
-    var deadline = null;
-    if (dl) {
-      // datetime-local value is read as Korea Standard Time
-      var ms = Date.parse(dl.length === 16 ? dl + ":00+09:00" : dl + "+09:00");
-      if (isNaN(ms)) { err.textContent = "That deadline doesn't look right."; err.hidden = false; return; }
-      deadline = new Date(ms).toISOString();
-    }
-    state.custom.push({
-      id: "custom-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
-      title: title,
-      url: url,
-      deadline: deadline,
-      remind: $("custom-remind").checked
-    });
-    save();
-    $("custom-form").reset();
-    render();
-  });
-
-  $("export-btn").addEventListener("click", function () {
-    var blob = new Blob([JSON.stringify({ app: "jimerica-voting", custom: state.custom }, null, 2)], { type: "application/json" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "jimerica-my-polls.json";
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-    $("io-status").textContent = "Exported " + state.custom.length + (state.custom.length === 1 ? " poll." : " polls.");
-  });
-  $("import-btn").addEventListener("click", function () { $("import-file").click(); });
-  $("import-file").addEventListener("change", function () {
-    var f = this.files && this.files[0];
-    if (!f) return;
-    var input = this;
-    var reader = new FileReader();
-    reader.onload = function () {
-      try {
-        var o = JSON.parse(String(reader.result));
-        var list = Array.isArray(o) ? o : (o && Array.isArray(o.custom) ? o.custom : null);
-        if (!list) throw new Error("bad");
-        var added = 0;
-        list.forEach(function (c) {
-          if (!c || typeof c.title !== "string" || typeof c.url !== "string" || !safeUrl(c.url)) return;
-          var deadline = null;
-          if (c.deadline && !isNaN(Date.parse(c.deadline))) deadline = new Date(Date.parse(c.deadline)).toISOString();
-          state.custom.push({
-            id: "custom-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
-            title: c.title.slice(0, 120),
-            url: c.url,
-            deadline: deadline,
-            remind: !!c.remind
-          });
-          added++;
-        });
-        save();
-        render();
-        $("io-status").textContent = "Imported " + added + (added === 1 ? " poll." : " polls.");
-      } catch (e) {
-        $("io-status").textContent = "That file couldn't be read. Use a file exported from this page.";
-      }
-      input.value = "";
-    };
-    reader.readAsText(f);
-  });
-
 
   // How to use guides for the daily voting apps
   var guideDialog = $("guide-dialog");
