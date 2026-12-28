@@ -110,6 +110,12 @@
 .cw-mistakes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .cw-mistakes li{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;font-size:.93rem;line-height:1.55}
 .cw-mistakes b{display:block;margin-bottom:2px}
+.cw-phys{margin-top:26px;scroll-margin-top:120px}
+.cw-phys h3{margin:0 0 8px;font-size:1.15rem}
+.cw-phys-note{margin:12px 0 0;padding:10px 14px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px;background:var(--panel);font-size:.9rem;line-height:1.55}
+.cw-phys .cw-note{margin:8px 0 0}
+.cw-phys .cw-links{gap:8px}
+.cw-phys .cw-links a{word-break:keep-all;line-height:1.35}
 @media(max-width:900px){.cw-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.cw-fans,.cw-actions,.cw-mistakes{grid-template-columns:1fr}.cw-timeline li{grid-template-columns:1fr}.cw-fan,.cw-action{padding:14px}}
 @media(max-width:520px){.cw-chart-grid{grid-template-columns:1fr}}
@@ -120,7 +126,7 @@
 <script src="./chart-week.js?v=202612271030" defer></script>
 <script src="./search-index.js?v=202612281010" defer></script>
 <script src="./search.js?v=202612271030" defer></script>
-<script src="./i18n.js?v=202612281010" defer></script>
+<script src="./i18n.js?v=202612281130" defer></script>
 <script src="./install.js?v=202612271030" defer></script>
 </head>
 <body>
@@ -280,6 +286,7 @@
 <li>Streaming equivalent albums: streams of the album's songs are turned into album units, and paid streams need fewer plays per unit than ad-supported streams.</li>
 </ul>
 </div>
+<p class="cw-links-line"><a href="#physical-albums">Buy physical copies of MUSE and FACE</a></p>
 
 <h3 id="chart-guide-timeline">The Billboard week at a glance</h3>
 <ol class="cw-timeline">
@@ -325,6 +332,20 @@
 <h2>Digital store links</h2>
 <p class="cw-lead">These are the US store pages for Jimin's digital releases on iTunes, Amazon and Qobuz. If you're aiming for a singles chart, buy the track on its own instead of the full album. Store pages can differ by country, so check the title before you pay.</p>
 <div class="cw-store-grid" id="store-cards"></div>
+<div class="cw-phys" id="physical-albums">
+<h3>Buy Physical Albums (FACE &amp; MUSE)</h3>
+<p class="cw-lead">US store pages for physical copies of MUSE and FACE, grouped by album. Each link shows the store and the format.</p>
+<div class="cw-store-grid">
+<div class="cw-store"><h3>MUSE</h3><p>Physical CD and vinyl editions of MUSE</p>
+<div class="cw-links"><a href="https://shop.bts-official.us/products/muse-serenade-ver" target="_blank" rel="noopener noreferrer" aria-label="MUSE CD (SERENADE ver.) at the Official BTS Store">Official BTS Store · CD (SERENADE ver.)</a><a href="https://shop.bts-official.us/products/muse-vinyl" target="_blank" rel="noopener noreferrer" aria-label="MUSE Vinyl at the Official BTS Store">Official BTS Store · Vinyl</a><a href="https://shop.weverse.io/en/shop/USD/artists/2/sales/44514" target="_blank" rel="noopener noreferrer" aria-label="MUSE Vinyl at Weverse Shop US">Weverse Shop US · Vinyl</a><a href="https://www.target.com/p/-/A-92234698" target="_blank" rel="noopener noreferrer" aria-label="MUSE CD (Target Exclusive) at Target">Target · CD (Target Exclusive)</a><a href="https://www.target.com/p/jimin-bts-muse-vinyl/-/A-94942966" target="_blank" rel="noopener noreferrer" aria-label="MUSE Vinyl at Target">Target · Vinyl</a><a href="https://www.walmart.com/ip/Jimin-MUSE-Serenade-Version-CD/6958206197" target="_blank" rel="noopener noreferrer" aria-label="MUSE CD (SERENADE ver.) at Walmart">Walmart · CD (SERENADE ver.)</a><a href="https://www.walmart.com/ip/Jimin-MUSE-BLOOMING-Version-CD/6931114334" target="_blank" rel="noopener noreferrer" aria-label="MUSE CD (BLOOMING ver.) at Walmart">Walmart · CD (BLOOMING ver.)</a><a href="https://www.walmart.com/ip/Jimin-BTS-Muse-Music-Performance-Vinyl/17734713633" target="_blank" rel="noopener noreferrer" aria-label="MUSE Vinyl at Walmart">Walmart · Vinyl</a><a href="https://www.barnesandnoble.com/w/muse-jimin/1145837238" target="_blank" rel="noopener noreferrer" aria-label="MUSE CD and Vinyl at Barnes &amp; Noble">Barnes &amp; Noble · CD &amp; Vinyl</a></div>
+</div>
+<div class="cw-store"><h3>FACE</h3><p>Physical CD and vinyl editions of FACE</p>
+<div class="cw-links"><a href="https://shop.bts-official.us/products/face-invisible-face" target="_blank" rel="noopener noreferrer" aria-label="FACE CD (Invisible Face) at the Official BTS Store">Official BTS Store · CD (Invisible Face)</a><a href="https://shop.bts-official.us/products/face-undefinable-face" target="_blank" rel="noopener noreferrer" aria-label="FACE CD (Undefinable Face) at the Official BTS Store">Official BTS Store · CD (Undefinable Face)</a><a href="https://shop.bts-official.us/products/face-vinyl" target="_blank" rel="noopener noreferrer" aria-label="FACE Vinyl at the Official BTS Store">Official BTS Store · Vinyl</a><a href="https://shop.weverse.io/en/shop/USD/artists/2/sales/14459" target="_blank" rel="noopener noreferrer" aria-label="FACE CD (Invisible Face, Weverse Exclusive) at Weverse Shop US">Weverse Shop US · CD (Invisible Face, Weverse Exclusive)</a><a href="https://shop.weverse.io/en/shop/USD/artists/2/sales/14460" target="_blank" rel="noopener noreferrer" aria-label="FACE CD (Undefinable Face, Weverse Exclusive) at Weverse Shop US">Weverse Shop US · CD (Undefinable Face, Weverse Exclusive)</a><a href="https://shop.weverse.io/en/shop/USD/artists/2/sales/14462" target="_blank" rel="noopener noreferrer" aria-label="FACE CD (Undefinable Face) at Weverse Shop US">Weverse Shop US · CD (Undefinable Face)</a><a href="https://www.target.com/p/jimin-bts-face-target-exclusive-cd/-/A-88564979" target="_blank" rel="noopener noreferrer" aria-label="FACE CD (Target Exclusive) at Target">Target · CD (Target Exclusive)</a><a href="https://www.target.com/p/jimin-bts-face-vinyl/-/A-90151216" target="_blank" rel="noopener noreferrer" aria-label="FACE Vinyl at Target">Target · Vinyl</a><a href="https://www.walmart.com/ip/Jimin-Face-Weverse-Ver-CD/2125820204" target="_blank" rel="noopener noreferrer" aria-label="FACE CD (Weverse ver.) at Walmart">Walmart · CD (Weverse ver.)</a><a href="https://www.barnesandnoble.com/w/face-jimin/40701417" target="_blank" rel="noopener noreferrer" aria-label="FACE CD and Vinyl at Barnes &amp; Noble">Barnes &amp; Noble · CD &amp; Vinyl</a></div>
+</div>
+</div>
+<p class="cw-phys-note">US physical album sales count toward the Billboard 200 and Top Album Sales when you buy from US retailers that report their sales to the charts. Online orders count in the tracking week they ship, not the day you order.</p>
+<p class="cw-note">Stock and prices can change and some versions sell out, so check the album title and format before you pay. Links were checked on December 28, 2026.</p>
+</div>
 </section>
 
 <section id="sources">
