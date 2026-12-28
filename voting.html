@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.json"><link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap"></noscript>
-<link rel="stylesheet" href="./style.css?v=202612290112">
+<link rel="stylesheet" href="./style.css?v=202612290130">
 
 <style>
 .vote-page section{scroll-margin-top:120px}
@@ -86,23 +86,78 @@ html[data-theme=dark] .vote-btn[aria-pressed=true]{color:#17301f}
 .vote-guide-foot a.vote-btn{text-decoration:none;display:inline-flex;align-items:center}
 .vote-guide-note{margin:0 0 12px;color:var(--muted);font-size:.84rem}
 @media(max-width:420px){.vote-guide-head,.vote-guide-body{padding-left:14px;padding-right:14px}.vote-guide-foot{padding-left:14px;padding-right:14px}.vote-guide-foot .vote-btn{flex:1 1 auto;justify-content:center;text-align:center}}
+/* Red end date badges (Dec 29, 2026 KST) */
+.vote-end{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;font-size:.92rem}
+.vote-end-label{font-weight:700;color:var(--text)}
+.vote-end-date{display:inline-block;background:#c1121f;color:#fff;font-weight:800;font-size:.9rem;line-height:1.35;padding:4px 11px;border-radius:8px;border:2px solid #c1121f;letter-spacing:.01em;overflow-wrap:anywhere}
+html[data-theme=dark] .vote-end-date{background:#ff4d5a;color:#240004;border-color:#ff4d5a}
+.vote-end-note{color:var(--muted);font-size:.84rem}
+/* Voting extras */
+.vx-soon{border:2px solid #c1121f;border-radius:14px;padding:16px 18px;margin:0 0 18px;background:var(--panel)}
+html[data-theme=dark] .vx-soon{border-color:#ff4d5a}
+.vx-soon h2{margin:0 0 4px;color:#c1121f}
+html[data-theme=dark] .vx-soon h2{color:#ff7a84}
+.vx-soon-list,.vx-collect-list{list-style:none;margin:10px 0 0;padding:0}
+.vx-soon-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vx-soon-item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0;background:var(--panel2,var(--panel))}
+.vx-soon-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vx-soon-title{font-size:1rem;overflow-wrap:anywhere}
+.vx-soon-item p{margin:0}
+.vx-soon-count{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.vx-soon-count-label{color:var(--muted);font-size:.84rem;font-weight:600}
+.vx-countdown{font-size:1.35rem;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.vx-soon-item a.vote-btn{align-self:flex-start;text-decoration:none}
+.vx-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.vx-big{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;margin:0}
+.vx-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.vx-day{border:1px solid var(--line);border-radius:10px;padding:8px 2px;text-align:center;background:var(--panel2,var(--panel));min-width:0}
+.vx-day-name{display:block;font-size:.76rem;font-weight:700;color:var(--muted)}
+.vx-day-mark{display:block;height:1.3em;font-weight:800;color:var(--green)}
+.vx-day.is-on{border-color:var(--green)}
+.vx-day.is-today{outline:2px solid var(--gold);outline-offset:1px}
+.vx-day.is-future{opacity:.55}
+.vx-collect-item{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--panel)}
+.vx-collect-item.is-done{border-color:var(--green)}
+.vx-collect-label{display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0;cursor:pointer}
+.vx-collect-label input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--green)}
+.vx-collect-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vx-collect-task{color:var(--muted);font-size:.88rem}
+.vx-collect-link{flex:none;color:var(--gold);font-weight:700;font-size:.88rem;text-decoration:none}
+.vx-starter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.vx-step-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;background:var(--gold);color:var(--on-gold);font-weight:800}
+.vx-remind{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.vx-remind-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.vx-remind-card h3{margin:0;font-size:1rem}
+.vx-remind-card textarea{font:inherit;font-size:.9rem;line-height:1.5;width:100%;min-height:230px;resize:vertical;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--text)}
+.vx-copy-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.vx-copy-status{color:var(--green);font-weight:700;font-size:.9rem}
+.vx-won{display:inline-block;align-self:flex-start;margin:0;background:var(--gold);color:var(--on-gold);font-weight:800;font-size:1rem;padding:5px 14px;border-radius:999px}
+.vx-ended-card.is-won{border-color:var(--gold);border-width:2px}
+@media(max-width:760px){.vx-soon-list,.vx-remind{grid-template-columns:1fr}.vx-starter{grid-template-columns:1fr}}
 </style>
 <link rel="canonical" href="https://jimerica.wiki/voting.html">
 <meta property="og:type" content="website"><meta property="og:site_name" content="JIMERICA"><meta property="og:title" content="Award &amp; Poll Voting · JIMERICA"><meta property="og:description" content="Award and poll voting command center for PJMs: open Jimin votes, daily voting apps, a KST reset countdown and your own poll tracker. By @JIMERICA."><meta property="og:image" content="https://jimerica.wiki/og.png?v=2026-12-28-light"><meta property="og:url" content="https://jimerica.wiki/voting.html"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@JIMERICA"><meta name="twitter:image" content="https://jimerica.wiki/og.png?v=2026-12-28-light">
-<script src="./data.js?v=202612290112" defer></script>
-<script src="./voting-data.js?v=202612290112" defer></script>
-<script src="./voting.js?v=202612290112" defer></script>
-<script src="./search-index.js?v=202612290112" defer></script>
-<script src="./search.js?v=202612290112" defer></script>
-<script src="./i18n.js?v=202612290112" defer></script>
-<script src="./install.js?v=202612290112" defer></script>
+<script src="./data.js?v=202612290130" defer></script>
+<script src="./voting-data.js?v=202612290130" defer></script>
+<script src="./voting.js?v=202612290130" defer></script>
+<script src="./voting-extras.js?v=202612290130" defer></script>
+<script src="./search-index.js?v=202612290130" defer></script>
+<script src="./search.js?v=202612290130" defer></script>
+<script src="./i18n.js?v=202612290130" defer></script>
+<script src="./install.js?v=202612290130" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <nav class="topbar" aria-label="Pages"><div class="toprow"><a class="logo" href="./">@JIMERICA</a><div class="site-search" role="search"><label class="sr-only" for="site-search">Search the site</label><input id="site-search" type="search" placeholder="Search songs, albums, dates…" autocomplete="off" aria-autocomplete="list" aria-controls="site-search-results" aria-expanded="false"><ul id="site-search-results" role="listbox" hidden></ul></div><div class="lang-pick"><label for="lang-select" id="lang-label">Language</label><select id="lang-select" aria-labelledby="lang-label"><option value="en">English</option><option value="ko">한국어</option><option value="es">Español</option><option value="pt">Português</option></select><div class="theme-pick"><span class="theme-label no-tr" id="theme-label">Theme</span><div class="theme-switch" id="theme-toggle" role="radiogroup" aria-labelledby="theme-label"><button type="button" class="theme-seg" data-theme-value="light" role="radio" aria-checked="true" aria-label="Light"><span class="ti-sun" aria-hidden="true">☀</span> <span class="theme-seg-text no-tr">Light</span></button><button type="button" class="theme-seg" data-theme-value="dark" role="radio" aria-checked="false" aria-label="Dark"><span class="ti-moon" aria-hidden="true">☾</span> <span class="theme-seg-text no-tr">Dark</span></button></div></div></div></div><div class="tabs-wrap"><button type="button" class="tab-arrow left" aria-label="Scroll tabs left" tabindex="-1" hidden>‹</button><div id="pagelinks" class="pagelinks tabs"><a href="./start.html">Start here</a><a href="./">Spotify</a><a href="./youtube.html">YouTube</a><a href="./playlists/">Playlists</a><a href="./songs.html">Songs</a><a href="./achievements.html">Achievements</a><a href="./discography.html">Discography</a><a href="./calendar.html">Calendar</a><a href="./wrapped.html">2026 Wrapped</a><a href="./voting.html" aria-current="page">Voting</a><a href="./stream-check.html">Stream Check</a><a href="./radio.html">Radio</a><a href="./chart-week.html">BB Charts</a><a href="./about.html">About</a></div><button type="button" class="tab-arrow right" aria-label="Scroll tabs right" tabindex="-1" hidden>›</button></div></nav>
 <header class="site-header"><div class="brand">@JIMERICA</div><h1>Award &amp; Poll Voting</h1><p class="page-sub">Open votes for Jimin, daily voting apps and your own poll list, with a live countdown to the 12:00 AM KST reset.</p></header>
 <main id="main" class="vote-page">
-<nav class="jump-links" aria-label="On this page"><a href="#today">Today</a><a href="#polls">Awards &amp; polls</a><a href="#apps">Daily apps</a><a href="#custom">My custom polls</a><a href="#tips">Voting tips</a></nav>
+<section class="vx-soon" id="ending-soon" aria-labelledby="ending-soon-title" hidden>
+<h2 id="ending-soon-title">Ending soon</h2>
+<p class="caption">These votes close within 48 hours so now is the time for a final push for Jimin.</p>
+<ul class="vx-soon-list" id="ending-soon-list"></ul>
+</section>
+
+<nav class="jump-links" aria-label="On this page"><a href="#today">Today</a><a href="#streak">Voting streak</a><a href="#collector">Daily collector</a><a href="#starter">Starter pack</a><a href="#polls">Awards &amp; polls</a><a href="#ended">Ended polls</a><a href="#apps">Daily apps</a><a href="#reminders">Reminder posts</a><a href="#custom">My custom polls</a><a href="#tips">Voting tips</a></nav>
 
 <section id="today">
 <h2>Today</h2>
@@ -126,16 +181,64 @@ html[data-theme=dark] .vote-btn[aria-pressed=true]{color:#17301f}
 </div>
 </section>
 
+<section id="streak">
+<h2>Personal voting streak</h2>
+<div class="vx-panel">
+<p class="vx-big" id="vx-streak-days">0 day streak</p>
+<p class="vote-note" id="vx-streak-note" style="margin:4px 0 0"></p>
+<div class="vx-week" id="vx-week" aria-label="This week"></div>
+<p style="margin:12px 0 0"><strong id="vx-week-text">0 of 7 days this week</strong></p>
+<div class="vote-bar" role="progressbar" id="vx-week-bar" aria-label="Days voted this week" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="vx-week-fill"></span></div>
+<p class="vote-note" style="margin:10px 0 0">A KST day counts when you tap Mark voted today or tick a box in the daily collector. Your streak is saved only in this browser.</p>
+</div>
+</section>
+
+<section id="collector">
+<h2>Daily heart and ticket collector</h2>
+<p class="caption">Tick each app after you collect its free daily hearts, beats, tickets or votes. Small daily collections add up before a big vote.</p>
+<div class="vote-progress-top"><strong id="collect-progress-text">0 of 8 collected today</strong><span class="vote-note" id="collect-day"></span></div>
+<div class="vote-bar" role="progressbar" id="collect-bar" aria-label="Daily collector progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="collect-fill"></span></div>
+<ul class="vx-collect-list" id="collect-list"></ul>
+<div class="vote-tools"><button type="button" class="vote-btn" id="collect-reset">Reset today's collector</button></div>
+</section>
+
+<section id="starter">
+<h2>Beginner's 5-minute starter pack</h2>
+<p class="caption">New to voting? Start with these 3 easiest free apps. Each one is quick to set up and you can vote for Jimin in under 5 minutes.</p>
+<div class="vx-starter">
+<article class="vote-card"><span class="vx-step-num" aria-hidden="true">1</span><h3>KingChoice</h3><p>You can vote on the website without an account. Free votes refill every hour and signing in adds a daily bonus.</p><div class="vote-actions"><a class="vote-btn" href="https://kingchoice.me/" target="_blank" rel="noopener noreferrer">Open KingChoice ↗</a></div></article>
+<article class="vote-card"><span class="vx-step-num" aria-hidden="true">2</span><h3>FanPlus</h3><p>Sign in with Google or Apple. On the website you can cast 1,000 free votes a day and the app gives daily VTs too.</p><div class="vote-actions"><a class="vote-btn" href="https://fanplus.co.kr/en/votes" target="_blank" rel="noopener noreferrer">Open FanPlus ↗</a></div></article>
+<article class="vote-card"><span class="vx-step-num" aria-hidden="true">3</span><h3>PODOAL</h3><p>Use the website or the app. Check attendance for free points and vote for Jimin on the weekly member chart.</p><div class="vote-actions"><a class="vote-btn" href="https://podoal.io/en" target="_blank" rel="noopener noreferrer">Open PODOAL ↗</a></div></article>
+</div>
+<p class="vote-note" style="margin:10px 0 0">Want step by step help? Tap How to use on any app in the daily apps list below.</p>
+</section>
+
 <section id="polls" data-group="polls">
 <h2>Active &amp; upcoming polls and awards</h2>
 <p class="caption" id="polls-intro"></p>
 <div class="vote-list" id="polls-list"></div>
 </section>
 
+<section id="ended">
+<h2>Recent ended polls</h2>
+<p class="caption">Polls that recently ended. When @itJIMINvote or the app's official account confirms Jimin won, the poll shows Jimin won.</p>
+<div class="vote-list" id="ended-list"></div>
+</section>
+
 <section id="apps" data-group="apps">
 <h2>Daily voting apps (always open)</h2>
 <p class="caption">These apps are open every day. PJMs collect votes, hearts and tickets in them for birthday and anniversary ads, fan polls and award votes. Tap How to use on any app for steps to set up an account, collect free votes and vote for Jimin. Reset times are listed only where the app's own notice or site confirms them.</p>
 <div class="vote-list" id="apps-list"></div>
+</section>
+
+<section id="reminders">
+<h2>One-click voting reminder posts</h2>
+<p class="caption">Copy a ready reminder that lists today's open votes and share it on X or Threads. The posts stay in English so they are ready to share.</p>
+<div class="vx-remind">
+<div class="vx-remind-card"><h3>For X</h3><textarea id="remind-x-text" class="no-tr" readonly aria-label="Reminder post for X"></textarea><div class="vx-copy-row"><button type="button" class="vote-btn primary" id="remind-x-copy">Copy</button><span class="vx-copy-status" id="remind-x-status" role="status"></span></div></div>
+<div class="vx-remind-card"><h3>For Threads</h3><textarea id="remind-threads-text" class="no-tr" readonly aria-label="Reminder post for Threads"></textarea><div class="vx-copy-row"><button type="button" class="vote-btn primary" id="remind-threads-copy">Copy</button><span class="vx-copy-status" id="remind-threads-status" role="status"></span></div></div>
+</div>
+<noscript><p>Turn on JavaScript to use the copy buttons.</p></noscript>
 </section>
 
 <section id="custom" data-group="custom">
@@ -178,4 +281,4 @@ html[data-theme=dark] .vote-btn[aria-pressed=true]{color:#17301f}
 <footer><strong>@JIMERICA</strong><span>Source: Spotify and YouTube</span><small>Not affiliated with Spotify, YouTube or Jimin.</small></footer>
 <script data-goatcounter="https://jimerica.goatcounter.com/count"
         async src="https://gc.zgo.at/count.js"></script>
-<script src="./theme.js?v=202612290112" defer></script></body></html>
+<script src="./theme.js?v=202612290130" defer></script></body></html>

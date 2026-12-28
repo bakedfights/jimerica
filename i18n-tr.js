@@ -2186,3 +2186,77 @@ PAT.push([/^Buy (\d+) physical CDs?$/,m=>`실물 CD ${m[1]}장 구매`]);
 PAT.push([/^(\d+) x (\$[\d.,]+) = (\$[\d.,]+)$/,m=>`${m[1]} × ${m[2]} = ${m[3]}`]);
 PAT.push([/^Biggest share in this model: (.+)$/,m=>`이 예시에서 가장 큰 비중: ${translateStr(m[1])}`]);
 Object.assign(KO,{"FACE and MUSE both peaked at No. 2 so a future Jimin album reaching No. 1 would be a new best.":"FACE와 MUSE는 모두 최고 2위를 기록했기 때문에 앞으로 지민의 앨범이 1위에 오르면 새로운 최고 기록이 돼요."});
+
+// Voting tab upgrades (Dec 29, 2026 KST): Ending soon banner, streak, daily collector, starter pack, reminder posts, ended polls and red end dates.
+Object.assign(KO,{
+"Ending soon":"곧 마감",
+"These votes close within 48 hours so now is the time for a final push for Jimin.":"이 투표들은 48시간 안에 마감되니 지금이 지민을 위해 마지막으로 힘을 모을 때예요.",
+"Time left":"남은 시간",
+"Voting streak":"연속 투표",
+"Daily collector":"매일 수집",
+"Starter pack":"시작 가이드",
+"Ended polls":"종료된 투표",
+"Reminder posts":"알림 글",
+"Personal voting streak":"나의 연속 투표 기록",
+"A KST day counts when you tap Mark voted today or tick a box in the daily collector. Your streak is saved only in this browser.":"오늘 투표함 표시를 누르거나 매일 수집 목록에서 항목을 체크하면 그 KST 날짜가 기록돼요. 연속 기록은 이 브라우저에만 저장돼요.",
+"Days voted this week":"이번 주 투표한 날",
+"This week":"이번 주",
+"Today is counted. Come back tomorrow to keep it going.":"오늘이 기록됐어요. 내일도 이어 가 보세요.",
+"Mark a vote or tick a collector box today to keep your streak going.":"연속 기록을 이어 가려면 오늘 투표를 표시하거나 수집 항목을 체크하세요.",
+"Mark a vote or tick a collector box today to start your streak.":"연속 기록을 시작하려면 오늘 투표를 표시하거나 수집 항목을 체크하세요.",
+"Mon":"월","Tue":"화","Wed":"수","Thu":"목","Fri":"금","Sat":"토","Sun":"일",
+"Daily heart and ticket collector":"매일 하트와 투표권 수집",
+"Tick each app after you collect its free daily hearts, beats, tickets or votes. Small daily collections add up before a big vote.":"각 앱에서 무료 일일 하트, 비트, 티켓이나 투표를 받은 뒤 체크하세요. 매일 조금씩 모아 두면 큰 투표 때 도움이 돼요.",
+"Daily collector progress":"매일 수집 진행률",
+"Reset today's collector":"오늘 수집 초기화",
+"Watch video ads and do the quizzes and missions on the Heart Beats tab in the store.":"스토어의 Heart Beats 탭에서 동영상 광고를 보고 퀴즈와 미션을 해 보세요.",
+"Tap attendance for your Time Chamsims.":"출석을 눌러 Time Chamsim을 받으세요.",
+"Open the app for your daily VTs, check in under Home, Attendance and watch ads.":"앱을 열어 일일 VT를 받고, 홈의 출석에서 체크인한 뒤 광고를 보세요.",
+"Check attendance, claim the mealtime rewards and watch ads.":"출석을 체크하고, 식사 시간 보상을 받고, 광고를 보세요.",
+"Log in for your daily hearts and watch ads for Ever Hearts.":"로그인해서 일일 하트를 받고, 광고를 보고 Ever Heart를 모으세요.",
+"Check in for your daily Kooky and watch video ads.":"출석해서 일일 Kooky를 받고 동영상 광고를 보세요.",
+"Check in for Green Kiwis and watch ads or do daily missions.":"출석해서 Green Kiwi를 받고, 광고를 보거나 일일 미션을 해 보세요.",
+"Sign in and claim the daily bonus votes.":"로그인한 뒤 일일 보너스 투표를 받으세요.",
+"Open ↗":"열기 ↗",
+"Beginner's 5-minute starter pack":"초보자를 위한 5분 시작 가이드",
+"New to voting? Start with these 3 easiest free apps. Each one is quick to set up and you can vote for Jimin in under 5 minutes.":"투표가 처음이신가요? 가장 쉬운 무료 앱 3개로 시작해 보세요. 모두 설정이 간단해서 5분 안에 지민에게 투표할 수 있어요.",
+"You can vote on the website without an account. Free votes refill every hour and signing in adds a daily bonus.":"계정 없이도 웹사이트에서 투표할 수 있어요. 무료 투표는 매시간 다시 채워지고, 로그인하면 일일 보너스도 받을 수 있어요.",
+"Sign in with Google or Apple. On the website you can cast 1,000 free votes a day and the app gives daily VTs too.":"Google이나 Apple로 로그인하세요. 웹사이트에서는 하루 1,000표를 무료로 투표할 수 있고, 앱에서도 매일 VT를 줘요.",
+"Use the website or the app. Check attendance for free points and vote for Jimin on the weekly member chart.":"웹사이트나 앱을 이용하세요. 출석해서 무료 포인트를 받고 주간 멤버 차트에서 지민에게 투표하세요.",
+"Want step by step help? Tap How to use on any app in the daily apps list below.":"단계별 도움이 필요하면 아래 매일 투표 앱 목록에서 앱의 사용 방법을 눌러 보세요.",
+"Recent ended polls":"최근 종료된 투표",
+"Polls that recently ended. When @itJIMINvote or the app's official account confirms Jimin won, the poll shows Jimin won.":"최근 종료된 투표예요. @itJIMINvote나 앱 공식 계정이 지민의 우승을 확인하면 해당 투표에 지민 우승이 표시돼요.",
+"Jimin won":"지민 우승",
+"Ended":"종료",
+"Ended:":"종료:",
+"Ends:":"종료:",
+"Deadline:":"마감:",
+"No ended polls are listed right now.":"지금 표시된 종료 투표가 없어요.",
+"See the result from @itJIMINvote":"@itJIMINvote의 결과 보기",
+"See the result from PICNIC":"PICNIC의 결과 보기",
+"See the result from KIWING":"KIWING의 결과 보기",
+"See the result from":"결과 보기",
+"One-click voting reminder posts":"원클릭 투표 알림 글",
+"Copy a ready reminder that lists today's open votes and share it on X or Threads. The posts stay in English so they are ready to share.":"오늘 진행 중인 투표를 정리한 알림 글을 복사해서 X나 Threads에 공유해 보세요. 바로 공유할 수 있도록 글은 영어로 되어 있어요.",
+"For X":"X용",
+"For Threads":"Threads용",
+"Reminder post for X":"X용 알림 글",
+"Reminder post for Threads":"Threads용 알림 글"
+});
+PAT.push(
+ [/^(\d+) day streak$/,m=>`${m[1]}일 연속`],
+ [/^(\d+) of (\d+) collected today$/,m=>`오늘 ${m[2]}개 중 ${m[1]}개 수집`],
+ [/^(\d+) of 7 days this week$/,m=>`이번 주 7일 중 ${m[1]}일`],
+ [/^Today is (.+) KST\. The list clears at 12:00 AM KST\.$/,m=>`오늘은 ${translateStr(m[1])} KST예요. 목록은 오전 12:00 KST에 초기화돼요.`],
+ [/^(.+), (not voted yet|voted)$/,m=>`${translateStr(m[1])}, ${m[2]==='voted'?'투표함':'아직 투표 안 함'}`],
+ [/^Open (.+)$/,m=>`${m[1]} 열기`]
+);
+Object.assign(KO,{
+"See the result from @itJIMINvote ↗":"@itJIMINvote의 결과 보기 ↗",
+"See the result from PICNIC ↗":"PICNIC의 결과 보기 ↗",
+"See the result from KIWING ↗":"KIWING의 결과 보기 ↗",
+"(Closing time as listed by fan voting accounts)":"(팬 투표 계정들이 안내한 마감 시간이에요)",
+"PODOAL Chart, December Week 3 (Member)":"PODOAL 차트, 12월 3주차 (멤버)",
+"PODOAL Chart, December Week 2 (Member)":"PODOAL 차트, 12월 2주차 (멤버)",
+"PICNIC 2026 Weekly Pic Chart, Week 52":"PICNIC 2026 위클리 픽차트 52주차"
+});

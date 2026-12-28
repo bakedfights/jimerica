@@ -82,6 +82,57 @@ window.VOTING_DATA = {
       "linkLabel": "Open Fandora"
     }
   ],
+  // Recently ended polls. The daily voting update moves a poll here once it closes.
+  // Set jiminWon to true ONLY when @itJIMINvote or the app's official account posted the result showing Jimin won.
+  // Leave jiminWon false when Jimin did not win or the result is not confirmed yet. Never guess a win.
+  // endedLabel is the KST end date. sourceUrl links the result post.
+  "endedPolls": [
+    {
+      "id": "podoal-member-dec-w4",
+      "title": "PODOAL Chart, December Week 4 (Member)",
+      "app": "PODOAL",
+      "endedLabel": "December 27, 2026",
+      "jiminWon": true,
+      "sourceUrl": "https://x.com/itJIMINvote/status/2137202493126017338",
+      "sourceLabel": "See the result from @itJIMINvote"
+    },
+    {
+      "id": "picnic-weekly-picchart-2026-w52",
+      "title": "PICNIC 2026 Weekly Pic Chart, Week 52",
+      "app": "PICNIC",
+      "endedLabel": "December 27, 2026",
+      "jiminWon": true,
+      "sourceUrl": "https://x.com/picnic_kr/status/2137188568212640180",
+      "sourceLabel": "See the result from PICNIC"
+    },
+    {
+      "id": "kiwing-gold-race-13-solo",
+      "title": "KIWING Gold Race, Solo (13th)",
+      "app": "KIWING",
+      "endedLabel": "December 27, 2026",
+      "jiminWon": false,
+      "sourceUrl": "https://x.com/kiwing_official/status/2137417926487703790",
+      "sourceLabel": "See the result from KIWING"
+    },
+    {
+      "id": "podoal-member-dec-w3",
+      "title": "PODOAL Chart, December Week 3 (Member)",
+      "app": "PODOAL",
+      "endedLabel": "December 20, 2026",
+      "jiminWon": true,
+      "sourceUrl": "https://x.com/itJIMINvote/status/2134732722425962774",
+      "sourceLabel": "See the result from @itJIMINvote"
+    },
+    {
+      "id": "podoal-member-dec-w2",
+      "title": "PODOAL Chart, December Week 2 (Member)",
+      "app": "PODOAL",
+      "endedLabel": "December 13, 2026",
+      "jiminWon": true,
+      "sourceUrl": "https://x.com/itJIMINvote/status/2132129619751104873",
+      "sourceLabel": "See the result from @itJIMINvote"
+    }
+  ],
   "apps": [
     {
       "id": "app-choeaedol",

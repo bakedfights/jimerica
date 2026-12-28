@@ -129,6 +129,7 @@
       refreshDays();
       save();
       render();
+      try { document.dispatchEvent(new CustomEvent("jimerica-voting-change")); } catch (e) {}
     });
     return b;
   }
@@ -152,10 +153,22 @@
     if (item.daily) c.appendChild(el("p", "vote-sub", item.daily));
     if (item.reset) c.appendChild(el("p", "vote-sub", item.reset));
     if (kind === "poll") {
-      c.appendChild(el("p", "vote-sub", "Ends: " + item.endsLabel + (item.endsNote ? " (" + item.endsNote.replace(/\.$/, "") + ")" : "")));
+      // End date in a high-contrast red badge so nobody misses a deadline.
+      var endLine = el("p", "vote-end");
+      endLine.appendChild(el("span", "vote-end-label", "Ends:"));
+      endLine.appendChild(el("span", "vote-end-date", item.endsLabel));
+      if (item.endsNote) endLine.appendChild(el("span", "vote-end-note", "(" + item.endsNote.replace(/\.$/, "") + ")"));
+      c.appendChild(endLine);
     }
     if (kind === "custom") {
-      c.appendChild(el("p", "vote-sub", item.deadline ? "Deadline: " + kstLabel(Date.parse(item.deadline)) : "No deadline set"));
+      if (item.deadline) {
+        var dlLine = el("p", "vote-end");
+        dlLine.appendChild(el("span", "vote-end-label", "Deadline:"));
+        dlLine.appendChild(el("span", "vote-end-date", kstLabel(Date.parse(item.deadline))));
+        c.appendChild(dlLine);
+      } else {
+        c.appendChild(el("p", "vote-sub", "No deadline set"));
+      }
     }
     var actions = el("div", "vote-actions");
     actions.appendChild(linkBtn(item.url, item.linkLabel || "Open link"));
