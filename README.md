@@ -18,6 +18,6 @@ For a local preview: `python3 -m http.server 8080` from this directory.
 
 Movement values are `same`, `up N`, `down N`, `re`, or `new`. Missing data is `null`, not zero. Never change a source date just to make it look current. Source values are preserved from the fan archive during migration; live-counter totals and dated daily gains are distinct observations.
 
-Update only `data.js` for the daily refresh. Keep the previous canvas Page updated too until the owner switches jimerica.wiki. No custom domain has been configured by this migration.
+Update only `data.js` for the daily refresh. Keep the previous canvas Page updated too until the owner switches jimerica.net. No custom domain has been configured by this migration.
 
 @JIMERICA · Source: Spotify

@@ -1,7 +1,7 @@
 /**
  * Milestone Picks: Jimin songs closest to their next Spotify stream milestone.
  * Reads the fansite's ../data.js (SONGS: [title, total streams, daily gain or null, is feature]).
- * Uses the same next-milestone steps as jimerica.wiki (extra.js nextMilestone):
+ * Uses the same next-milestone steps as jimerica.net (extra.js nextMilestone):
  * every 10M below 100M, every 50M from 100M to 1B, every 100M after that.
  */
 

@@ -186,8 +186,8 @@ function calIcs(){
     const [md,year,kind,label,src]=e;
     const dt=String(year)+String(md).replace('-','');
     const slug=(kind+'-'+year+'-'+md+'-'+String(label)).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-    const desc=[tr(kind)+' · '+year, src||'', 'https://jimerica.wiki/calendar.html'].filter(Boolean).join('\n');
-    lines.push('BEGIN:VEVENT','UID:jimerica-'+slug+'@jimerica.wiki','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+dt,'RRULE:FREQ=YEARLY','SUMMARY:'+icsEscape(tr(label)),'DESCRIPTION:'+icsEscape(desc),'URL:'+(src||'https://jimerica.wiki/calendar.html'),'END:VEVENT');
+    const desc=[tr(kind)+' · '+year, src||'', 'https://jimerica.net/calendar.html'].filter(Boolean).join('\n');
+    lines.push('BEGIN:VEVENT','UID:jimerica-'+slug+'@jimerica.net','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+dt,'RRULE:FREQ=YEARLY','SUMMARY:'+icsEscape(tr(label)),'DESCRIPTION:'+icsEscape(desc),'URL:'+(src||'https://jimerica.net/calendar.html'),'END:VEVENT');
   });
   lines.push('END:VCALENDAR');
   return lines.map(icsFold).join('\r\n')+'\r\n';

@@ -237,7 +237,7 @@ test("Batch 6 share card: drawing includes the footer and no emoji", () => {
     const ctx = fakeCtx();
     drawShareCard(ctx, d, theme);
     const text = ctx.calls.join(" | ");
-    assert.match(text, /jimerica\.wiki\/playlists/);
+    assert.match(text, /jimerica\.net\/playlists/);
     assert.match(text, /Jimin 50%/);
     assert.match(text, /Other artists 50%/);
     assert.match(text, /WHO/);
@@ -271,7 +271,7 @@ test("Batch 6 post helper: five natural variations that follow the wording rules
       if (mode === "thread") {
         assert.doesNotMatch(d.main, /open\.spotify\.com/);
         assert.match(d.reply, /https:\/\/open\.spotify\.com\/playlist\/abc123/);
-        assert.match(d.reply, /jimerica\.wiki\/playlists/);
+        assert.match(d.reply, /jimerica\.net\/playlists/);
       } else {
         assert.match(d.text, /https:\/\/open\.spotify\.com\/playlist\/abc123/);
       }
@@ -281,16 +281,16 @@ test("Batch 6 post helper: five natural variations that follow the wording rules
   assert.equal(seen.size, 10);
 });
 
-test("Batch 6 post helper: without a link the post points to jimerica.wiki/playlists", () => {
+test("Batch 6 post helper: without a link the post points to jimerica.net/playlists", () => {
   const s = buildPartyPost({ name: "Late night", count: 5, durationMs: 1000000 });
-  assert.match(s.text, /jimerica\.wiki\/playlists$/);
+  assert.match(s.text, /jimerica\.net\/playlists$/);
   const t = buildPartyPost({ name: "Late night", count: 5, durationMs: 1000000, mode: "thread" });
-  assert.match(t.reply, /jimerica\.wiki\/playlists/);
+  assert.match(t.reply, /jimerica\.net\/playlists/);
 });
 
 test("Batch 6 post helper: links count as 23 characters and links are cleaned up", () => {
   assert.equal(xLength("hi https://open.spotify.com/playlist/abcdefghijklmnopqrstuv"), 3 + 23);
-  assert.equal(xLength("see jimerica.wiki/playlists"), 4 + 23);
+  assert.equal(xLength("see jimerica.net/playlists"), 4 + 23);
   assert.equal(normalizePlaylistLink("spotify:playlist:abc123"), "https://open.spotify.com/playlist/abc123");
   assert.equal(normalizePlaylistLink("https://open.spotify.com/intl-ko/playlist/abc123?si=xyz"), "https://open.spotify.com/playlist/abc123");
   assert.equal(normalizePlaylistLink("not a link"), "");

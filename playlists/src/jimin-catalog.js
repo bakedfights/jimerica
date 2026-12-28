@@ -1,6 +1,6 @@
 /**
  * Jimin songs in JIMERICA Playlist Studio: the 34 titles and verified Spotify track IDs from
- * ../spotify-tracks.js SPOTIFY_TRACKS on jimerica.wiki, plus the 3 other official Spotify
+ * ../spotify-tracks.js SPOTIFY_TRACKS on jimerica.net, plus the 3 other official Spotify
  * releases of the main WHO recording (MUSE (WANDER ver.), MUSE (WONDER ver.), WHO (Remixes)),
  * listed right after WHO. Spotify titles all 4 of them "Who", so each extra release carries
  * its own label here. Used so a Jimin search shows

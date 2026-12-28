@@ -1,6 +1,6 @@
 /* JIMERICA Playlist Studio — English / 한국어 / Español / Português language option (Dec 27, 2026 KST).
  * Translates the rendered page (text nodes + labels) so the app code keeps working in English.
- * Language: the shared jimerica.wiki key "jimerica-lang" (ko -> Korean, es -> Spanish, pt -> Portuguese, anything else -> English).
+ * Language: the shared jimerica.net key "jimerica-lang" (ko -> Korean, es -> Spanish, pt -> Portuguese, anything else -> English).
  * Song titles, album names, artist names and playlist names are never translated. */
 (function () {
   "use strict";

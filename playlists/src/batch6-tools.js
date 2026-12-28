@@ -514,7 +514,7 @@ export function drawShareCard(ctx, data, themeName = "dark") {
   // Footer
   ctx.fillStyle = t.muted;
   ctx.font = "600 24px Inter, Arial, sans-serif";
-  ctx.fillText("jimerica.wiki/playlists", 64, H - 40);
+  ctx.fillText("jimerica.net/playlists", 64, H - 40);
   return t;
 }
 
@@ -532,7 +532,7 @@ function roundRect(ctx, x, y, w, h, r) {
 /* ---------------- 25. Streaming party post helper ---------------- */
 
 export const POST_LIMIT = 280;
-export const STUDIO_LINK = "jimerica.wiki/playlists";
+export const STUDIO_LINK = "jimerica.net/playlists";
 
 /** X counts every link as 23 characters. */
 export function xLength(text) {

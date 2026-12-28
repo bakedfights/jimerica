@@ -223,7 +223,7 @@
       plr.cards.filter(function (c) { return c.state !== "pass"; }).forEach(function (c) { lines.push("- " + c.title + (c.fix ? ". " + c.fix : "")); });
     }
     lines.push("");
-    lines.push("jimerica.wiki/stream-check.html");
+    lines.push("jimerica.net/stream-check.html");
     return lines.join("\n");
   }
 

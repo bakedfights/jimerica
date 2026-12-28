@@ -223,7 +223,7 @@
       ? "Every vote helps so let's show up for Jimin."
       : "Pick the ones you can join and vote for Jimin today. Every vote helps so let's keep going together.");
     lines.push("");
-    lines.push("Voting list: jimerica.wiki/voting.html");
+    lines.push("Voting list: jimerica.net/voting.html");
     return lines.join("\n");
   }
   function renderReminders() {

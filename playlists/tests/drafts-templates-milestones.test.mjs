@@ -185,7 +185,7 @@ test("templates: templates live under their own key, apart from drafts and backu
 
 /* ---------- Milestone picks ---------- */
 
-test("milestones: next milestone follows the jimerica.wiki steps", () => {
+test("milestones: next milestone follows the jimerica.net steps", () => {
   assert.equal(nextMilestone(52665078), 60000000);
   assert.equal(nextMilestone(79880303), 80000000);
   assert.equal(nextMilestone(95000000), 100000000);

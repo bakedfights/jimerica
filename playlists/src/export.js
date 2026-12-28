@@ -71,7 +71,7 @@ export function parseBackupJson(jsonText) {
 
 export function exportAsText(playlistName, tracks) {
   const header = [
-    `# JIMERICA Playlist Studio (jimerica.wiki/playlists)`,
+    `# JIMERICA Playlist Studio (jimerica.net/playlists)`,
     `Playlist: ${playlistName || "Untitled Playlist"}`,
     `Tracks: ${tracks.length} | Est. duration: ${formatTotalDurationVerbose(tracks.reduce((s, t) => s + Number(t.duration_ms || 0), 0))}`,
     ""

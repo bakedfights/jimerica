@@ -59,7 +59,7 @@ test("OAuth PKCE: builds authorization URL with S256 challenge and state", async
   const storage = makeMemoryStorage();
   const res = await buildAuthorizationUrl({
     clientId: VALID_CLIENT_ID,
-    redirectUri: "https://jimerica.wiki/playlists/",
+    redirectUri: "https://jimerica.net/playlists/",
     storage,
     cryptoImpl: webcrypto
   });
@@ -69,7 +69,7 @@ test("OAuth PKCE: builds authorization URL with S256 challenge and state", async
   assert.equal(parsed.searchParams.get("response_type"), "code");
   assert.equal(parsed.searchParams.get("client_id"), VALID_CLIENT_ID);
   assert.equal(parsed.searchParams.get("code_challenge_method"), "S256");
-  assert.equal(parsed.searchParams.get("redirect_uri"), "https://jimerica.wiki/playlists/");
+  assert.equal(parsed.searchParams.get("redirect_uri"), "https://jimerica.net/playlists/");
   assert.equal(parsed.searchParams.get("state"), res.state);
   const expectedChallenge = await generateCodeChallenge(res.codeVerifier, webcrypto);
   assert.equal(parsed.searchParams.get("code_challenge"), expectedChallenge);
@@ -79,7 +79,7 @@ test("OAuth PKCE: rejects callback with mismatched state", async () => {
   const storage = makeMemoryStorage();
   await buildAuthorizationUrl({
     clientId: VALID_CLIENT_ID,
-    redirectUri: "https://jimerica.wiki/playlists/",
+    redirectUri: "https://jimerica.net/playlists/",
     storage,
     cryptoImpl: webcrypto
   });
@@ -88,7 +88,7 @@ test("OAuth PKCE: rejects callback with mismatched state", async () => {
     () =>
       handleAuthCallback({
         search: "?code=abc123&state=wrong-state",
-        redirectUri: "https://jimerica.wiki/playlists/",
+        redirectUri: "https://jimerica.net/playlists/",
         clientId: VALID_CLIENT_ID,
         storage,
         fetchImpl: async () => { throw new Error("should not call fetch"); }
@@ -101,7 +101,7 @@ test("OAuth PKCE: exchanges code for tokens and refreshes expired token", async 
   const storage = makeMemoryStorage();
   const auth = await buildAuthorizationUrl({
     clientId: VALID_CLIENT_ID,
-    redirectUri: "https://jimerica.wiki/playlists/",
+    redirectUri: "https://jimerica.net/playlists/",
     storage,
     cryptoImpl: webcrypto
   });
@@ -133,7 +133,7 @@ test("OAuth PKCE: exchanges code for tokens and refreshes expired token", async 
 
   const saved = await handleAuthCallback({
     search: `?code=auth_code_xyz&state=${encodeURIComponent(auth.state)}`,
-    redirectUri: "https://jimerica.wiki/playlists/",
+    redirectUri: "https://jimerica.net/playlists/",
     clientId: VALID_CLIENT_ID,
     storage,
     fetchImpl: fakeFetch,

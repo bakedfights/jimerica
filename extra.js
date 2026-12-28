@@ -257,7 +257,7 @@ function songPage(){
   const id=new URLSearchParams(location.search).get('id'); const s=SONGS.find(r=>slug(r[0])===id);
   if(!s){el('song-detail').replaceChildren(node('p','Song not found. ','caption'));const a=node('a','Browse all songs →');a.href='./songs.html';el('song-detail').append(a);return;}
   document.title=s[0]+' · JIMERICA'; el('song-title').textContent=s[0];
-  {const cu='https://jimerica.wiki/song/'+id+'.html'; let c=document.querySelector('link[rel=canonical]'); if(!c){c=document.createElement('link');c.rel='canonical';document.head.append(c);} c.href=cu; let ou=document.querySelector('meta[property="og:url"]'); if(!ou){ou=document.createElement('meta');ou.setAttribute('property','og:url');document.head.append(ou);} ou.setAttribute('content',cu); const md=document.querySelector('meta[name=description]'); if(md) md.content=`${typeof displayTitle==='function'?displayTitle(s[0]):s[0]} by Jimin: ${s[1].toLocaleString('en-US')} Spotify streams as of ${liveAsOfLabel()}. Daily gains and next milestone on JIMERICA.`;} // SEO: canonical and og:url = this song's static share page (song/<slug>.html)
+  {const cu='https://jimerica.net/song/'+id+'.html'; let c=document.querySelector('link[rel=canonical]'); if(!c){c=document.createElement('link');c.rel='canonical';document.head.append(c);} c.href=cu; let ou=document.querySelector('meta[property="og:url"]'); if(!ou){ou=document.createElement('meta');ou.setAttribute('property','og:url');document.head.append(ou);} ou.setAttribute('content',cu); const md=document.querySelector('meta[name=description]'); if(md) md.content=`${typeof displayTitle==='function'?displayTitle(s[0]):s[0]} by Jimin: ${s[1].toLocaleString('en-US')} Spotify streams as of ${liveAsOfLabel()}. Daily gains and next milestone on JIMERICA.`;} // SEO: canonical and og:url = this song's static share page (song/<slug>.html)
   const ranks=songRanks(s), share=s[1]/TOTALS.streams*100;
   el('song-sub').textContent=`${s[3]?'Featured':'Solo'} song · data as of ${liveAsOfLabel()}`;
   const chips=el('song-ranks');
@@ -281,7 +281,7 @@ function songPage(){
   const vals=(typeof HIST_SONGS!=='undefined'&&HIST_SONGS[s[0]])||[]; const d=histDaily(vals);
   if(d.some(v=>v!=null)){const sv=svgChart(HIST_DATES.slice(1),d,{kind:'line',title:'Daily streams'});el('song-chart').replaceChildren(sv);interactive(sv,el('song-chart'),HIST_DATES.slice(1),d);el('song-chart-cap').textContent=`Daily streams ${HIST_DATES[1]} to ${HIST_DATES.at(-1)}. Hover or tap a point for the exact figure.${histGapNote()}`;}
   else el('song-chart-cap').textContent='Not enough history yet for a chart.';
-  const shareUrl='https://jimerica.wiki/song/'+slug(s[0])+'.html';
+  const shareUrl='https://jimerica.net/song/'+slug(s[0])+'.html';
   document.querySelectorAll('#song-detail [data-share]').forEach(b=>b.dataset.shareUrl=shareUrl);
   el('share-x').dataset.share=`"${s[0]}" by Jimin has ${format(s[1])} streams on Spotify${s[2]?` (+${format(s[2])} on ${longDate(liveAsOfDate())})`:''}. Next: ${short(nm)}${days?` in ~${format(days)} days`:''}. via @JIMERICA`;
   songYouTube(s);

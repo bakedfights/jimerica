@@ -1,6 +1,6 @@
 /**
  * JIMERICA Playlist Studio — Main UI Controller
- * Planned page: jimerica.wiki/playlists (short page name: "Playlists")
+ * Planned page: jimerica.net/playlists (short page name: "Playlists")
  */
 
 import {
@@ -6677,7 +6677,7 @@ function renderPostHelper() {
   }
   const typed = ($("#post-link").value || "").trim();
   $("#post-status").textContent = typed && !normalizePlaylistLink(typed)
-    ? "That doesn't look like a Spotify playlist link so the post uses jimerica.wiki/playlists for now."
+    ? "That doesn't look like a Spotify playlist link so the post uses jimerica.net/playlists for now."
     : "Version " + (draft.variant + 1) + " of " + POST_VARIATION_COUNT + ". Links count as 23 characters on X.";
 }
 
