@@ -119,14 +119,74 @@
 @media(max-width:900px){.cw-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.cw-fans,.cw-actions,.cw-mistakes{grid-template-columns:1fr}.cw-timeline li{grid-template-columns:1fr}.cw-fan,.cw-action{padding:14px}}
 @media(max-width:520px){.cw-chart-grid{grid-template-columns:1fr}}
+
+/* BB Charts: chart history, unit calculator and FAQ (Dec 28, 2026 KST) */
+.bh-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.bh-table th,.bh-table td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;font-variant-numeric:tabular-nums}
+.bh-table thead th{background:var(--panel);color:var(--muted);font-size:.76rem;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.bh-table th[scope=row],.bh-table thead th:first-child{text-align:left}
+.bh-table th[scope=row]{font-weight:600;color:var(--text)}
+.bh-table .bh-credit{display:block;white-space:normal;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:1px}
+.bh-table td.bh-peak{font-weight:700;color:var(--gold)}
+.bh-table td.bh-none{color:var(--muted);font-weight:400}
+.bh-table td.bh-grp,.bh-table th.bh-grp{border-left:1px solid var(--line)}
+.bh-table tbody tr:last-child td,.bh-table tbody tr:last-child th{border-bottom:0}
+.bh-table .bh-sub{display:block;font-weight:500;font-size:.72rem;color:var(--muted);text-transform:none;letter-spacing:0}
+.bh-wrap{margin:0 0 12px}
+.bh-artist{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;background:var(--panel);padding:14px 16px;margin:0 0 12px}
+.bh-artist h3{margin:0;font-size:1.02rem;flex:1 1 220px}
+.bh-artist div{text-align:center;min-width:90px}
+.bh-artist span{display:block;color:var(--muted);font-size:.76rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.bh-artist b{display:block;font-size:1.25rem;color:var(--gold);font-variant-numeric:tabular-nums}
+.bh-notes{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:.86rem;line-height:1.6}
+.bh-notes li{margin-bottom:4px}
+.bh-notes a{color:var(--gold)}
+.uc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.uc-box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.uc-fields{display:grid;gap:12px}
+.uc-field label{display:block;font-weight:600;font-size:.93rem;margin:0 0 2px}
+.uc-field small{display:block;color:var(--muted);font-size:.8rem;margin:0 0 6px}
+.uc-field input{width:100%;font:inherit;font-size:1rem;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--text);font-variant-numeric:tabular-nums}
+.uc-field input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.uc-presets{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.uc-out{display:flex;flex-direction:column;gap:10px}
+.uc-rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.uc-rows li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.uc-rows li span:last-child{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.uc-rows li small{display:block;color:var(--muted);font-size:.78rem;font-weight:400}
+.uc-total{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;border:1px solid var(--gold);background:var(--bg)}
+.uc-total span{font-weight:700}
+.uc-total strong{font-size:clamp(1.5rem,4vw,2rem);color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.uc-note{margin:14px 0 0;padding:10px 14px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px;background:var(--panel);font-size:.9rem;line-height:1.55}
+.uc-note a{color:var(--gold)}
+.faq-list .cw-acc p{margin:0;padding:12px 16px 14px;font-size:.93rem;line-height:1.65}
+.faq-list .cw-acc ul{margin:0;padding:12px 16px 14px 36px;font-size:.93rem;line-height:1.65}
+.faq-list .cw-acc li{margin-bottom:4px}
+.faq-list .cw-acc a{color:var(--gold)}
+@media(max-width:760px){.uc-grid{grid-template-columns:1fr}.bh-table th,.bh-table td{padding:9px 8px;font-size:.86rem}.bh-table thead th{white-space:normal}.uc-box{padding:14px}}
+@media(max-width:420px){.bh-artist div{min-width:70px}}
+
+/* Mobile: chart history rows become cards so every chart column is visible without sideways scrolling */
+@media(max-width:760px){
+.bh-wrap{border:0;box-shadow:none;overflow:visible;background:transparent}
+.bh-table,.bh-table tbody{display:block;width:100%}
+.bh-table thead{display:none}
+.bh-table tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 12px;margin:0 0 8px}
+.bh-table tbody tr[hidden],.bh-table tbody td[hidden],.bh-table thead th[hidden]{display:none!important}
+.bh-table tbody th[scope=row]{white-space:normal;grid-column:1/-1;padding:0 0 4px;border-bottom:1px solid var(--line);font-size:.98rem}
+.bh-table tbody td{display:block;padding:4px 2px;border:0!important;text-align:center;font-size:.95rem}
+.bh-table tbody td::before{content:attr(data-label);display:block;color:var(--muted);font-size:.68rem;font-weight:600;line-height:1.3;margin-bottom:1px}
+.bh-table tbody tr:hover{background:var(--panel)}
+#hist-songs.bh-single tbody tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 <link rel="canonical" href="https://jimerica.wiki/chart-week.html">
 <meta property="og:type" content="website"><meta property="og:site_name" content="JIMERICA"><meta property="og:title" content="BB Charts &amp; Tracking Week · JIMERICA"><meta property="og:description" content="Live countdowns to the end of the Billboard, UK Official Charts, Spotify Weekly and Circle Chart tracking weeks in KST and your time, plus which Jimin versions combine on the charts, a safe buying checklist and digital store links. By @JIMERICA."><meta property="og:image" content="https://jimerica.wiki/og.png?v=2026-12-27-light"><meta property="og:url" content="https://jimerica.wiki/chart-week.html"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@JIMERICA"><meta name="twitter:image" content="https://jimerica.wiki/og.png?v=2026-12-27-light">
 <script src="./data.js?v=202612271030" defer></script>
-<script src="./chart-week.js?v=202612271030" defer></script>
-<script src="./search-index.js?v=202612281010" defer></script>
+<script src="./chart-week.js?v=202612281200" defer></script>
+<script src="./search-index.js?v=202612281200" defer></script>
 <script src="./search.js?v=202612271030" defer></script>
-<script src="./i18n.js?v=202612281130" defer></script>
+<script src="./i18n.js?v=202612281200" defer></script>
 <script src="./install.js?v=202612271030" defer></script>
 </head>
 <body>
@@ -135,7 +195,7 @@
 <header class="site-header"><div class="brand">@JIMERICA</div><h1>BB Charts &amp; Tracking Week</h1><p class="page-sub">See how long is left in each chart's tracking week, how to chart well on Billboard, which Jimin versions count together and how to buy digital tracks safely.</p></header>
 <main id="main" class="cw-page">
 <nav class="jump-links" aria-label="On this page"><a href="#clocks">Clocks</a><a href="#weeks">Tracking weeks</a><a href="#how-to-chart">How to chart well</a>
-<a href="#versions">Versions &amp; remixes</a><a href="#checklist">Buying checklist</a><a href="#stores">Store links</a><a href="#sources">Sources</a></nav>
+<a href="#chart-history">Chart history</a><a href="#unit-calculator">Unit calculator</a><a href="#bb-faq">Billboard FAQ</a><a href="#versions">Versions &amp; remixes</a><a href="#checklist">Buying checklist</a><a href="#stores">Store links</a><a href="#sources">Sources</a></nav>
 
 <section id="clocks">
 <h2>Right now</h2>
@@ -283,7 +343,7 @@
 <li>Online physical orders count in the tracking week they ship, not the day you pre-order. Buying in a store counts on the day you buy it.</li>
 <li>Digital albums count in the week you buy them, and Billboard counts 1 digital album per customer per week.</li>
 <li>Track equivalent albums: 10 song downloads from an album add up to 1 album unit.</li>
-<li>Streaming equivalent albums: streams of the album's songs are turned into album units, and paid streams need fewer plays per unit than ad-supported streams.</li>
+<li>Streaming equivalent albums: in 2026, 1,000 paid or subscription streams, or 2,500 ad-supported streams, of an album's songs equal 1 album unit. From the chart dated January 16, 2027, ad-supported streams change to 1,500 per unit, while paid streams stay at 1,000.</li>
 </ul>
 </div>
 <p class="cw-links-line"><a href="#physical-albums">Buy physical copies of MUSE and FACE</a></p>
@@ -307,6 +367,141 @@
 <li><b>Waiting until Thursday night.</b><span>By then the tracking week is almost over. Start on Friday and keep going all week.</span></li>
 <li><b>Buying from stores that don't report.</b><span>Stick to chart-reporting stores so your purchase can be counted.</span></li>
 </ul>
+</section>
+
+<section id="chart-history">
+<h2>Jimin's Billboard Chart History</h2>
+<p class="cw-lead">Every Jimin solo and collab song that entered the Hot 100, Global 200 or Global Excl. U.S., plus FACE, MUSE and Jimin on the Artist 100. Peaks and weeks come straight from Billboard's own chart history pages.</p>
+<div class="cw-tabs" role="tablist" aria-label="Pick a chart" id="hist-tabs">
+<button type="button" role="tab" data-view="songs" aria-selected="true">All song charts</button>
+<button type="button" role="tab" data-view="hot" aria-selected="false">Hot 100</button>
+<button type="button" role="tab" data-view="g200" aria-selected="false">Global 200</button>
+<button type="button" role="tab" data-view="glx" aria-selected="false">Global Excl. U.S.</button>
+<button type="button" role="tab" data-view="albums" aria-selected="false">Albums &amp; Artist 100</button>
+</div>
+<div class="table-wrap bh-wrap" id="hist-songs" tabindex="0" role="region" aria-label="Jimin's songs on the Billboard Hot 100, Global 200 and Global Excl. U.S.">
+<table class="bh-table">
+<thead><tr><th scope="col">Song</th><th scope="col" data-chart="hot">Hot 100<span class="bh-sub">Peak</span></th><th scope="col" data-chart="hot">Hot 100<span class="bh-sub">Weeks</span></th><th scope="col" class="bh-grp" data-chart="g200">Global 200<span class="bh-sub">Peak</span></th><th scope="col" data-chart="g200">Global 200<span class="bh-sub">Weeks</span></th><th scope="col" class="bh-grp" data-chart="glx">Global Excl. U.S.<span class="bh-sub">Peak</span></th><th scope="col" data-chart="glx">Global Excl. U.S.<span class="bh-sub">Weeks</span></th></tr></thead>
+<tbody>
+<tr data-hot="1" data-g200="1" data-glx="1"><th scope="row">WHO</th><td class="bh-peak" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">#12</td><td data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">33</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#1</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">74</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#1</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">89</td></tr>
+<tr data-hot="1" data-g200="1" data-glx="1"><th scope="row">Like Crazy</th><td class="bh-peak" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">#1</td><td data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">5</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#2</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">61</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#2</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">68</td></tr>
+<tr data-hot="1" data-g200="1" data-glx="1"><th scope="row">Set Me Free Pt.2</th><td class="bh-peak" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">#30</td><td data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">1</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#8</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">4</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#5</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">6</td></tr>
+<tr data-hot="1" data-g200="1" data-glx="1"><th scope="row">Vibe<span class="bh-credit">Taeyang feat. Jimin</span></th><td class="bh-peak" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">#76</td><td data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">1</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#12</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">5</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#9</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">8</td></tr>
+<tr data-hot="1" data-g200="1" data-glx="1"><th scope="row">Angel Pt. 1<span class="bh-credit">Kodak Black &amp; NLE Choppa feat. Jimin, JVKE &amp; Muni Long</span></th><td class="bh-peak" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">#65</td><td data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">2</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#16</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">9</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#12</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">10</td></tr>
+<tr data-hot="1" data-g200="1" data-glx="1"><th scope="row">Smeraldo Garden Marching Band<span class="bh-credit">feat. Loco</span></th><td class="bh-peak" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">#88</td><td data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">1</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#16</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">4</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#7</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">5</td></tr>
+<tr data-hot="0" data-g200="1" data-glx="1"><th scope="row">With You<span class="bh-credit">Ha Sung-woon &amp; Jimin</span></th><td class="bh-none" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">—</td><td class="bh-none" data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">—</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#19</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">2</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#14</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">3</td></tr>
+<tr data-hot="0" data-g200="1" data-glx="1"><th scope="row">Closer Than This</th><td class="bh-none" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">—</td><td class="bh-none" data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">—</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#55</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">2</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#35</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">4</td></tr>
+<tr data-hot="0" data-g200="1" data-glx="1"><th scope="row">Be Mine</th><td class="bh-none" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">—</td><td class="bh-none" data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">—</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#89</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">2</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#52</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">4</td></tr>
+<tr data-hot="0" data-g200="1" data-glx="1"><th scope="row">Face-Off</th><td class="bh-none" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">—</td><td class="bh-none" data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">—</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#133</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">1</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#109</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">1</td></tr>
+<tr data-hot="0" data-g200="1" data-glx="1"><th scope="row">Slow Dance<span class="bh-credit">feat. Sofia Carson</span></th><td class="bh-none" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">—</td><td class="bh-none" data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">—</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#159</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">1</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#96</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">1</td></tr>
+<tr data-hot="0" data-g200="1" data-glx="1"><th scope="row">Rebirth (Intro)</th><td class="bh-none" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">—</td><td class="bh-none" data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">—</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#187</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">1</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#112</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">1</td></tr>
+<tr data-hot="0" data-g200="1" data-glx="1"><th scope="row">Alone</th><td class="bh-none" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">—</td><td class="bh-none" data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">—</td><td class="bh-peak bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">#189</td><td class="bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">1</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#145</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">1</td></tr>
+<tr data-hot="0" data-g200="0" data-glx="1"><th scope="row">Interlude : Showtime</th><td class="bh-none" data-chart="hot" data-kind="peak" data-label="Hot 100 peak">—</td><td class="bh-none" data-chart="hot" data-kind="weeks" data-label="Hot 100 weeks">—</td><td class="bh-none bh-grp" data-chart="g200" data-kind="peak" data-label="Global 200 peak">—</td><td class="bh-none bh-grp" data-chart="g200" data-kind="weeks" data-label="Global 200 weeks">—</td><td class="bh-peak bh-grp" data-chart="glx" data-kind="peak" data-label="Global Excl. U.S. peak">#200</td><td class="bh-grp" data-chart="glx" data-kind="weeks" data-label="Global Excl. U.S. weeks">1</td></tr>
+</tbody>
+</table>
+</div>
+<div id="hist-albums" hidden>
+<div class="table-wrap bh-wrap" tabindex="0" role="region" aria-label="FACE and MUSE on the Billboard 200, Top Album Sales and World Albums">
+<table class="bh-table">
+<thead><tr><th scope="col">Album</th><th scope="col" data-chart="bb200">Billboard 200<span class="bh-sub">Peak</span></th><th scope="col" data-chart="bb200">Billboard 200<span class="bh-sub">Weeks</span></th><th scope="col" class="bh-grp" data-chart="tas">Top Album Sales<span class="bh-sub">Peak</span></th><th scope="col" data-chart="tas">Top Album Sales<span class="bh-sub">Weeks</span></th><th scope="col" class="bh-grp" data-chart="world">World Albums<span class="bh-sub">Peak</span></th><th scope="col" data-chart="world">World Albums<span class="bh-sub">Weeks</span></th></tr></thead>
+<tbody>
+<tr><th scope="row">FACE</th><td class="bh-peak" data-chart="bb200" data-kind="peak" data-label="Billboard 200 peak">#2</td><td data-chart="bb200" data-kind="weeks" data-label="Billboard 200 weeks">7</td><td class="bh-peak bh-grp" data-chart="tas" data-kind="peak" data-label="Top Album Sales peak">#1</td><td class="bh-grp" data-chart="tas" data-kind="weeks" data-label="Top Album Sales weeks">19</td><td class="bh-peak bh-grp" data-chart="world" data-kind="peak" data-label="World Albums peak">#1</td><td class="bh-grp" data-chart="world" data-kind="weeks" data-label="World Albums weeks">63</td></tr>
+<tr><th scope="row">MUSE</th><td class="bh-peak" data-chart="bb200" data-kind="peak" data-label="Billboard 200 peak">#2</td><td data-chart="bb200" data-kind="weeks" data-label="Billboard 200 weeks">34</td><td class="bh-peak bh-grp" data-chart="tas" data-kind="peak" data-label="Top Album Sales peak">#2</td><td class="bh-grp" data-chart="tas" data-kind="weeks" data-label="Top Album Sales weeks">6</td><td class="bh-peak bh-grp" data-chart="world" data-kind="peak" data-label="World Albums peak">#1</td><td class="bh-grp" data-chart="world" data-kind="weeks" data-label="World Albums weeks">89</td></tr>
+</tbody>
+</table>
+</div>
+<div class="bh-artist">
+<h3>Jimin on the Artist 100</h3>
+<div><span>Peak</span><b>#1</b></div>
+<div><span>Weeks</span><b>40</b></div>
+</div>
+</div>
+<ul class="bh-notes">
+<li>Checked on December 28, 2026 against Billboard's chart history for Jimin and the charts dated December 26, 2026. None of these entries were on that week's charts.</li>
+<li>A dash means the song didn't enter that chart. Billboard lists FACE as "FACE (EP)".</li>
+<li>Promise and Christmas Love didn't enter the Hot 100 or the global charts. They did reach No. 18 and No. 34 on Digital Song Sales.</li>
+<li>Sources: Billboard chart history for Jimin: <a href="https://www.billboard.com/artist/jimin/chart-history/hsi/" target="_blank" rel="noopener noreferrer">Hot 100</a> · <a href="https://www.billboard.com/artist/jimin/chart-history/glo/" target="_blank" rel="noopener noreferrer">Global 200</a> · <a href="https://www.billboard.com/artist/jimin/chart-history/glx/" target="_blank" rel="noopener noreferrer">Global Excl. U.S.</a> · <a href="https://www.billboard.com/artist/jimin/chart-history/tlp/" target="_blank" rel="noopener noreferrer">Billboard 200</a> · <a href="https://www.billboard.com/artist/jimin/chart-history/tsl/" target="_blank" rel="noopener noreferrer">Top Album Sales</a> · <a href="https://www.billboard.com/artist/jimin/chart-history/wlp/" target="_blank" rel="noopener noreferrer">World Albums</a> · <a href="https://www.billboard.com/artist/jimin/chart-history/ats/" target="_blank" rel="noopener noreferrer">Artist 100</a></li>
+</ul>
+</section>
+
+<section id="unit-calculator">
+<h2>Billboard 200 Unit Calculator</h2>
+<p class="cw-lead">Type in a week of US album sales, song downloads and streams to see roughly how many Billboard 200 album units they add up to. It's a handy way to see how sales and streams compare.</p>
+<div class="uc-grid">
+<div class="uc-box">
+<div class="uc-fields">
+<div class="uc-field"><label for="uc-albums">Pure album sales</label><small>Physical and digital albums sold in the US</small><input id="uc-albums" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+<div class="uc-field"><label for="uc-tracks">Digital track sales</label><small>Individual song downloads from the album</small><input id="uc-tracks" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+<div class="uc-field"><label for="uc-paid">Paid or subscription streams</label><small>Streams from paid plans, like Spotify Premium or Apple Music</small><input id="uc-paid" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+<div class="uc-field"><label for="uc-free">Ad-supported or free streams</label><small>Streams from free, ad-supported listening</small><input id="uc-free" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+</div>
+<div class="uc-presets">
+<button type="button" class="cw-btn" data-preset="paid">10K paid streams</button>
+<button type="button" class="cw-btn" data-preset="fan">1 fan buying 1 album + 10 tracks</button>
+<button type="button" class="cw-btn" data-preset="reset">Reset</button>
+</div>
+</div>
+<div class="uc-box uc-out" aria-live="polite">
+<ul class="uc-rows">
+<li><span>Pure album sales<small>1 album = 1 unit</small></span><span id="uc-out-albums">0</span></li>
+<li><span>Track equivalent albums (TEA)<small>10 downloads = 1 unit</small></span><span id="uc-out-tracks">0</span></li>
+<li><span>Streaming equivalent albums, paid<small>1,000 streams = 1 unit</small></span><span id="uc-out-paid">0</span></li>
+<li><span>Streaming equivalent albums, ad-supported<small>2,500 streams = 1 unit</small></span><span id="uc-out-free">0</span></li>
+</ul>
+<div class="uc-total"><span>Estimated Billboard 200 album units</span><strong id="uc-out-total">0</strong></div>
+</div>
+</div>
+<p class="uc-note">These are Billboard's published Billboard 200 rates for 2026: 1 album sale = 1 unit, 10 track downloads = 1 unit, 1,000 paid streams = 1 unit and 2,500 ad-supported streams = 1 unit. Starting with the chart dated January 16, 2027, ad-supported streams change to 1,500 per unit and paid streams stay at 1,000. <a href="#bb-faq">See the FAQ</a> for more on units.</p>
+<p class="cw-note">This is an estimate from raw numbers. Luminate and Billboard filter out duplicate, automated or unusual activity before counting, and only US activity counts on the Billboard 200, so real chart totals can come out lower.</p>
+<noscript><p>Turn on JavaScript to use the calculator.</p></noscript>
+</section>
+
+<section id="bb-faq" class="faq-list">
+<h2>Quick Billboard FAQ</h2>
+<p class="cw-lead">Short answers to the Billboard questions PJMs ask most. Tap a question to open it.</p>
+<details class="cw-acc">
+<summary>What is the Hot 100 recurrent rule?</summary>
+<div>
+<p>The Hot 100 is meant for current hits, so older songs eventually move off it even if they still get plenty of streams. Since the chart dated October 25, 2025, a song that is going down the chart is removed once it has spent:</p>
+<ul>
+<li>20 weeks on the chart and falls below No. 50</li>
+<li>26 weeks on the chart and falls below No. 25</li>
+<li>52 weeks on the chart and falls below No. 10</li>
+<li>78 weeks on the chart and falls below No. 5</li>
+</ul>
+<p>Billboard decides case by case whether a song counts as going down, and songs that are still growing at radio can be allowed to stay. A song that went recurrent can come back later for a meaningful reason, like a holiday season, a movie or TV placement or a big performance.</p>
+</div>
+</details>
+<details class="cw-acc">
+<summary>What's the difference between pure sales and total album units?</summary>
+<div>
+<p>Pure sales are albums people actually bought, physical or digital. Total Billboard 200 units add two more things on top: track equivalent albums (TEA), where 10 song downloads from the album count as 1 unit, and streaming equivalent albums (SEA), where streams of the album's songs are turned into units. That's why an album's pure sales and its total units are different numbers. In 2026, 1,000 paid streams or 2,500 ad-supported streams equal 1 unit. Try it in the <a href="#unit-calculator">unit calculator</a>.</p>
+</div>
+</details>
+<details class="cw-acc">
+<summary>What does D2C mean?</summary>
+<div>
+<p>D2C means direct-to-consumer, which is buying straight from an official artist store instead of a regular retailer. For Jimin, that includes the Official BTS Store and Weverse Shop US. D2C sales can count on album charts when the store reports them to the charts, but Billboard has its own rules for these stores, like limits on copies and exclusive versions, and online orders count in the week they ship. Check the store's chart notice and follow the latest guides from Jimin's chart teams before buying.</p>
+</div>
+</details>
+<details class="cw-acc">
+<summary>Why are chart streams lower than the numbers on streaming apps?</summary>
+<div>
+<p>Apps show raw play counts, but chart numbers go through filtering first. Luminate, Billboard's data partner, removes plays that look duplicated, automated, looped or otherwise unusual, and only streams from the chart's own territory count. So the streams behind a chart position are usually lower than the raw totals you see on Spotify or other apps.</p>
+</div>
+</details>
+<details class="cw-acc">
+<summary>What is a re-entry, and how is it different from consecutive weeks?</summary>
+<div>
+<p>Consecutive weeks means a song or album stayed on the chart from one week to the next without a break. A re-entry happens when it drops off the chart and comes back later, for example after a vinyl release or a special event. Both kinds of weeks are added to its total weeks on chart. A song that went recurrent under the Hot 100 rule can't simply re-enter whenever it has enough activity.</p>
+</div>
+</details>
+<details class="cw-acc">
+<summary>Why can a song chart high on the Global 200 but not on the Hot 100?</summary>
+<div>
+<p>The Hot 100 only counts the US, while the Global 200 counts more than 200 territories and Global Excl. U.S. counts everywhere except the US. The Hot 100 also includes US radio airplay, which the global charts leave out. So a song loved by PJMs around the world can rank high globally even if US streams, sales and radio aren't enough for the Hot 100, and a song with strong US radio can do better on the Hot 100 than on the global charts.</p>
+</div>
+</details>
 </section>
 
 <section id="versions">

@@ -400,12 +400,102 @@
     renderWeeks(now);
   }
 
+  // ---------- Billboard chart history filter tabs ----------
+  function initHistory() {
+    var tabs = $("hist-tabs");
+    var songs = $("hist-songs");
+    var albums = $("hist-albums");
+    if (!tabs || !songs || !albums) return;
+    function show(view) {
+      var isAlbums = view === "albums";
+      albums.hidden = !isAlbums;
+      songs.hidden = isAlbums;
+      songs.classList.toggle("bh-single", view !== "songs");
+      Array.prototype.forEach.call(tabs.querySelectorAll("button"), function (b) {
+        b.setAttribute("aria-selected", b.getAttribute("data-view") === view ? "true" : "false");
+      });
+      if (isAlbums) return;
+      var single = view !== "songs";
+      Array.prototype.forEach.call(songs.querySelectorAll("[data-chart]"), function (c) {
+        c.hidden = single && c.getAttribute("data-chart") !== view;
+      });
+      Array.prototype.forEach.call(songs.querySelectorAll("tbody tr"), function (tr) {
+        tr.hidden = single && tr.getAttribute("data-" + view) !== "1";
+      });
+      // group borders only make sense when all charts are shown
+      Array.prototype.forEach.call(songs.querySelectorAll(".bh-grp"), function (c) {
+        c.style.borderLeftWidth = single ? "0" : "";
+      });
+    }
+    tabs.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-view]");
+      if (b) show(b.getAttribute("data-view"));
+    });
+    show("songs");
+  }
+
+  // ---------- Billboard 200 unit calculator ----------
+  // 2026 Billboard 200 rates: 1 album sale = 1 unit, 10 track downloads = 1 unit,
+  // 1,000 paid streams = 1 unit, 2,500 ad-supported streams = 1 unit.
+  var UC_RATES = { albums: 1, tracks: 10, paid: 1000, free: 2500 };
+
+  function ucNum(id) {
+    var el = $(id);
+    var v = el ? parseFloat(String(el.value).replace(/,/g, "")) : 0;
+    if (!isFinite(v) || v < 0) v = 0;
+    return v;
+  }
+
+  function ucFmt(n) {
+    var r = Math.round(n * 100) / 100;
+    return r.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  }
+
+  function ucCalc() {
+    if (!$("uc-out-total")) return;
+    var a = ucNum("uc-albums");
+    var t = ucNum("uc-tracks") / UC_RATES.tracks;
+    var p = ucNum("uc-paid") / UC_RATES.paid;
+    var f = ucNum("uc-free") / UC_RATES.free;
+    $("uc-out-albums").textContent = ucFmt(a);
+    $("uc-out-tracks").textContent = ucFmt(t);
+    $("uc-out-paid").textContent = ucFmt(p);
+    $("uc-out-free").textContent = ucFmt(f);
+    $("uc-out-total").textContent = ucFmt(a + t + p + f);
+  }
+
+  function ucSet(vals) {
+    ["albums", "tracks", "paid", "free"].forEach(function (k) {
+      var el = $("uc-" + k);
+      if (el) el.value = String(vals[k] || 0);
+    });
+    ucCalc();
+  }
+
+  function initCalc() {
+    if (!$("uc-albums")) return;
+    ["albums", "tracks", "paid", "free"].forEach(function (k) {
+      $("uc-" + k).addEventListener("input", ucCalc);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
+      b.addEventListener("click", function () {
+        var p = b.getAttribute("data-preset");
+        if (p === "paid") ucSet({ paid: 10000 });
+        else if (p === "fan") ucSet({ albums: 1, tracks: 10 });
+        else ucSet({});
+      });
+    });
+    ucCalc();
+  }
+
   function init() {
     buildCards();
     buildTabs();
     renderSong();
     buildChecklist();
     buildStores();
+    initHistory();
+    initCalc();
     tick();
     setInterval(tick, 1000);
   }
