@@ -226,7 +226,7 @@ html[data-theme=dark] .vx-soon h2{color:#ff7a84}
 <ul class="vx-together-list" id="vote-together-list"></ul>
 </section>
 
-<nav class="jump-links" aria-label="On this page"><a href="#today">Today</a><a href="#vote-first" id="jump-vote-first" hidden>Where to vote first</a><a href="#vote-together" id="jump-vote-together" hidden>Vote together</a><a href="#collector">Daily collector</a><a href="#starter">Starter pack</a><a href="#polls">Awards &amp; polls</a><a href="#ended">Poll archive</a><a href="#apps">Daily apps</a><a href="#converter">Vote converter</a><a href="#app-directory">App directory</a><a href="#reset-guide">Reset times</a><a href="#reminders">Reminder posts</a><a href="#tips">Voting tips</a></nav>
+<nav class="jump-links" aria-label="On this page"><a href="#today">Today</a><a href="#vote-first" id="jump-vote-first" hidden>Where to vote first</a><a href="#vote-together" id="jump-vote-together" hidden>Vote together</a><a href="#starter">Starter pack</a><a href="#polls">Awards &amp; polls</a><a href="#apps">Daily apps</a><a href="#ended">Poll archive</a><a href="#collector">Daily collector</a><a href="#converter">Vote converter</a><a href="#app-directory">App directory</a><a href="#reset-guide">Reset times</a><a href="#reminders">Reminder posts</a><a href="#tips">Voting tips</a></nav>
 
 <section id="today">
 <h2>Today</h2>
@@ -246,15 +246,6 @@ html[data-theme=dark] .vx-soon h2{color:#ff7a84}
 <button type="button" data-filter="polls" aria-pressed="false">Awards &amp; Polls</button>
 <button type="button" data-filter="apps" aria-pressed="false">Daily Apps</button>
 </div>
-</section>
-
-<section id="collector">
-<h2>Daily heart and ticket collector</h2>
-<p class="caption">Tick each app after you collect its free daily hearts, beats, tickets or votes. Small daily collections add up before a big vote.</p>
-<div class="vote-progress-top"><strong id="collect-progress-text">0 of 8 collected today</strong><span class="vote-note" id="collect-day"></span></div>
-<div class="vote-bar" role="progressbar" id="collect-bar" aria-label="Daily collector progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="collect-fill"></span></div>
-<ul class="vx-collect-list" id="collect-list"></ul>
-<div class="vote-tools"><button type="button" class="vote-btn" id="collect-reset">Reset today's collector</button></div>
 </section>
 
 <section id="starter">
@@ -288,6 +279,12 @@ html[data-theme=dark] .vx-soon h2{color:#ff7a84}
 <div class="vote-list" id="polls-list"></div>
 </section>
 
+<section id="apps" data-group="apps">
+<h2>Daily voting apps (always open)</h2>
+<p class="caption">These apps are open every day. PJMs collect votes, hearts and tickets in them for birthday and anniversary ads, fan polls and award votes. Tap How to use on any app for steps to set up an account, collect free votes and vote for Jimin. Reset times are listed only where the app's own notice or site confirms them.</p>
+<div class="vote-list" id="apps-list"></div>
+</section>
+
 <section id="ended">
 <h2>Poll archive</h2>
 <p class="caption">Past polls grouped by year with how many Jimin won each year. When @itJIMINvote or the app's official account confirms Jimin won, the poll shows Jimin won.</p>
@@ -298,10 +295,13 @@ html[data-theme=dark] .vx-soon h2{color:#ff7a84}
 <div class="vx-archive" id="ended-list"></div>
 </section>
 
-<section id="apps" data-group="apps">
-<h2>Daily voting apps (always open)</h2>
-<p class="caption">These apps are open every day. PJMs collect votes, hearts and tickets in them for birthday and anniversary ads, fan polls and award votes. Tap How to use on any app for steps to set up an account, collect free votes and vote for Jimin. Reset times are listed only where the app's own notice or site confirms them.</p>
-<div class="vote-list" id="apps-list"></div>
+<section id="collector">
+<h2>Daily heart and ticket collector</h2>
+<p class="caption">Tick each app after you collect its free daily hearts, beats, tickets or votes. Small daily collections add up before a big vote.</p>
+<div class="vote-progress-top"><strong id="collect-progress-text">0 of 8 collected today</strong><span class="vote-note" id="collect-day"></span></div>
+<div class="vote-bar" role="progressbar" id="collect-bar" aria-label="Daily collector progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="collect-fill"></span></div>
+<ul class="vx-collect-list" id="collect-list"></ul>
+<div class="vote-tools"><button type="button" class="vote-btn" id="collect-reset">Reset today's collector</button></div>
 </section>
 
 <section id="converter">
