@@ -697,5 +697,16 @@ window.VOTING_DATA = {
       "sourceLabel": "Mubeat live voting guide"
     }
   ],
-  "groupSessions": []
+  "groupSessions": [
+    {
+      "id": "kooky-aoty-2026-mass-vote-1230",
+      "title": "Kooky Artist of the Year 2026 Mass Voting",
+      "app": "Kooky",
+      "startsAt": "2026-12-30T10:00:00+09:00",
+      "startsLabel": "December 30, 2026, 10:00 AM KST",
+      "note": "Voting ends at 11:00 AM KST. If you can't join at 10:00 AM KST, vote before it ends.",
+      "sourceUrl": "https://x.com/itJIMINvote/status/2138045735715356696",
+      "sourceLabel": "See announcement from @itJIMINvote"
+    }
+  ]
 };

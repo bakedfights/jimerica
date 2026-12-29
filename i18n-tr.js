@@ -2461,3 +2461,38 @@ Object.assign(PT, {
   "Mubeat voting guide ↗": "Guia de votação do Mubeat ↗",
   "Mubeat live voting guide ↗": "Guia de votação ao vivo do Mubeat ↗"
 });
+
+// Kooky mass voting announcement (Dec 30, 2026 KST)
+Object.assign(KO, {
+  "Kooky Artist of the Year 2026 Mass Voting": "Kooky 2026 올해의 아티스트 총력 투표",
+  "December 30, 2026, 10:00 AM KST": "2026년 12월 30일 오전 10:00 KST",
+  "Voting ends at 11:00 AM KST. If you can't join at 10:00 AM KST, vote before it ends.": "투표는 오전 11:00 KST에 종료돼요. 오전 10:00 KST에 함께하지 못하면 종료 전에 투표해 주세요.",
+  "See announcement from @itJIMINvote": "@itJIMINvote의 공지 보기",
+  "See announcement from @itJIMINvote ↗": "@itJIMINvote의 공지 보기 ↗"
+});
+Object.assign(ES, {
+  "Kooky Artist of the Year 2026 Mass Voting": "Votación masiva de Kooky: Artista del Año 2026",
+  "December 30, 2026, 10:00 AM KST": "30 de diciembre de 2026, 10:00 a. m. KST",
+  "Voting ends at 11:00 AM KST. If you can't join at 10:00 AM KST, vote before it ends.": "La votación termina a las 11:00 a. m. KST. Si no puedes participar a las 10:00 a. m. KST, vota antes de que termine.",
+  "See announcement from @itJIMINvote": "Ver anuncio de @itJIMINvote",
+  "See announcement from @itJIMINvote ↗": "Ver anuncio de @itJIMINvote ↗"
+});
+Object.assign(PT, {
+  "Kooky Artist of the Year 2026 Mass Voting": "Mutirão de votos no Kooky: Artista do Ano 2026",
+  "December 30, 2026, 10:00 AM KST": "30 de dezembro de 2026, 10:00 KST",
+  "Voting ends at 11:00 AM KST. If you can't join at 10:00 AM KST, vote before it ends.": "A votação termina às 11:00 KST. Se você não puder participar às 10:00 KST, vote antes de terminar.",
+  "See announcement from @itJIMINvote": "Ver anúncio de @itJIMINvote",
+  "See announcement from @itJIMINvote ↗": "Ver anúncio de @itJIMINvote ↗"
+});
+PAT.unshift(
+ [/^Your time: (.+)$/,m=>`내 시간: ${m[1]}`],
+ [/^Starts in (?:(\d+)d )?(\d{2}:\d{2}:\d{2})$/,m=>`${m[1]?m[1]+'일 ':''}${m[2]} 후 시작`]
+);
+ES_PAT.unshift(
+ [/^Your time: (.+)$/,m=>`Tu hora: ${m[1]}`],
+ [/^Starts in (?:(\d+)d )?(\d{2}:\d{2}:\d{2})$/,m=>`Comienza en ${m[1]?m[1]+(m[1]==='1'?' día, ':' días, '):''}${m[2]}`]
+);
+PT_PAT.unshift(
+ [/^Your time: (.+)$/,m=>`Seu horário: ${m[1]}`],
+ [/^Starts in (?:(\d+)d )?(\d{2}:\d{2}:\d{2})$/,m=>`Começa em ${m[1]?m[1]+(m[1]==='1'?' dia, ':' dias, '):''}${m[2]}`]
+);
