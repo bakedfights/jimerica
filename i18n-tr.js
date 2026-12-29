@@ -2493,3 +2493,8 @@ PT_PAT.unshift(
  [/^Your time: (.+)$/,m=>`Seu horário: ${m[1]}`],
  [/^Starts in (?:(\d+)d )?(\d{2}:\d{2}:\d{2})$/,m=>`Começa em ${m[1]?m[1]+(m[1]==='1'?' dia, ':' dias, '):''}${m[2]}`]
 );
+
+// Mass voting event image
+Object.assign(KO, {"Kooky Artist of the Year 2026 banner and Jimin in My Artists":"Kooky 2026 Artist of the Year 배너와 My Artists에 표시된 지민"});
+Object.assign(ES, {"Kooky Artist of the Year 2026 banner and Jimin in My Artists":"Banner de Kooky Artist of the Year 2026 y Jimin en My Artists"});
+Object.assign(PT, {"Kooky Artist of the Year 2026 banner and Jimin in My Artists":"Banner do Kooky Artist of the Year 2026 e Jimin em My Artists"});

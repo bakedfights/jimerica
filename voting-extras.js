@@ -487,6 +487,7 @@
     if (sig !== togetherSig) {
       togetherSig = sig;
       ul.innerHTML = "";
+      ul.dataset.count = String(sessions.length);
       sessions.forEach(function (s) {
         var li = el("li", "vx-together-item");
         if (s.app) {
@@ -515,6 +516,14 @@
           li.appendChild(acts);
         }
         ul.appendChild(li);
+      });
+    }
+    var layout = $("vote-together-layout"), imageBox = $("vote-together-image");
+    if (layout && imageBox) {
+      layout.dataset.count = sessions.length >= 3 ? "3plus" : String(sessions.length);
+      imageBox.hidden = sessions.length === 0;
+      ul.querySelectorAll(".vx-together-item").forEach(function (item, index) {
+        item.classList.toggle("vx-together-wide", sessions.length >= 3 && sessions.length % 2 === 1 && index === sessions.length - 1);
       });
     }
     var hasAny = sessions.length > 0;
