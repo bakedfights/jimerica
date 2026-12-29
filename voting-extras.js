@@ -472,7 +472,7 @@
     if (jump) jump.hidden = false;
   }
 
-  // ---------- vote together times (verified @itJIMINvote group sessions) ----------
+  // ---------- mass voting event (verified @itJIMINvote group sessions) ----------
   var togetherSig = "";
   function renderVoteTogether() {
     var box = $("vote-together"), ul = $("vote-together-list"), jump = $("jump-vote-together");

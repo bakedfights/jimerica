@@ -2371,8 +2371,7 @@ Object.assign(PT,{
 Object.assign(KO, {
   "Where to vote first": "먼저 투표할 곳",
   "Top priorities based on verified standings and closing times so your votes go where they matter most today.": "확인된 순위와 마감 시간을 바탕으로 오늘 가장 중요한 투표를 먼저 정리했어요.",
-  "Vote together": "같이 투표",
-  "Vote together times": "같이 투표 시간",
+  "Mass voting event": "총력 투표 일정",
   "Group voting sessions announced by @itJIMINvote so PJMs can vote at the same time.": "@itJIMINvote에서 공지한 단체 투표 일정이에요. 같은 시간에 함께 투표해요.",
   "All apps": "전체 앱",
   "Filter polls by app": "앱별로 투표 필터링",
@@ -2402,8 +2401,7 @@ Object.assign(KO, {
 Object.assign(ES, {
   "Where to vote first": "Dónde votar primero",
   "Top priorities based on verified standings and closing times so your votes go where they matter most today.": "Prioridades según posiciones verificadas y horarios de cierre para que tus votos cuenten donde más importan hoy.",
-  "Vote together": "Votar juntos",
-  "Vote together times": "Horarios para votar juntos",
+  "Mass voting event": "Evento de votación masiva",
   "Group voting sessions announced by @itJIMINvote so PJMs can vote at the same time.": "Sesiones de votación en grupo anunciadas por @itJIMINvote para que PJMs voten al mismo tiempo.",
   "All apps": "Todas las apps",
   "Filter polls by app": "Filtrar encuestas por app",
@@ -2433,8 +2431,7 @@ Object.assign(ES, {
 Object.assign(PT, {
   "Where to vote first": "Onde votar primeiro",
   "Top priorities based on verified standings and closing times so your votes go where they matter most today.": "Prioridades com base em posições verificadas e prazos de encerramento para que seus votos façam mais diferença hoje.",
-  "Vote together": "Votar juntos",
-  "Vote together times": "Horários para votar juntos",
+  "Mass voting event": "Evento de votação em massa",
   "Group voting sessions announced by @itJIMINvote so PJMs can vote at the same time.": "Sessões de votação em grupo anunciadas por @itJIMINvote para que PJMs votem ao mesmo tempo.",
   "All apps": "Todos os apps",
   "Filter polls by app": "Filtrar votações por app",
