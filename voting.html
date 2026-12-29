@@ -60,6 +60,10 @@ html[data-theme=dark] .vote-btn[aria-pressed=true]{color:#17301f}
 @media(prefers-reduced-motion:reduce){.vote-bar span{transition:none}}
 /* How to use guide dialog */
 .vote-guide-btn{border-color:var(--gold);color:var(--gold)}
+.vote-meta .vote-guide-btn{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:26px;padding:2px 10px;font-size:.76rem;line-height:1.35;font-weight:600;white-space:nowrap}
+.vote-meta .vote-guide-btn::after{content:"";position:absolute;inset:-5px 0;}
+@media(max-width:350px){.vote-meta:has(.vote-guide-btn){column-gap:3px}.vote-meta .vote-guide-btn{padding-left:5px;padding-right:5px}}
+.vote-meta .vote-guide-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .vote-guide{width:min(600px,calc(100vw - 24px));max-width:none;max-height:min(86vh,86dvh);margin:auto;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);box-shadow:0 18px 50px rgba(0,0,0,.35);overflow:hidden}
 .vote-guide::backdrop{background:rgba(0,0,0,.55)}
 .vote-guide[open]{display:flex;flex-direction:column}
@@ -198,7 +202,7 @@ html[data-theme=dark] .vx-soon h2{color:#ff7a84}
 <meta property="og:type" content="website"><meta property="og:site_name" content="JIMERICA"><meta property="og:title" content="Award &amp; Poll Voting · JIMERICA"><meta property="og:description" content="Award and poll voting command center for PJMs: open Jimin votes, daily voting apps, a KST reset countdown and your own poll tracker. By @JIMERICA."><meta property="og:image" content="https://jimerica.net/og.png?v=2026-12-29-light"><meta property="og:url" content="https://jimerica.net/voting.html"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@JIMERICA"><meta name="twitter:image" content="https://jimerica.net/og.png?v=2026-12-29-light">
 <script src="./data.js?v=202612282255" defer></script>
 <script src="./voting-data.js?v=202612300315" defer></script>
-<script src="./voting.js?v=202612300315" defer></script>
+<script src="./voting.js?v=202612300330" defer></script>
 <script src="./voting-extras.js?v=202612300315" defer></script>
 <script src="./search-index.js?v=202612282255" defer></script>
 <script src="./search.js?v=202612282255" defer></script>

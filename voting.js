@@ -213,7 +213,13 @@
     else if (closed) meta.appendChild(pill("closed", "Closed"));
     else if (st === "soon") meta.appendChild(pill("soon", "Ends soon"));
     else meta.appendChild(pill("open", "Open"));
-    if (item.app) meta.appendChild(pill("", item.app));
+    if (item.app) {
+      if (kind === "poll") {
+        var matchedApp = DATA.apps.filter(function (a) { return a.guide && a.title && a.title.toLowerCase() === item.app.toLowerCase(); })[0];
+        if (matchedApp) meta.appendChild(guideButton(matchedApp));
+      }
+      meta.appendChild(pill("", item.app));
+    }
     c.appendChild(meta);
     c.appendChild(el("h3", "", item.title));
     if (item.detail) c.appendChild(el("p", "", item.detail));
@@ -237,10 +243,6 @@
     actions.appendChild(voteToggle(item.id, closed));
     if (kind === "poll" && !closed) actions.appendChild(sharePollButton(item));
     if (kind === "app" && item.guide) actions.appendChild(guideButton(item));
-    if (kind === "poll" && item.app) {
-      var matchedApp = DATA.apps.filter(function (a) { return a.guide && a.title && a.title.toLowerCase() === item.app.toLowerCase(); })[0];
-      if (matchedApp) actions.appendChild(guideButton(matchedApp));
-    }
     c.appendChild(actions);
     return c;
   }
