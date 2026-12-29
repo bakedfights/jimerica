@@ -34,6 +34,7 @@
   var state = load();
   var filter = "all";
   var pollFilter = "all";
+  var appFilter = "all";
 
   var kstFmt = new Intl.DateTimeFormat("en-CA", { timeZone: KST, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
   function kstParts(d) {
@@ -123,6 +124,85 @@
     return b;
   }
 
+  function fmtNum(n) {
+    return Number(n).toLocaleString("en-US");
+  }
+
+  function standingBox(item) {
+    var st = item.standing;
+    if (!st || typeof st.rank !== "number") return null;
+    var box = el("div", "vote-standing");
+    var row = el("div", "vote-standing-row");
+    row.appendChild(el("span", "vote-rank" + (st.rank > 1 ? " is-behind" : ""), "#" + st.rank));
+    var gapText = "";
+    if (st.rank === 1 && st.gapType === "lead" && typeof st.gap === "number") {
+      gapText = "Leading #2 by " + fmtNum(st.gap) + " votes";
+    } else if (st.gapType === "behind" && typeof st.gap === "number") {
+      gapText = fmtNum(st.gap) + " votes behind #1";
+    } else if (typeof st.votes === "number") {
+      gapText = fmtNum(st.votes) + " votes";
+    }
+    if (gapText) row.appendChild(el("span", "vote-gap", gapText));
+    box.appendChild(row);
+    if (st.note) box.appendChild(el("p", "vote-standing-note", st.note));
+    var meta = el("div", "vote-standing-meta");
+    if (st.checkedLabel) meta.appendChild(document.createTextNode("Checked " + st.checkedLabel));
+    if (st.sourceUrl && safeUrl(st.sourceUrl)) {
+      if (st.checkedLabel) meta.appendChild(document.createTextNode(" · "));
+      var a = el("a", "", (st.sourceLabel || "Source") + " ↗");
+      a.href = st.sourceUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      meta.appendChild(a);
+    }
+    if (meta.childNodes.length) box.appendChild(meta);
+    return box;
+  }
+
+  function pollShareText(item) {
+    var lines = ["Vote for Jimin in " + item.title + "."];
+    if (item.endsLabel) lines.push("Ends " + item.endsLabel + ".");
+    if (item.url && safeUrl(item.url)) lines.push(item.url);
+    lines.push("");
+    lines.push("#JIMIN #지민");
+    return lines.join("\n");
+  }
+
+  function copyPlain(text, cb) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { cb(true); }, function () { cb(fallbackCopyText(text)); });
+    } else {
+      cb(fallbackCopyText(text));
+    }
+  }
+  function fallbackCopyText(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function sharePollButton(item) {
+    var b = el("button", "vote-btn vote-share", "Share this poll");
+    b.type = "button";
+    b.addEventListener("click", function () {
+      var orig = b.textContent;
+      copyPlain(pollShareText(item), function (ok) {
+        b.textContent = ok ? "Copied ✓" : "Copy failed";
+        setTimeout(function () { b.textContent = orig; }, 2200);
+      });
+    });
+    return b;
+  }
+
   function card(item, kind, now) {
     var st = kind === "poll" ? pollState(item, now) : "open";
     var closed = st === "closed";
@@ -140,6 +220,10 @@
     if (item.where) c.appendChild(el("p", "vote-sub", item.where));
     if (item.daily) c.appendChild(el("p", "vote-sub", item.daily));
     if (item.reset) c.appendChild(el("p", "vote-sub", item.reset));
+    if (kind === "poll" && !closed && item.standing) {
+      var sb = standingBox(item);
+      if (sb) c.appendChild(sb);
+    }
     if (kind === "poll") {
       // End date in a high-contrast red badge so nobody misses a deadline.
       var endLine = el("p", "vote-end");
@@ -151,6 +235,7 @@
     var actions = el("div", "vote-actions");
     actions.appendChild(linkBtn(item.url, item.linkLabel || "Open link"));
     actions.appendChild(voteToggle(item.id, closed));
+    if (kind === "poll" && !closed) actions.appendChild(sharePollButton(item));
     if (kind === "app" && item.guide) actions.appendChild(guideButton(item));
     if (kind === "poll" && item.app) {
       var matchedApp = DATA.apps.filter(function (a) { return a.guide && a.title && a.title.toLowerCase() === item.app.toLowerCase(); })[0];
@@ -189,6 +274,7 @@
       return Date.parse(a.endsAt || "9999-01-01") - Date.parse(b.endsAt || "9999-01-01");
     });
     var openCount = polls.filter(function (p) { return pollState(p, now) !== "closed"; }).length;
+    renderAppFilters(polls, now);
     var shown = polls.filter(function (p) { return matchesPollFilter(p, now); });
     shown.forEach(function (p) { pl.appendChild(card(p, "poll", now)); });
     if (!polls.length) pl.appendChild(el("p", "vote-empty", "No polls are listed right now."));
@@ -373,8 +459,36 @@
   }
   window.addEventListener("hashchange", openGuideFromHash);
 
-  // Poll filter pills: All / Free / Web only / Ending soon
+  // Poll filter pills: All / Free / Web only / Ending soon + Filter by app
+  function renderAppFilters(polls, now) {
+    var wrap = $("poll-app-filters");
+    if (!wrap) return;
+    var apps = [];
+    polls.forEach(function (p) {
+      if (pollState(p, now) === "closed" || !p.app) return;
+      if (apps.indexOf(p.app) === -1) apps.push(p.app);
+    });
+    if (appFilter !== "all" && apps.indexOf(appFilter) === -1) appFilter = "all";
+    wrap.innerHTML = "";
+    wrap.hidden = apps.length < 2;
+    if (wrap.hidden) return;
+    var allBtn = el("button", "", "All apps");
+    allBtn.type = "button";
+    allBtn.dataset.appFilter = "all";
+    allBtn.setAttribute("aria-pressed", appFilter === "all" ? "true" : "false");
+    allBtn.addEventListener("click", function () { appFilter = "all"; render(); });
+    wrap.appendChild(allBtn);
+    apps.forEach(function (name) {
+      var b = el("button", "", name);
+      b.type = "button";
+      b.dataset.appFilter = name;
+      b.setAttribute("aria-pressed", appFilter === name ? "true" : "false");
+      b.addEventListener("click", function () { appFilter = name; render(); });
+      wrap.appendChild(b);
+    });
+  }
   function matchesPollFilter(p, now) {
+    if (appFilter !== "all" && p.app !== appFilter) return false;
     if (pollFilter === "free") return p.free === true;
     if (pollFilter === "web") return p.voteOn === "web";
     if (pollFilter === "soon") return pollState(p, now) === "soon";

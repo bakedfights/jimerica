@@ -1,11 +1,9 @@
-// JIMERICA Award & Poll Voting Command Center data.
-// Checked Tuesday, December 29, 2026 (KST). Every link below was opened and returned the real app or poll page.
-// Deadlines are ISO 8601 with their zone. Items with no verified deadline have endsAt: null.
-// No vote counts are stored here, because they change all day.
-// Each daily app has a guide (account, collect, vote) shown by the How to use button. Guide steps were checked against the apps' own sites, store listings, help pages and fan voting guides on December 27, 2026 (KST).
+/* Verified voting data for jimerica.net/voting.html.
+ * Updated December 30, 2026 (KST). Never invent standings, deadlines or group voting times.
+ */
 window.VOTING_DATA = {
-  "checkedAt": "2026-12-29",
-  "checkedLabel": "December 29, 2026 (KST)",
+  "checkedAt": "2026-12-30",
+  "checkedLabel": "December 30, 2026 (KST)",
   "polls": [
     {
       "id": "podoal-member-dec-w5",
@@ -19,7 +17,18 @@ window.VOTING_DATA = {
       "endsAt": "2027-01-03T15:00:00Z",
       "endsLabel": "January 3, 2027, 11:59 PM KST",
       "url": "https://podoal.io/en/chart/member/live/2026-12-w5",
-      "linkLabel": "Open PODOAL chart"
+      "linkLabel": "Open PODOAL chart",
+      "standing": {
+        "rank": 1,
+        "votes": 185215,
+        "gap": 174781,
+        "gapType": "lead",
+        "comparedTo": "KANG HYUNGHO",
+        "checkedLabel": "December 30, 2026 (KST)",
+        "checkedAt": "2026-12-30T03:15:00+09:00",
+        "sourceUrl": "https://podoal.io/en/chart/member/live/2026-12-w5",
+        "sourceLabel": "PODOAL"
+      }
     },
     {
       "id": "kooky-aoty-2026-final",
@@ -33,7 +42,18 @@ window.VOTING_DATA = {
       "endsAt": "2026-12-30T11:00:00+09:00",
       "endsLabel": "December 30, 2026, 11:00 AM KST",
       "url": "https://www.kooky.io/campaign/136",
-      "linkLabel": "Open Kooky vote"
+      "linkLabel": "Open Kooky vote",
+      "standing": {
+        "rank": 1,
+        "votes": 15627,
+        "gap": 6003,
+        "gapType": "lead",
+        "comparedTo": "TAEMIN",
+        "checkedLabel": "December 30, 2026 (KST)",
+        "checkedAt": "2026-12-30T03:15:00+09:00",
+        "sourceUrl": "https://www.kooky.io/campaign/136",
+        "sourceLabel": "Kooky"
+      }
     },
     {
       "id": "kingchoice-hot50-dec-2026",
@@ -47,7 +67,19 @@ window.VOTING_DATA = {
       "endsAt": "2027-01-01T00:00:00+09:00",
       "endsLabel": "December 31, 2026, 11:59 PM KST",
       "url": "https://kingchoice.me/hot-50-world-songs-december-2026/",
-      "linkLabel": "Open KingChoice poll"
+      "linkLabel": "Open KingChoice poll",
+      "standing": {
+        "rank": 1,
+        "votes": 60015,
+        "gap": 36024,
+        "gapType": "lead",
+        "comparedTo": "Like Crazy",
+        "note": "WHO is #1, Like Crazy is #2 and Set Me Free Pt.2 is #3.",
+        "checkedLabel": "December 30, 2026 (KST)",
+        "checkedAt": "2026-12-30T03:15:00+09:00",
+        "sourceUrl": "https://kingchoice.me/hot-50-world-songs-december-2026/",
+        "sourceLabel": "KingChoice"
+      }
     },
     {
       "id": "gda-2027-choeaedol-popularity",
@@ -76,7 +108,17 @@ window.VOTING_DATA = {
       "endsLabel": "January 5, 2027, 5:00 PM KST",
       "endsNote": "Closing time as listed by fan voting accounts.",
       "url": "https://fanplus.co.kr/en/votes/635",
-      "linkLabel": "Open FanPlus vote"
+      "linkLabel": "Open FanPlus vote",
+      "standing": {
+        "rank": 1,
+        "gap": 3858696,
+        "gapType": "lead",
+        "comparedTo": "V",
+        "checkedLabel": "December 30, 2026 (KST)",
+        "checkedAt": "2026-12-30T03:15:00+09:00",
+        "sourceUrl": "https://fanplus.co.kr/en/votes/635",
+        "sourceLabel": "FanPlus"
+      }
     },
     {
       "id": "fandora-mkma-artist-male-prer2",
@@ -108,38 +150,125 @@ window.VOTING_DATA = {
       "linkLabel": "Get KIWING"
     }
   ],
-  // Recently ended polls. The daily voting update moves a poll here once it closes.
-  // Set jiminWon to true ONLY when @itJIMINvote or the app's official account posted the result showing Jimin won.
-  // Leave jiminWon false when Jimin did not win or the result is not confirmed yet. Never guess a win.
-  // endedLabel is the KST end date. sourceUrl links the result post.
-  // Voting app directory (Dec 29, 2026 KST). Every store and web link below was opened on December 29, 2026 (KST) and showed the real app or site.
-  // free: the store listing says the app is free (most have optional in-app purchases).
-  // account: whether an account is needed to vote.
   "appDirectory": [
-    { "app": "Mubeat", "ios": "https://apps.apple.com/us/app/mubeat-for-kpop-lovers/id1320789688", "android": "https://play.google.com/store/apps/details?id=com.vlending.apps.mubeat&hl=en_US", "web": "https://mubeat.tv/", "free": true, "account": "Account needed" },
-    { "app": "IdolChamp", "ios": "https://apps.apple.com/kr/app/%EC%95%84%EC%9D%B4%EB%8F%8C%EC%B1%94%ED%94%84/id1185735018", "android": "https://play.google.com/store/apps/details?id=com.nwz.ichampclient&hl=en_US", "web": "https://www.idolchamp.co.kr/", "free": true, "account": "Account needed" },
-    { "app": "FanPlus", "ios": "https://apps.apple.com/kr/app/%ED%8C%AC%ED%94%8C%EB%9F%AC%EC%8A%A4/id1448805815", "android": "https://play.google.com/store/apps/details?id=com.photocard.allstar&hl=en_US", "web": "https://fanplus.co.kr/en/votes", "free": true, "account": "Account needed" },
-    { "app": "PODOAL", "ios": "https://apps.apple.com/kr/app/id1578068536", "android": "https://play.google.com/store/apps/details?id=kr.fanbridge.podoal&hl=en_US", "web": "https://podoal.io/en", "free": true, "account": "Account needed" },
-    { "app": "CHOEAEDOL", "ios": "https://apps.apple.com/us/app/kpop-idol-vote-choeaedol/id1131995698", "android": "https://play.google.com/store/apps/details?id=net.ib.mn&hl=en_US", "web": "https://www.choeaedol.com/", "free": true, "account": "Account needed" },
-    { "app": "Kooky", "ios": "https://apps.apple.com/us/app/kooky-for-k-pop-fans/id1506564650", "android": "https://play.google.com/store/apps/details?id=io.kooky.kooky&hl=en_US", "web": "https://www.kooky.io/", "free": true, "account": "Account needed" },
-    { "app": "KIWING", "ios": "https://apps.apple.com/us/app/%ED%82%A4%EC%9C%99-kiwing/id6749723550", "android": "https://play.google.com/store/apps/details?id=kr.donga.kiwingAOS&hl=en_US", "web": null, "free": true, "account": "Account needed" },
-    { "app": "KingChoice", "ios": "https://apps.apple.com/us/app/king-choice/id6769318537", "android": "https://play.google.com/store/apps/details?id=com.kingchoice.app&hl=en_US", "web": "https://kingchoice.me/", "free": true, "account": "No account needed to vote" }
+    {
+      "app": "Mubeat",
+      "ios": "https://apps.apple.com/us/app/mubeat-for-kpop-lovers/id1320789688",
+      "android": "https://play.google.com/store/apps/details?id=com.vlending.apps.mubeat&hl=en_US",
+      "web": "https://mubeat.tv/",
+      "free": true,
+      "account": "Account needed"
+    },
+    {
+      "app": "IdolChamp",
+      "ios": "https://apps.apple.com/kr/app/%EC%95%84%EC%9D%B4%EB%8F%8C%EC%B1%94%ED%94%84/id1185735018",
+      "android": "https://play.google.com/store/apps/details?id=com.nwz.ichampclient&hl=en_US",
+      "web": "https://www.idolchamp.co.kr/",
+      "free": true,
+      "account": "Account needed"
+    },
+    {
+      "app": "FanPlus",
+      "ios": "https://apps.apple.com/kr/app/%ED%8C%AC%ED%94%8C%EB%9F%AC%EC%8A%A4/id1448805815",
+      "android": "https://play.google.com/store/apps/details?id=com.photocard.allstar&hl=en_US",
+      "web": "https://fanplus.co.kr/en/votes",
+      "free": true,
+      "account": "Account needed"
+    },
+    {
+      "app": "PODOAL",
+      "ios": "https://apps.apple.com/kr/app/id1578068536",
+      "android": "https://play.google.com/store/apps/details?id=kr.fanbridge.podoal&hl=en_US",
+      "web": "https://podoal.io/en",
+      "free": true,
+      "account": "Account needed"
+    },
+    {
+      "app": "CHOEAEDOL",
+      "ios": "https://apps.apple.com/us/app/kpop-idol-vote-choeaedol/id1131995698",
+      "android": "https://play.google.com/store/apps/details?id=net.ib.mn&hl=en_US",
+      "web": "https://www.choeaedol.com/",
+      "free": true,
+      "account": "Account needed"
+    },
+    {
+      "app": "Kooky",
+      "ios": "https://apps.apple.com/us/app/kooky-for-k-pop-fans/id1506564650",
+      "android": "https://play.google.com/store/apps/details?id=io.kooky.kooky&hl=en_US",
+      "web": "https://www.kooky.io/",
+      "free": true,
+      "account": "Account needed"
+    },
+    {
+      "app": "KIWING",
+      "ios": "https://apps.apple.com/us/app/%ED%82%A4%EC%9C%99-kiwing/id6749723550",
+      "android": "https://play.google.com/store/apps/details?id=kr.donga.kiwingAOS&hl=en_US",
+      "web": null,
+      "free": true,
+      "account": "Account needed"
+    },
+    {
+      "app": "KingChoice",
+      "ios": "https://apps.apple.com/us/app/king-choice/id6769318537",
+      "android": "https://play.google.com/store/apps/details?id=com.kingchoice.app&hl=en_US",
+      "web": "https://kingchoice.me/",
+      "free": true,
+      "account": "No account needed to vote"
+    }
   ],
-  // App reset time guide. Only reset times confirmed by the app's own notice or site, or checked on December 27, 2026 (KST), are listed as times.
-  // type: "daily" (resets every day at resetKST, HH:MM in Korea Standard Time), "hourly", "monthly", "expiry" or "unconfirmed".
   "appResets": [
-    { "app": "CHOEAEDOL", "type": "daily", "resetKST": "23:30", "text": "Daily hearts reset at 11:30 PM KST. Voting runs from 12:00 AM to 11:30 PM KST." },
-    { "app": "FanPlus", "type": "daily", "resetKST": "00:00", "text": "Daily VTs expire at 11:59:59 PM KST on the day you get them so use them the same day." },
-    { "app": "Kooky", "type": "daily", "resetKST": "00:00", "text": "The daily reset is at 12:00 AM KST." },
-    { "app": "KIWING", "type": "daily", "resetKST": "00:00", "text": "Daily check-in resets at 12:00 AM KST. Green Kiwis expire at the end of each Gold Race." },
-    { "app": "KingChoice", "type": "hourly", "text": "Free votes refill at the top of every hour. The daily bonus resets at 12:00 AM KST.", "resetKST": "00:00", "bonusOnly": true },
-    { "app": "IdolChamp", "type": "monthly", "text": "Attendance gives Time Chamsims once a day. They don't reset daily and expire on the 1st of the next month." },
-    { "app": "Mubeat", "type": "expiry", "text": "No daily reset time is confirmed. Heart Beats expire 90 days after you earn them." },
-    { "app": "PODOAL", "type": "unconfirmed", "text": "No daily reset time is confirmed. Free Jelly earned after July 30, 2026 lasts 90 days and AL lasts 1 year." }
+    {
+      "app": "CHOEAEDOL",
+      "type": "daily",
+      "resetKST": "23:30",
+      "text": "Daily hearts reset at 11:30 PM KST. Voting runs from 12:00 AM to 11:30 PM KST."
+    },
+    {
+      "app": "FanPlus",
+      "type": "daily",
+      "resetKST": "00:00",
+      "text": "Daily VTs expire at 11:59:59 PM KST on the day you get them so use them the same day."
+    },
+    {
+      "app": "Kooky",
+      "type": "daily",
+      "resetKST": "00:00",
+      "text": "The daily reset is at 12:00 AM KST."
+    },
+    {
+      "app": "KIWING",
+      "type": "daily",
+      "resetKST": "00:00",
+      "text": "Daily check-in resets at 12:00 AM KST. Green Kiwis expire at the end of each Gold Race."
+    },
+    {
+      "app": "KingChoice",
+      "type": "hourly",
+      "text": "Free votes refill at the top of every hour. The daily bonus resets at 12:00 AM KST.",
+      "resetKST": "00:00",
+      "bonusOnly": true
+    },
+    {
+      "app": "IdolChamp",
+      "type": "monthly",
+      "text": "Attendance gives Time Chamsims once a day. They don't reset daily and expire on the 1st of the next month."
+    },
+    {
+      "app": "Mubeat",
+      "type": "expiry",
+      "text": "No daily reset time is confirmed. Heart Beats expire 90 days after you earn them."
+    },
+    {
+      "app": "PODOAL",
+      "type": "unconfirmed",
+      "text": "No daily reset time is confirmed. Free Jelly earned after July 30, 2026 lasts 90 days and AL lasts 1 year."
+    }
   ],
-  // Verified win streaks shown in the win counter. Only add one when an official account or @itJIMINvote posted it.
   "winStreaks": [
-    { "text": "Jimin was No. 1 on the PODOAL member chart for 7 weeks in a row as of December Week 4.", "sourceUrl": "https://x.com/itJIMINvote/status/2137432652281991368" }
+    {
+      "text": "Jimin was No. 1 on the PODOAL member chart for 7 weeks in a row as of December Week 4.",
+      "sourceUrl": "https://x.com/itJIMINvote/status/2137432652281991368"
+    }
   ],
   "endedPolls": [
     {
@@ -149,7 +278,8 @@ window.VOTING_DATA = {
       "endedLabel": "December 27, 2026",
       "jiminWon": true,
       "sourceUrl": "https://x.com/itJIMINvote/status/2137202493126017338",
-      "sourceLabel": "See the result from @itJIMINvote"
+      "sourceLabel": "See the result from @itJIMINvote",
+      "endedYear": 2026
     },
     {
       "id": "picnic-weekly-picchart-2026-w52",
@@ -158,7 +288,8 @@ window.VOTING_DATA = {
       "endedLabel": "December 27, 2026",
       "jiminWon": true,
       "sourceUrl": "https://x.com/picnic_kr/status/2137188568212640180",
-      "sourceLabel": "See the result from PICNIC"
+      "sourceLabel": "See the result from PICNIC",
+      "endedYear": 2026
     },
     {
       "id": "kiwing-gold-race-13-solo",
@@ -167,7 +298,8 @@ window.VOTING_DATA = {
       "endedLabel": "December 27, 2026",
       "jiminWon": false,
       "sourceUrl": "https://x.com/kiwing_official/status/2137417926487703790",
-      "sourceLabel": "See the result from KIWING"
+      "sourceLabel": "See the result from KIWING",
+      "endedYear": 2026
     },
     {
       "id": "podoal-member-dec-w3",
@@ -176,7 +308,8 @@ window.VOTING_DATA = {
       "endedLabel": "December 20, 2026",
       "jiminWon": true,
       "sourceUrl": "https://x.com/itJIMINvote/status/2134732722425962774",
-      "sourceLabel": "See the result from @itJIMINvote"
+      "sourceLabel": "See the result from @itJIMINvote",
+      "endedYear": 2026
     },
     {
       "id": "podoal-member-dec-w2",
@@ -185,7 +318,8 @@ window.VOTING_DATA = {
       "endedLabel": "December 13, 2026",
       "jiminWon": true,
       "sourceUrl": "https://x.com/itJIMINvote/status/2132129619751104873",
-      "sourceLabel": "See the result from @itJIMINvote"
+      "sourceLabel": "See the result from @itJIMINvote",
+      "endedYear": 2026
     }
   ],
   "apps": [
@@ -498,5 +632,70 @@ window.VOTING_DATA = {
         ]
       }
     }
-  ]
+  ],
+  "voteConverter": [
+    {
+      "id": "choeaedol-hearts",
+      "app": "CHOEAEDOL",
+      "currency": "Hearts",
+      "perVote": 1,
+      "rateLabel": "1 Heart = 1 vote",
+      "note": "Daily Hearts reset at 11:30 PM KST. Ever Hearts do not expire.",
+      "sourceUrl": "https://www.kpopstarz.com/articles/323648/20261221/golden-disc-popularity-award-voting-guide.htm",
+      "sourceLabel": "CHOEAEDOL Golden Disc voting guide"
+    },
+    {
+      "id": "fanplus-vt",
+      "app": "FanPlus",
+      "currency": "VTs",
+      "perVote": 1,
+      "rateLabel": "1 VT = 1 vote",
+      "note": "Daily VTs expire at 11:59:59 PM KST on the day you get them.",
+      "sourceUrl": "https://fanplus.oqupie.com/portals/1043/articles/19171",
+      "sourceLabel": "FanPlus Help Center"
+    },
+    {
+      "id": "podoal-jelly",
+      "app": "PODOAL",
+      "currency": "Jelly",
+      "perVote": 2,
+      "rateLabel": "2 Jelly = 1 vote",
+      "note": "Weekly member chart voting with no daily Jelly vote cap.",
+      "sourceUrl": "https://note.com/jiminno_heya/n/n0074e8f37ebb?hl=en",
+      "sourceLabel": "PODOAL voting guide"
+    },
+    {
+      "id": "podoal-al",
+      "app": "PODOAL",
+      "currency": "AL",
+      "perVote": 500,
+      "maxVotesPerDay": 100,
+      "rateLabel": "500 AL = 1 vote",
+      "note": "Up to 100 AL votes per day (50,000 AL) on the weekly member chart.",
+      "sourceUrl": "https://note.com/jiminno_heya/n/n0074e8f37ebb?hl=en",
+      "sourceLabel": "PODOAL voting guide"
+    },
+    {
+      "id": "mubeat-prevote",
+      "app": "Mubeat (Pre-voting)",
+      "currency": "Heart Beats",
+      "perVote": 3,
+      "rateLabel": "3 Heart Beats = 1 vote",
+      "note": "Show! Music Core pre-voting has no daily vote cap.",
+      "sourceUrl": "https://kpop-awards.net/mubeat/",
+      "sourceLabel": "Mubeat voting guide"
+    },
+    {
+      "id": "mubeat-live",
+      "app": "Mubeat (Live voting)",
+      "currency": "Heart Beats",
+      "perVote": 30,
+      "maxVotesPerAccount": 5,
+      "rateLabel": "30 Heart Beats = 1 live vote",
+      "note": "Show! Music Core live voting allows up to 5 votes (150 Heart Beats) per account.",
+      "sourceUrl": "https://mubguide.carrd.co/",
+      "sourceLabel": "Mubeat live voting guide"
+    }
+  ],
+  "groupSessions": []
 };

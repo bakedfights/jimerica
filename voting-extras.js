@@ -165,37 +165,67 @@
     });
   }
 
-  // ---------- ended polls ----------
+  // ---------- ended polls & year-grouped archive ----------
+  function endedYearOf(p) {
+    if (typeof p.endedYear === "number" && p.endedYear > 2000) return p.endedYear;
+    var m = String(p.endedLabel || "").match(/\b(20\d{2})\b/);
+    return m ? Number(m[1]) : 2026;
+  }
   function renderEnded() {
-    var list = $("ended-list");
-    if (!list) return;
-    list.innerHTML = "";
+    var container = $("ended-list");
+    if (!container) return;
+    container.innerHTML = "";
     var ended = (DATA.endedPolls || []).slice();
+    if (!ended.length) {
+      container.appendChild(el("p", "vote-empty", "No ended polls are listed right now."));
+      return;
+    }
+    var byYear = {};
     ended.forEach(function (p) {
-      var c = el("article", "vote-card vx-ended-card" + (p.jiminWon === true ? " is-won" : ""));
-      c.dataset.id = p.id;
-      var meta = el("div", "vote-meta");
-      meta.appendChild(el("span", "vote-pill closed", "Ended"));
-      if (p.app) meta.appendChild(el("span", "vote-pill", p.app));
-      c.appendChild(meta);
-      c.appendChild(el("h3", "", p.title));
-      if (p.jiminWon === true) c.appendChild(el("p", "vx-won", "Jimin won"));
-      var end = el("p", "vote-end");
-      end.appendChild(el("span", "vote-end-label", "Ended:"));
-      end.appendChild(el("span", "vote-end-date", p.endedLabel || ""));
-      c.appendChild(end);
-      if (p.sourceUrl && /^https?:\/\//.test(p.sourceUrl)) {
-        var actions = el("div", "vote-actions");
-        var a = el("a", "vote-btn", (p.sourceLabel || "See the result") + " ↗");
-        a.href = p.sourceUrl;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        actions.appendChild(a);
-        c.appendChild(actions);
-      }
-      list.appendChild(c);
+      var y = endedYearOf(p);
+      if (!byYear[y]) byYear[y] = [];
+      byYear[y].push(p);
     });
-    if (!ended.length) list.appendChild(el("p", "vote-empty", "No ended polls are listed right now."));
+    var years = Object.keys(byYear).map(Number).sort(function (a, b) { return b - a; });
+    years.forEach(function (y, idx) {
+      var items = byYear[y];
+      var wins = items.filter(function (p) { return p.jiminWon === true; }).length;
+      var det = document.createElement("details");
+      det.className = "vx-year";
+      if (idx === 0) det.open = true;
+      var sum = document.createElement("summary");
+      sum.appendChild(el("span", "vx-year-title", String(y)));
+      var statText = wins + (wins === 1 ? " Jimin win" : " Jimin wins") + " · " + items.length + (items.length === 1 ? " poll" : " polls");
+      sum.appendChild(el("span", "vx-year-stats", statText));
+      det.appendChild(sum);
+      var grid = el("div", "vote-list");
+      items.forEach(function (p) {
+        var c = el("article", "vote-card vx-ended-card" + (p.jiminWon === true ? " is-won" : ""));
+        c.dataset.id = p.id;
+        var meta = el("div", "vote-meta");
+        meta.appendChild(el("span", "vote-pill closed", "Ended"));
+        if (p.app) meta.appendChild(el("span", "vote-pill", p.app));
+        c.appendChild(meta);
+        c.appendChild(el("h3", "", p.title));
+        if (p.jiminWon === true) c.appendChild(el("p", "vx-won", "Jimin won"));
+        var end = el("p", "vote-end");
+        end.appendChild(el("span", "vote-end-label", "Ended:"));
+        end.appendChild(el("span", "vote-end-date", p.endedLabel || ""));
+        c.appendChild(end);
+        if (p.sourceUrl && /^https?:\/\//.test(p.sourceUrl)) {
+          var actions = el("div", "vote-actions");
+          var a = el("a", "vote-btn", (p.sourceLabel || "See the result") + " ↗");
+          a.href = p.sourceUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          actions.appendChild(a);
+          c.appendChild(actions);
+        }
+        grid.appendChild(c);
+      });
+      det.appendChild(grid);
+      container.appendChild(det);
+    });
   }
 
   // ---------- reminder posts (always English so they are ready to share) ----------
@@ -362,11 +392,212 @@
     box.hidden = !(DATA.endedPolls || []).length;
   }
 
+  // ---------- where to vote first (derived from verified standings + deadlines) ----------
+  function fmtNum(n) {
+    return Number(n).toLocaleString("en-US");
+  }
+  function renderVoteFirst() {
+    var box = $("vote-first"), ul = $("vote-first-list"), jump = $("jump-vote-first");
+    if (!box || !ul) return;
+    var now = Date.now();
+    var candidates = (DATA.polls || []).filter(function (p) {
+      if (!p.standing || typeof p.standing.rank !== "number") return false;
+      if (p.endsAt) {
+        var end = Date.parse(p.endsAt);
+        if (!isNaN(end) && end <= now) return false;
+      }
+      return true;
+    });
+    if (!candidates.length) {
+      box.hidden = true;
+      if (jump) jump.hidden = true;
+      return;
+    }
+    candidates.sort(function (a, b) {
+      var aBehind = a.standing.rank > 1 ? 0 : 1;
+      var bBehind = b.standing.rank > 1 ? 0 : 1;
+      if (aBehind !== bBehind) return aBehind - bBehind;
+      var endA = Date.parse(a.endsAt || "9999-01-01");
+      var endB = Date.parse(b.endsAt || "9999-01-01");
+      if (aBehind === 0) {
+        var gapDiff = (a.standing.gap || 0) - (b.standing.gap || 0);
+        return gapDiff !== 0 ? gapDiff : endA - endB;
+      }
+      var soonA = endA - now <= 48 * 3600000 ? 0 : 1;
+      var soonB = endB - now <= 48 * 3600000 ? 0 : 1;
+      if (soonA !== soonB) return soonA - soonB;
+      if (endA !== endB) return endA - endB;
+      return (a.standing.gap || 0) - (b.standing.gap || 0);
+    });
+    var top = candidates.slice(0, 3);
+    ul.innerHTML = "";
+    top.forEach(function (p, i) {
+      var li = el("li", "vx-priority-item");
+      var head = el("div", "vx-priority-head");
+      head.appendChild(el("span", "vx-priority-num", String(i + 1)));
+      head.appendChild(el("h3", "", p.title));
+      li.appendChild(head);
+      var st = p.standing;
+      var endMs = p.endsAt ? Date.parse(p.endsAt) : NaN;
+      var closingSoon = !isNaN(endMs) && (endMs - now <= 48 * 3600000);
+      var reason = "";
+      if (st.rank > 1 && typeof st.gap === "number") {
+        reason = "Jimin is #" + st.rank + " and " + fmtNum(st.gap) + " votes behind #1.";
+      } else if (st.rank === 1 && typeof st.gap === "number") {
+        reason = closingSoon
+          ? "Jimin is #1, leading by " + fmtNum(st.gap) + " votes and closing soon."
+          : "Jimin is #1, leading by " + fmtNum(st.gap) + " votes.";
+      } else {
+        reason = "Jimin is #" + st.rank + ".";
+      }
+      li.appendChild(el("p", "vx-priority-reason", reason));
+      if (p.endsLabel) {
+        var endP = el("p", "vote-end vx-priority-end");
+        endP.appendChild(el("span", "vote-end-label", "Ends:"));
+        endP.appendChild(el("span", "vote-end-date", p.endsLabel));
+        li.appendChild(endP);
+      }
+      if (p.url && /^https?:\/\//.test(p.url)) {
+        var acts = el("div", "vote-actions");
+        var a = el("a", "vote-btn primary", (p.linkLabel || "Open vote") + " ↗");
+        a.href = p.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        acts.appendChild(a);
+        li.appendChild(acts);
+      }
+      ul.appendChild(li);
+    });
+    box.hidden = false;
+    if (jump) jump.hidden = false;
+  }
+
+  // ---------- vote together times (verified @itJIMINvote group sessions) ----------
+  var togetherSig = "";
+  function renderVoteTogether() {
+    var box = $("vote-together"), ul = $("vote-together-list"), jump = $("jump-vote-together");
+    if (!box || !ul) return;
+    var now = Date.now();
+    var sessions = (DATA.groupSessions || []).filter(function (s) {
+      if (!s.startsAt) return false;
+      var t = Date.parse(s.startsAt);
+      return !isNaN(t) && t > now - 3600000;
+    }).sort(function (a, b) { return Date.parse(a.startsAt) - Date.parse(b.startsAt); });
+    var sig = sessions.map(function (s) { return s.id + ":" + s.startsAt; }).join("|");
+    if (sig !== togetherSig) {
+      togetherSig = sig;
+      ul.innerHTML = "";
+      sessions.forEach(function (s) {
+        var li = el("li", "vx-together-item");
+        if (s.app) {
+          var meta = el("div", "vote-meta");
+          meta.appendChild(el("span", "vote-pill", s.app));
+          li.appendChild(meta);
+        }
+        li.appendChild(el("h3", "", s.title));
+        var startMs = Date.parse(s.startsAt);
+        var localTime = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short" }).format(new Date(startMs));
+        li.appendChild(el("p", "vx-reset-local", "Your time: " + localTime));
+        if (s.startsLabel) li.appendChild(el("p", "vx-reset-kst", s.startsLabel));
+        var cd = el("p", "vx-soon-cd");
+        var tEl = el("strong", "vx-together-cd", "");
+        tEl.dataset.start = s.startsAt;
+        cd.appendChild(tEl);
+        li.appendChild(cd);
+        if (s.note) li.appendChild(el("p", "vote-sub", s.note));
+        if (s.sourceUrl && /^https?:\/\//.test(s.sourceUrl)) {
+          var acts = el("div", "vote-actions");
+          var a = el("a", "vote-btn primary", (s.sourceLabel || "See announcement") + " ↗");
+          a.href = s.sourceUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          acts.appendChild(a);
+          li.appendChild(acts);
+        }
+        ul.appendChild(li);
+      });
+    }
+    var hasAny = sessions.length > 0;
+    box.hidden = !hasAny;
+    if (jump) jump.hidden = !hasAny;
+    box.querySelectorAll(".vx-together-cd").forEach(function (tEl) {
+      var diff = Date.parse(tEl.dataset.start) - now;
+      tEl.textContent = diff <= 0 ? "Live now" : "Starts in " + fmtLeft(diff);
+    });
+  }
+
+  // ---------- vote converter ----------
+  function renderConverter() {
+    var sel = $("conv-app"), inp = $("conv-amount"), res = $("conv-result"), grid = $("conv-grid");
+    var items = DATA.voteConverter || [];
+    var sec = $("converter");
+    if (!sec) return;
+    if (!items.length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    if (sel && !sel.options.length) {
+      items.forEach(function (item, idx) {
+        var opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = item.app + " — " + item.currency;
+        sel.appendChild(opt);
+      });
+    }
+    function updateCalc() {
+      if (!sel || !inp || !res) return;
+      var item = items[Number(sel.value) || 0] || items[0];
+      var raw = parseInt(inp.value, 10);
+      var amt = isNaN(raw) || raw < 0 ? 0 : raw;
+      var votes = Math.floor(amt / item.perVote);
+      var rem = amt % item.perVote;
+      res.innerHTML = "";
+      var line = fmtNum(amt) + " " + item.currency + " = " + fmtNum(votes) + (votes === 1 ? " vote" : " votes");
+      if (rem > 0) line += " (" + fmtNum(rem) + " left over)";
+      res.appendChild(el("strong", "", line));
+      var sub = item.rateLabel;
+      if (item.maxVotesPerDay && votes > item.maxVotesPerDay) {
+        sub += " · Daily cap: " + fmtNum(item.maxVotesPerDay) + " votes per day.";
+      } else if (item.maxVotesPerAccount && votes > item.maxVotesPerAccount) {
+        sub += " · Account cap: " + fmtNum(item.maxVotesPerAccount) + " votes per account.";
+      } else if (item.note) {
+        sub += " · " + item.note;
+      }
+      res.appendChild(el("small", "", sub));
+    }
+    if (sel && !sel.dataset.bound) {
+      sel.dataset.bound = "1";
+      sel.addEventListener("change", updateCalc);
+      if (inp) inp.addEventListener("input", updateCalc);
+    }
+    updateCalc();
+    if (grid) {
+      grid.innerHTML = "";
+      items.forEach(function (item) {
+        var c = el("article", "vx-conv-card");
+        c.appendChild(el("h3", "", item.app));
+        c.appendChild(el("p", "vx-conv-rate", item.rateLabel));
+        if (item.note) c.appendChild(el("p", "vx-conv-note", item.note));
+        if (item.sourceUrl && /^https?:\/\//.test(item.sourceUrl)) {
+          var src = el("p", "vx-conv-src");
+          var a = el("a", "", (item.sourceLabel || "Source") + " ↗");
+          a.href = item.sourceUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          src.appendChild(a);
+          c.appendChild(src);
+        }
+        grid.appendChild(c);
+      });
+    }
+  }
+
   function renderAll() {
     renderSoon();
+    renderVoteTogether();
+    renderVoteFirst();
     renderCollector();
     renderEnded();
     renderWins();
+    renderConverter();
     renderDirectory();
     renderResets();
     renderReminders();
@@ -390,8 +621,9 @@
     var day = kstDate();
     setInterval(function () {
       renderSoon();
+      renderVoteTogether();
       var d = kstDate();
-      if (d !== day) { day = d; renderCollector(); renderReminders(); }
+      if (d !== day) { day = d; renderCollector(); renderVoteFirst(); renderReminders(); }
     }, 1000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
