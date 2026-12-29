@@ -214,11 +214,11 @@
     else if (st === "soon") meta.appendChild(pill("soon", "Ends soon"));
     else meta.appendChild(pill("open", "Open"));
     if (item.app) {
+      meta.appendChild(pill("", item.app));
       if (kind === "poll") {
         var matchedApp = DATA.apps.filter(function (a) { return a.guide && a.title && a.title.toLowerCase() === item.app.toLowerCase(); })[0];
         if (matchedApp) meta.appendChild(guideButton(matchedApp));
       }
-      meta.appendChild(pill("", item.app));
     }
     c.appendChild(meta);
     c.appendChild(el("h3", "", item.title));
