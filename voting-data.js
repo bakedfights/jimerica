@@ -1,11 +1,11 @@
 // JIMERICA Award & Poll Voting Command Center data.
-// Checked Monday, December 28, 2026 (KST). Every link below was opened and returned the real app or poll page.
+// Checked Tuesday, December 29, 2026 (KST). Every link below was opened and returned the real app or poll page.
 // Deadlines are ISO 8601 with their zone. Items with no verified deadline have endsAt: null.
 // No vote counts are stored here, because they change all day.
 // Each daily app has a guide (account, collect, vote) shown by the How to use button. Guide steps were checked against the apps' own sites, store listings, help pages and fan voting guides on December 27, 2026 (KST).
 window.VOTING_DATA = {
-  "checkedAt": "2026-12-28",
-  "checkedLabel": "December 28, 2026 (KST)",
+  "checkedAt": "2026-12-29",
+  "checkedLabel": "December 29, 2026 (KST)",
   "polls": [
     {
       "id": "podoal-member-dec-w5",
@@ -92,6 +92,20 @@ window.VOTING_DATA = {
       "endsNote": "Closing time as listed by fan voting accounts.",
       "url": "https://thefandora.com/?view=vote",
       "linkLabel": "Open Fandora"
+    },
+    {
+      "id": "kiwing-green-race-14-solo",
+      "voteOn": "app",
+      "free": true,
+      "title": "KIWING Green Race, Solo (14th)",
+      "app": "KIWING",
+      "status": "Open",
+      "detail": "Solo Green Race in the KIWING app. The top three get bonus Green Kiwis after the race ends.",
+      "where": "App vote only. Open KIWING and find Green Race, Solo.",
+      "endsAt": "2027-01-10T23:59:00+09:00",
+      "endsLabel": "January 10, 2027, 11:59 PM KST",
+      "url": "https://play.google.com/store/apps/details?id=kr.donga.kiwingAOS&hl=en_US",
+      "linkLabel": "Get KIWING"
     }
   ],
   // Recently ended polls. The daily voting update moves a poll here once it closes.
