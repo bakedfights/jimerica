@@ -801,3 +801,18 @@ html.shot .yt-shot{padding:26px 24px 18px;background:var(--bg);border-bottom:0}
  .pagelinks.tabs a{padding:6px 12px!important;font-size:.95rem}
 }
 @media(max-width:380px){.pagelinks.tabs a{padding:5px 10px!important;font-size:.9rem}.pagelinks.tabs{gap:6px!important}}
+
+/* About: Brands and Magazine Covers (Dec 29, 2026 KST) */
+.brand-cards a,.cover-cards a{display:block;border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--panel);color:var(--text);transition:border-color .15s}
+.brand-cards a:hover,.cover-cards a:hover{border-color:var(--gold);text-decoration:none}
+.brand-cards strong,.cover-cards strong{font-size:.95rem;font-weight:600;display:block;line-height:1.4}
+.brand-cards small,.cover-cards small{display:block;margin-top:6px;font-size:.78rem;color:var(--muted)}
+.brand-cards .bc-year,.cover-cards small span:last-child{color:var(--gold);font-weight:600}
+.brand-cards .bc-desc{display:block;margin-top:10px;font-size:.86rem;line-height:1.55}
+.brand-cards .bc-src{display:block;margin-top:10px;font-size:.74rem;color:var(--muted)}
+.brand-cards .bc-src::before{content:"↗ ";color:var(--gold)}
+.cover-cards{list-style:none;margin:20px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px;counter-reset:cover}
+.cover-cards li{counter-increment:cover;position:relative}
+.cover-cards a{height:100%;padding-left:44px}
+.cover-cards li::before{content:counter(cover);position:absolute;left:16px;top:17px;font-size:.78rem;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.cover-cards .cc-note{display:block;margin-top:6px;font-size:.74rem;color:var(--muted)}

@@ -2304,3 +2304,65 @@ PAT.push(
  [/^(\d{1,2}:\d{2} [AP]M) \(the next day\)$/,m=>`${m[1]} (다음 날)`],
  [/^(.+) on (iOS|Android|Web)$/,m=>`${m[2]}에서 ${m[1]}`]
 );
+
+// About tab: Brands and Magazine Covers sections (Dec 29, 2026 KST).
+Object.assign(KO,{
+"Brands":"브랜드",
+"Brands Jimin has worked with as an ambassador.":"지민이 앰배서더로 활동한 브랜드.",
+"Global ambassador":"글로벌 앰배서더",
+"Global House ambassador":"글로벌 하우스 앰배서더",
+"Ambassador":"앰배서더",
+"The French fashion house named Jimin its global ambassador in January 2023 and he has fronted Dior campaigns since then.":"프랑스 패션 하우스 디올은 2023년 1월 지민을 글로벌 앰배서더로 발탁했고, 지민은 그 뒤로 디올 캠페인을 이끌고 있습니다.",
+"The jeweler welcomed Jimin as a global House ambassador in March 2023 and featured him in campaigns like Tiffany Lock.":"티파니앤코는 2023년 3월 지민을 글로벌 하우스 앰배서더로 맞이했고, 티파니 락 같은 캠페인에 지민을 담았습니다.",
+"The Korean haircare brand announced Jimin as its ambassador on December 11, 2025, starting with its perfume hair oil.":"한국의 헤어케어 브랜드 라도르는 2025년 12월 11일 지민을 앰배서더로 발표했고, 퍼퓸 헤어 오일로 활동을 시작했습니다.",
+"WWD":"WWD",
+"Tiffany & Co. press release":"티파니앤코 보도자료",
+"Lador official site":"라도르 공식 사이트",
+"Magazine Covers":"매거진 커버",
+"Jimin's solo magazine covers in order, from February 2023 to February 2026. Tap a cover to open its source.":"지민의 솔로 매거진 커버를 2023년 2월부터 2026년 2월까지 순서대로 모았습니다. 커버를 누르면 출처가 열립니다.",
+"February/March 2023":"2023년 2·3월",
+"Summer 2023":"2023년 여름",
+"April 3, 2023 issue":"2023년 4월 3일 증대호",
+"Dual cover issue with Bright Vachirawit":"브라이트 와치라윗과 함께한 듀얼 커버",
+"Special edition":"특별판"
+});
+Object.assign(ES,{
+"Brands":"Marcas",
+"Brands Jimin has worked with as an ambassador.":"Marcas con las que Jimin ha trabajado como embajador.",
+"Global ambassador":"Embajador global",
+"Global House ambassador":"Embajador global de la casa",
+"Ambassador":"Embajador",
+"The French fashion house named Jimin its global ambassador in January 2023 and he has fronted Dior campaigns since then.":"La casa de moda francesa nombró a Jimin su embajador global en enero de 2023 y desde entonces ha protagonizado campañas de Dior.",
+"The jeweler welcomed Jimin as a global House ambassador in March 2023 and featured him in campaigns like Tiffany Lock.":"La joyería recibió a Jimin como embajador global de la casa en marzo de 2023 y lo presentó en campañas como Tiffany Lock.",
+"The Korean haircare brand announced Jimin as its ambassador on December 11, 2025, starting with its perfume hair oil.":"La marca coreana de cuidado capilar anunció a Jimin como su embajador el 11 de diciembre de 2025, empezando por su aceite perfumado para el cabello.",
+"WWD":"WWD",
+"Tiffany & Co. press release":"Comunicado de prensa de Tiffany & Co.",
+"Lador official site":"Sitio oficial de Lador",
+"Magazine Covers":"Portadas de revistas",
+"Jimin's solo magazine covers in order, from February 2023 to February 2026. Tap a cover to open its source.":"Las portadas de revistas en solitario de Jimin en orden, de febrero de 2023 a febrero de 2026. Toca una portada para abrir su fuente.",
+"February/March 2023":"febrero/marzo de 2023",
+"Summer 2023":"verano de 2023",
+"April 3, 2023 issue":"Número del 3 de abril de 2023",
+"Dual cover issue with Bright Vachirawit":"Número con portada doble junto a Bright Vachirawit",
+"Special edition":"Edición especial"
+});
+Object.assign(PT,{
+"Brands":"Marcas",
+"Brands Jimin has worked with as an ambassador.":"Marcas com as quais Jimin trabalhou como embaixador.",
+"Global ambassador":"Embaixador global",
+"Global House ambassador":"Embaixador global da marca",
+"Ambassador":"Embaixador",
+"The French fashion house named Jimin its global ambassador in January 2023 and he has fronted Dior campaigns since then.":"A casa de moda francesa escolheu Jimin como embaixador global em janeiro de 2023 e desde então ele estrela campanhas da Dior.",
+"The jeweler welcomed Jimin as a global House ambassador in March 2023 and featured him in campaigns like Tiffany Lock.":"A joalheria recebeu Jimin como embaixador global da marca em março de 2023 e o apresentou em campanhas como a Tiffany Lock.",
+"The Korean haircare brand announced Jimin as its ambassador on December 11, 2025, starting with its perfume hair oil.":"A marca coreana de cuidados com o cabelo anunciou Jimin como seu embaixador em 11 de dezembro de 2025, começando pelo óleo capilar perfumado.",
+"WWD":"WWD",
+"Tiffany & Co. press release":"Comunicado de imprensa da Tiffany & Co.",
+"Lador official site":"Site oficial da Lador",
+"Magazine Covers":"Capas de revistas",
+"Jimin's solo magazine covers in order, from February 2023 to February 2026. Tap a cover to open its source.":"As capas de revistas solo do Jimin em ordem, de fevereiro de 2023 a fevereiro de 2026. Toque em uma capa para abrir a fonte.",
+"February/March 2023":"fevereiro/março de 2023",
+"Summer 2023":"verão de 2023",
+"April 3, 2023 issue":"Edição de 3 de abril de 2023",
+"Dual cover issue with Bright Vachirawit":"Edição com capa dupla com Bright Vachirawit",
+"Special edition":"Edição especial"
+});
