@@ -20,39 +20,14 @@ window.VOTING_DATA = {
       "linkLabel": "Open PODOAL chart",
       "standing": {
         "rank": 1,
-        "votes": 185215,
-        "gap": 174781,
+        "votes": 200698,
+        "gap": 188560,
         "gapType": "lead",
         "comparedTo": "KANG HYUNGHO",
         "checkedLabel": "December 30, 2026 (KST)",
-        "checkedAt": "2026-12-30T03:15:00+09:00",
+        "checkedAt": "2026-12-30T12:40:00+09:00",
         "sourceUrl": "https://podoal.io/en/chart/member/live/2026-12-w5",
         "sourceLabel": "PODOAL"
-      }
-    },
-    {
-      "id": "kooky-aoty-2026-final",
-      "voteOn": "both",
-      "free": true,
-      "title": "Kooky Artist of the Year 2026",
-      "app": "Kooky",
-      "status": "Open",
-      "detail": "Final round with four artists. Jimin was No. 1 when checked.",
-      "where": "Vote on the Kooky page or in the Kooky app.",
-      "endsAt": "2026-12-30T11:00:00+09:00",
-      "endsLabel": "December 30, 2026, 11:00 AM KST",
-      "url": "https://www.kooky.io/campaign/136",
-      "linkLabel": "Open Kooky vote",
-      "standing": {
-        "rank": 1,
-        "votes": 15627,
-        "gap": 6003,
-        "gapType": "lead",
-        "comparedTo": "TAEMIN",
-        "checkedLabel": "December 30, 2026 (KST)",
-        "checkedAt": "2026-12-30T03:15:00+09:00",
-        "sourceUrl": "https://www.kooky.io/campaign/136",
-        "sourceLabel": "Kooky"
       }
     },
     {
@@ -70,13 +45,13 @@ window.VOTING_DATA = {
       "linkLabel": "Open KingChoice poll",
       "standing": {
         "rank": 1,
-        "votes": 60015,
-        "gap": 36024,
+        "votes": 60383,
+        "gap": 36242,
         "gapType": "lead",
         "comparedTo": "Like Crazy",
         "note": "WHO is #1, Like Crazy is #2 and Set Me Free Pt.2 is #3.",
         "checkedLabel": "December 30, 2026 (KST)",
-        "checkedAt": "2026-12-30T03:15:00+09:00",
+        "checkedAt": "2026-12-30T12:40:00+09:00",
         "sourceUrl": "https://kingchoice.me/hot-50-world-songs-december-2026/",
         "sourceLabel": "KingChoice"
       }
@@ -111,11 +86,11 @@ window.VOTING_DATA = {
       "linkLabel": "Open FanPlus vote",
       "standing": {
         "rank": 1,
-        "gap": 3858696,
+        "gap": 3985652,
         "gapType": "lead",
         "comparedTo": "V",
         "checkedLabel": "December 30, 2026 (KST)",
-        "checkedAt": "2026-12-30T03:15:00+09:00",
+        "checkedAt": "2026-12-30T12:40:00+09:00",
         "sourceUrl": "https://fanplus.co.kr/en/votes/635",
         "sourceLabel": "FanPlus"
       }
@@ -148,6 +123,30 @@ window.VOTING_DATA = {
       "endsLabel": "January 10, 2027, 11:59 PM KST",
       "url": "https://play.google.com/store/apps/details?id=kr.donga.kiwingAOS&hl=en_US",
       "linkLabel": "Get KIWING"
+    },
+    {
+      "id": "my1pick-awards-2026-best-solo-prelim",
+      "voteOn": "app",
+      "free": true,
+      "title": "2026 MY1PICK Awards, BEST SOLO, Preliminary Round",
+      "app": "MY1PICK",
+      "status": "Open",
+      "detail": "Preliminary round for BEST SOLO. The top five advance to the final round. @itJIMINvote asked fans to save gold hearts until the deadline.",
+      "where": "App vote only. Open MY1PICK and find the 2026 MY1PICK Awards BEST SOLO preliminary vote.",
+      "endsLabel": "January 4, 2027",
+      "endsNote": "Closing time was not listed.",
+      "url": "https://fsn-app.my1pick.com/app/link/theme/?idx=3191&lang=en",
+      "linkLabel": "Open MY1PICK vote",
+      "standing": {
+        "rank": 2,
+        "votes": 21892,
+        "gap": 2365,
+        "gapType": "behind",
+        "checkedLabel": "December 29, 2026 (KST)",
+        "checkedAt": "2026-12-29T22:44:11+09:00",
+        "sourceUrl": "https://x.com/itJIMINvote/status/2137907534451134723",
+        "sourceLabel": "@itJIMINvote"
+      }
     }
   ],
   "appDirectory": [
@@ -271,6 +270,16 @@ window.VOTING_DATA = {
     }
   ],
   "endedPolls": [
+    {
+      "id": "kooky-aoty-2026-final",
+      "title": "Kooky Artist of the Year 2026",
+      "app": "Kooky",
+      "endedLabel": "December 30, 2026",
+      "jiminWon": false,
+      "sourceUrl": "https://www.kooky.io/campaign/136",
+      "sourceLabel": "See the result from Kooky",
+      "endedYear": 2026
+    },
     {
       "id": "podoal-member-dec-w4",
       "title": "PODOAL Chart, December Week 4 (Member)",
@@ -697,16 +706,5 @@ window.VOTING_DATA = {
       "sourceLabel": "Mubeat live voting guide"
     }
   ],
-  "groupSessions": [
-    {
-      "id": "kooky-aoty-2026-mass-vote-1230",
-      "title": "Kooky Artist of the Year 2026 Mass Voting",
-      "app": "Kooky",
-      "startsAt": "2026-12-30T10:00:00+09:00",
-      "startsLabel": "December 30, 2026, 10:00 AM KST",
-      "note": "Voting ends at 11:00 AM KST. If you can't join at 10:00 AM KST, vote before it ends.",
-      "sourceUrl": "https://x.com/itJIMINvote/status/2138045735715356696",
-      "sourceLabel": "See announcement from @itJIMINvote"
-    }
-  ]
+  "groupSessions": []
 };
