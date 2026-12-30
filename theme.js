@@ -40,3 +40,15 @@
   });
   window.addEventListener('storage',e=>{ if(e.key==='jimerica-theme') apply(e.newValue==='dark'?'dark':'light'); });   // keep other open tabs in step
 })();
+
+(function wrappedYearLabels(){
+  if(typeof UPDATED==='undefined'||UPDATED<'2027-01-01') return;
+  const year=UPDATED.slice(0,4);
+  document.querySelectorAll('.pagelinks a').forEach(a=>{
+    if(/(?:^|\/)wrapped\.html$/.test(a.getAttribute('href')||'')&&/^\d{4} Wrapped$/.test(a.textContent.trim()))
+      a.textContent=year+' Wrapped';
+  });
+  document.querySelectorAll('[data-i18n="site1"]').forEach(e=>{
+    e.innerHTML=e.innerHTML.replace('his 2026 Wrapped.','his '+year+' Wrapped.');
+  });
+})();

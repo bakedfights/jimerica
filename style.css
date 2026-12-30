@@ -816,3 +816,9 @@ html.shot .yt-shot{padding:26px 24px 18px;background:var(--bg);border-bottom:0}
 .cover-cards a{height:100%;padding-left:44px}
 .cover-cards li::before{content:counter(cover);position:absolute;left:16px;top:17px;font-size:.78rem;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
 .cover-cards .cc-note{display:block;margin-top:6px;font-size:.74rem;color:var(--muted)}
+
+/* Wrapped: links between the current year and the 2026 archive. */
+.wr-year-link{text-align:center;margin:18px 0 16px}
+.wr-year-link a{display:inline-block;padding:9px 20px;border:1px solid var(--gold);border-radius:999px;background:var(--panel);color:var(--gold);font-weight:700;text-decoration:none;line-height:1.4}
+.wr-year-link a:hover{text-decoration:underline;text-underline-offset:3px}
+.wr-year-link a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}

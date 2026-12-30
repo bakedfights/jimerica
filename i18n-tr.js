@@ -2498,3 +2498,56 @@ PT_PAT.unshift(
 Object.assign(KO, {"Kooky Artist of the Year 2026 banner and Jimin in My Artists":"Kooky 2026 Artist of the Year 배너와 My Artists에 표시된 지민"});
 Object.assign(ES, {"Kooky Artist of the Year 2026 banner and Jimin in My Artists":"Banner de Kooky Artist of the Year 2026 y Jimin en My Artists"});
 Object.assign(PT, {"Kooky Artist of the Year 2026 banner and Jimin in My Artists":"Banner do Kooky Artist of the Year 2026 e Jimin em My Artists"});
+
+// Wrapped year rollover and 2026 archive (Dec 31, 2026 KST)
+[
+ [KO,PAT,{
+  "See Wrapped 2026":"2026 결산 보기","Back to current Wrapped":"현재 결산으로 돌아가기","Wrapped 2026":"2026 결산","Jimin's 2026 on Spotify.":"지민의 2026년 Spotify.",
+  "streams across his songs on Spotify in 1 day":"1일 동안 Spotify 전곡 스트리밍"},
+  m=>m[1]+" 결산으로 돌아가기",
+  m=>m[1]+"부터 "+m[2]+"까지의 기록입니다. 최고의 날과 최고의 날들은 "+m[3]+" 동안의 일일 수치를 기준으로 합니다.",
+  m=>m[1]+"부터 매일의 스트리밍을 집계합니다. 각 곡의 "+m[2]+" Spotify 누적 스트리밍을 시작점으로 사용합니다. 이 페이지는 매일 아침 업데이트됩니다.",
+  m=>m[1]+"까지의 2026년 최종 누적 수치입니다. 출처: Spotify",
+  m=>m[1]+"까지의 2026년 누적 수치입니다. 출처: Spotify",
+  m=>m[1]+"까지의 최종 결과"
+ ],
+ [ES,ES_PAT,{
+  "See Wrapped 2026":"Ver Resumen 2026","Back to current Wrapped":"Volver al resumen actual","Wrapped 2026":"Resumen 2026","Jimin's 2026 on Spotify.":"El 2026 de Jimin en Spotify.",
+  "streams across his songs on Spotify in 1 day":"reproducciones de sus canciones en Spotify en 1 día"},
+  m=>"Volver al Resumen "+m[1],
+  m=>"El conteo va del "+m[1]+" al "+m[2]+". Mejor día y Mejores días usan los totales diarios de "+m[3]+".",
+  m=>"Se cuenta cada día desde el "+m[1]+", a partir de las reproducciones de cada canción en Spotify el "+m[2]+". La página se actualiza cada mañana.",
+  m=>"Totales finales de 2026 hasta el "+m[1]+". Fuente: Spotify",
+  m=>"Totales de 2026 hasta el "+m[1]+". Fuente: Spotify",
+  m=>"Resultados finales hasta el "+m[1]
+ ],
+ [PT,PT_PAT,{
+  "See Wrapped 2026":"Ver Retrospectiva 2026","Back to current Wrapped":"Voltar à retrospectiva atual","Wrapped 2026":"Retrospectiva 2026","Jimin's 2026 on Spotify.":"O 2026 de Jimin no Spotify.",
+  "streams across his songs on Spotify in 1 day":"streams das músicas dele no Spotify em 1 dia"},
+  m=>"Voltar à Retrospectiva "+m[1],
+  m=>"A contagem vai de "+m[1]+" até "+m[2]+". Melhor dia e Melhores dias usam os totais diários de "+m[3]+".",
+  m=>"Conta todos os dias desde "+m[1]+", a partir dos streams de cada música no Spotify em "+m[2]+". A página é atualizada toda manhã.",
+  m=>"Totais finais de 2026 até "+m[1]+". Fonte: Spotify",
+  m=>"Totais de 2026 até "+m[1]+". Fonte: Spotify",
+  m=>"Resultados finais até "+m[1]
+ ]
+].forEach(([dict,pats,words,back,arch,start,final,upto,badge])=>{
+ Object.assign(dict,words);
+ pats.unshift(
+  [/^Back to (\d{4}) Wrapped$/,back],
+  [/^Counts run from (.+?) through (.+?)\. Best day and Best days cover daily totals from (.+)\.$/,arch],
+  [/^Counts include every day from (.+?), using each song's Spotify count on (.+?) as the starting point\. The page updates every morning\.$/,start],
+  [/^Final 2026 totals through (.+)\. Source: Spotify$/,final],
+  [/^2026 totals through (.+)\. Source: Spotify$/,upto],
+  [/^Final results through (.+)$/,badge]
+ );
+});
+if(typeof UPDATED!=='undefined'&&UPDATED>='2027-01-01'){
+ const y=UPDATED.slice(0,4);
+ KO_BLOCK.site1=KO_BLOCK.site1.replace('2026 결산',y+' 결산');
+ ES_BLOCK.site1=ES_BLOCK.site1.replace('Resumen 2026','Resumen '+y);
+ PT_BLOCK.site1=PT_BLOCK.site1.replace('Retrospectiva 2026','Retrospectiva '+y);
+}
+PAT.unshift([/^Data through (.+)$/, function(m){return m[1]+'까지의 데이터';}]);
+ES_PAT.unshift([/^Data through (.+)$/, function(m){return 'Datos hasta el '+m[1];}]);
+PT_PAT.unshift([/^Data through (.+)$/, function(m){return 'Dados até '+m[1];}]);
