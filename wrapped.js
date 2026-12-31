@@ -118,7 +118,7 @@
       crossed.push({song:g[0],mark:m,date,asOf,between});}}
   crossed.sort((a,b)=>(b.date||b.between[1]).localeCompare(a.date||a.between[1])||b.mark-a.mark);
   const best=[...days].sort((a,b)=>b[1]-a[1]).slice(0,3);
-  const liveEnd=typeof liveAsOfDate==='function'?liveAsOfDate():end;
+  const liveEnd=end;
   const displayEnd=(archive||!liveEnd||liveEnd.slice(0,4)!==YEAR)?end:liveEnd;
   const dayRange=shortDate(first)+' – '+shortDate(last)+', '+last.slice(0,4);
   const range=shortDate(start)+' – '+shortDate(displayEnd)+', '+end.slice(0,4);

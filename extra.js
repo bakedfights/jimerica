@@ -51,10 +51,10 @@ function snapshotGapDays(dates,i){ if(!dates||!dates[i]||!dates[i-1]) return 1; 
 function histDailySteps(vals,dates){ dates=dates||(typeof HIST_DATES!=='undefined'?HIST_DATES:null); return vals.slice(1).map((v,i)=>{const gap=snapshotGapDays(dates,i+1);const delta=v!=null&&vals[i]!=null?v-vals[i]:null;return {gap,delta,perDay:delta==null?null:delta/gap};}); }
 function histDaily(vals,dates){ return histDailySteps(vals,dates).map(x=>x.perDay==null?null:Math.round(x.perDay)); }
 function histGapNote(dates){ dates=dates||(typeof HIST_DATES!=='undefined'?HIST_DATES:[]); const g=[]; for(let i=1;i<dates.length;i++){const k=snapshotGapDays(dates,i); if(k>1) g.push(`${dates[i-1]} to ${dates[i]} (${k} days)`);} return g.length?` No snapshot for some days (${g.join('; ')}); those points show the average per day across the gap.`:''; }
-// KST calendar date of the site refresh (LIVE_AS_OF / REFRESHED), else today in Asia/Seoul.
+// Spotify's UTC stream day (UPDATED).
 function songBestAsOf(){
-  if(typeof liveAsOfDate==='function'){ const d=liveAsOfDate(); if(d) return d; }
-  return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
+  if(typeof UPDATED!=='undefined' && UPDATED) return UPDATED;
+  return new Date().toLocaleDateString('en-CA',{timeZone:'UTC'});
 }
 // Kind of "best day" window for a KST calendar date: month in 2026, year from 2027.
 function songBestPeriod(iso){
@@ -163,9 +163,9 @@ function debutRecord(title){
   return null;
 }
 function chartCountriesAsof(){
-  // Display the KST refresh/post date, same convention as other site "as of" labels.
-  if (typeof liveAsOfDate==='function' && liveAsOfDate()) return longDate(liveAsOfDate());
-  return (typeof CHART_COUNTRIES_ASOF==='undefined'||!CHART_COUNTRIES_ASOF)?'':longDate(CHART_COUNTRIES_ASOF);
+  // Display Spotify Charts' own UTC date.
+  if (typeof CHART_COUNTRIES_ASOF!=='undefined' && CHART_COUNTRIES_ASOF) return longDate(CHART_COUNTRIES_ASOF);
+  return typeof UPDATED!=='undefined' ? longDate(UPDATED) : '';
 }
 function debutCountryLabel(code){
   return (typeof COUNTRY_NAMES!=='undefined'&&COUNTRY_NAMES[code])||code;
@@ -283,7 +283,7 @@ function songPage(){
   else el('song-chart-cap').textContent='Not enough history yet for a chart.';
   const shareUrl='https://jimerica.net/song/'+slug(s[0])+'.html';
   document.querySelectorAll('#song-detail [data-share]').forEach(b=>b.dataset.shareUrl=shareUrl);
-  el('share-x').dataset.share=`"${s[0]}" by Jimin has ${format(s[1])} streams on Spotify${s[2]?` (+${format(s[2])} on ${longDate(liveAsOfDate())})`:''}. Next: ${short(nm)}${days?` in ~${format(days)} days`:''}. via @JIMERICA`;
+  el('share-x').dataset.share=`"${s[0]}" by Jimin has ${format(s[1])} streams on Spotify${s[2]?` (+${format(s[2])} on ${longDate(UPDATED)})`:''}. Next: ${short(nm)}${days?` in ~${format(days)} days`:''}. via @JIMERICA`;
   songYouTube(s);
   renderSongDebut(s[0]);
 }
@@ -339,7 +339,7 @@ function milestonesPage(){
   if(!el('ms-rows')) return;
   const rows=msRows();
   const msDays=Math.max(...rows.map(r=>r[3].n),1); // Dec 17, 2026: drop "(up to 7)" when a snapshot gap makes the window span more than 7 days
-  el('ms-cap').textContent=`Current streams are live Spotify play counts as of ${liveAsOfLabel()}. Projected from each song's average daily streams over the last ${msDays} days${msDays>7?'':' (up to 7)'} as of ${longDate(liveAsOfDate())}, assuming that pace continues. These are estimates, not predictions or official figures. Songs without a daily figure are left out.`;
+  el('ms-cap').textContent=`Current streams are live Spotify play counts as of ${liveAsOfLabel()}. Projected from each song's average daily streams over the last ${msDays} days${msDays>7?'':' (up to 7)'} as of ${longDate(UPDATED)}, assuming that pace continues. These are estimates, not predictions or official figures. Songs without a daily figure are left out.`;
   el('ms-rows').replaceChildren(...rows.map(([s,m,d])=>{const tr=node('tr');const a=node('a',s[0]);a.href='./song/'+slug(s[0])+'.html';const td=node('td');td.append(a);
     const pct=Math.min(100,(s[1]-(m-(m<=1e8?1e7:m<=1e9?5e7:1e8)))/(m<=1e8?1e7:m<=1e9?5e7:1e8)*100);
     const prog=node('td',null,'prog');const bar=node('div',null,'pbar');const f=node('span');f.style.width=pct+'%';bar.append(f);prog.append(bar);
@@ -487,7 +487,7 @@ function glance(){
   const goalLine=node('span',`Today's goal (${shortDate(todayPT)}): ${format(TOTALS.daily+1)}+ streams to beat ${shortDate(UPDATED)}`,'g-sub g-goal');
   card.append(goalLine);
   // Streams per minute (Nov 17, 2026 b): yesterday's all-songs total spread over the 1,440 minutes of that day.
-  if(TOTALS.daily>0) card.append(node('span',`About ${format(Math.round(TOTALS.daily/1440))} streams a minute on ${shortDate(liveAsOfDate())}`,'g-sub g-spm'));
+  if(TOTALS.daily>0) card.append(node('span',`About ${format(Math.round(TOTALS.daily/1440))} streams a minute on ${shortDate(UPDATED)}`,'g-sub g-spm'));
   const items=[card];
   const r=msRows()[0];
   if(r){const sub=[];const im=typeof coverImg==='function'?coverImg(r[0][0],'cover-sm',28):null;if(im)sub.push(im);sub.push(node('span',r[0][0],'no-tr'),node('span','≈ '+longDate(estMilestoneDate(r[2]))));const it=item('Next milestone',short(r[1]),'',...sub);

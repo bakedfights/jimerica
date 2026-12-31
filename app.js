@@ -5,10 +5,11 @@ const signedGain = n => (n>0?'+':'') + format(n);
 const gainClass = n => n>0?'chg-up':n<0?'chg-down':'chg-zero';
 // Parse at noon as a calendar date: no UTC-midnight shift to the previous day.
 const longDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'});
-// LIVE_AS_OF is "YYYY-MM-DD HH:MM KST". Displayed dates use this calendar day (else REFRESHED), not UPDATED.
-// UPDATED stays the daily-gain / snapshot date for calculations and freshness checks.
+// Displayed Spotify dates use UPDATED, Spotify's UTC day the streams were counted (isaac, Dec 31, 2026 KST).
+// LIVE_AS_OF and REFRESHED remain KST dates for freshness checks and milestone estimates.
 const refreshFallback = () => (typeof REFRESHED !== 'undefined' && REFRESHED) ? REFRESHED : UPDATED;
-const liveAsOfLabel = () => {
+const liveAsOfLabel = () => longDate(UPDATED);
+const liveReadTimeLabel = () => {
   if (typeof LIVE_AS_OF === 'undefined' || !LIVE_AS_OF) return longDate(refreshFallback());
   const m = String(LIVE_AS_OF).match(/^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}) (KST|PT)$/);
   if (!m) return String(LIVE_AS_OF);
@@ -18,7 +19,7 @@ const liveAsOfLabel = () => {
   h = h % 12 || 12;
   return `${date}, ${h}:${m[3]} ${ap} ${m[4]}`;
 };
-// Calendar date of the live totals / site refresh (YYYY-MM-DD). Milestone estimates and displayed dates use this, not UPDATED.
+// Calendar date of the live totals / site refresh (YYYY-MM-DD). Milestone estimates use this, not UPDATED.
 const liveAsOfDate = () => {
   if (typeof LIVE_AS_OF !== 'undefined' && LIVE_AS_OF) {
     const m = String(LIVE_AS_OF).match(/^(\d{4}-\d{2}-\d{2})/);
@@ -26,8 +27,8 @@ const liveAsOfDate = () => {
   }
   return refreshFallback();
 };
-// WHO chart label: use the refresh date when the chart is from this same update; if WHO is behind, keep WHO_DATE.
-const whoAsOfDate = () => (typeof WHO_DATE !== 'undefined' && WHO_DATE !== UPDATED) ? WHO_DATE : liveAsOfDate();
+// WHO chart label: the Spotify chart's own UTC day.
+const whoAsOfDate = () => (typeof WHO_DATE !== 'undefined' && WHO_DATE) ? WHO_DATE : UPDATED;
 const slug = t => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 // WHO in all caps (isaac, Nov 17, 2026). build_history.py already writes WHO into data.js/history.js; this keeps the display right if a daily data.js still carries Spotify's "Who".
 if(typeof SONGS!=='undefined') for(const s of SONGS) if(s&&typeof s[0]==='string') s[0]=s[0].replace(/^Who(?=$| - | \()/,'WHO');
@@ -103,7 +104,7 @@ function renderSongs() {
     row.append(title, node('td', format(s[1])), node('td', format(totalPlays(s))), daily, changeNode('td', s[0]));
     return row;
   }));
-  document.getElementById('song-count').textContent = `${rows.length} ${onlyFeatures ? 'featured ' : ''}songs · live totals as of ${liveAsOfLabel()} · daily gains for ${liveAsOfDate()}`;
+  document.getElementById('song-count').textContent = `${rows.length} ${onlyFeatures ? 'featured ' : ''}songs · live totals as of ${liveAsOfLabel()} · daily gains for ${UPDATED}`;
 }
 function movement(m) {
   if (m === 'same') return ['= same', 'neutral'];
@@ -121,7 +122,7 @@ function biggestMovers(){
 const $ = id => document.getElementById(id);
 function init() {
   if ($('summary')) 
-  document.getElementById('summary').textContent = `Every Jimin song on Spotify, solo and features, with total streams and daily gains. Totals are live Spotify play counts as of ${liveAsOfLabel()}. Daily gains are for ${longDate(liveAsOfDate())}.`;
+  document.getElementById('summary').textContent = `Every Jimin song on Spotify, solo and features, with total streams and daily gains. Totals are live Spotify play counts as of ${liveAsOfLabel()}. Daily gains are for ${longDate(UPDATED)}.`;
   if ($('milestone')) {
   const statement = $('milestone');
   statement.append(document.createTextNode('Jimin has surpassed '),node('strong',(TOTALS.streams/1e9).toFixed(2)+' Billion'),document.createTextNode(' streams across his solo and featured songs on Spotify.'));
@@ -130,7 +131,7 @@ function init() {
   renderMetrics('totals-metrics', [[format(TOTALS.daily),'Streams yesterday (All songs)'],[String(TOTALS.tracks),'Tracks counted']]);
   }
   if ($('daily-bars')) {
-  $('daily-caption').textContent = `Streams gained on ${longDate(liveAsOfDate())}.`;
+  $('daily-caption').textContent = `Streams gained on ${longDate(UPDATED)}.`;
   if ($('movers')) { const {up,dn}=biggestMovers(), m=$('movers'); m.replaceChildren();
     const part=(lbl,x,cls)=>{const s=node('span',null,'mover');const a=node('a',x[0]);a.href=songPageUrl(x[0])||('./song.html?id='+slug(x[0]));s.append(node('span',lbl),document.createTextNode(' '),a,document.createTextNode(' '),node('strong',(x[1].delta>0?'▲ +':'▼ ')+format(x[1].delta),cls));return s;};
     if (up) m.append(part('Biggest rise vs day before',up,'chg-up'));
@@ -173,10 +174,10 @@ function init() {
     return row;
   }));
   }
-  if ($('source-description')) document.getElementById('source-description').textContent=`Song totals are live Spotify play counts as of ${liveAsOfLabel()}. Daily streams are the change in each track's play count between one daily snapshot and the next, for ${longDate(liveAsOfDate())}. Country charts are dated ${whoAsOfDate()}. Source: Spotify.`;
+  if ($('source-description')) document.getElementById('source-description').textContent=`Song totals are live Spotify play counts as of ${liveAsOfLabel()}. Daily streams are the change in each track's play count between one daily snapshot and the next, for ${longDate(UPDATED)}. Country charts are dated ${whoAsOfDate()}. Source: Spotify.`;
 }
 function renderChart(k, rows, src) {
-  const cap = $(k+'-cap'); cap.textContent = `Jimin's solo songs on Spotify's ${k==='us'?'USA':'South Korea'} Daily chart, all-time, as of ${longDate(liveAsOfDate())}. Source: `;
+  const cap = $(k+'-cap'); cap.textContent = `Jimin's solo songs on Spotify's ${k==='us'?'USA':'South Korea'} Daily chart, all-time, as of ${longDate(typeof ACH_CHART_ASOF!=='undefined'&&ACH_CHART_ASOF?ACH_CHART_ASOF:UPDATED)}. Source: `;
   const l = node('a','Spotify Charts'); l.href = src; cap.append(l);
   const best = rows.slice().sort((a,b)=>a[3]-b[3]||b[4]-a[4])[0], longest = rows.slice().sort((a,b)=>b[1]-a[1])[0];
   renderMetrics(k+'-metrics', [['#'+best[3], 'Peak', ytSongKey(best[0])], [format(rows.reduce((n,r)=>n+(r[3]===1?r[4]:0),0)), 'Total days at #1'], [format(longest[1]), 'Days charted (longest)', ytSongKey(longest[0])], [String(rows.length), 'Solo songs charted']]);
@@ -187,7 +188,7 @@ function renderUsKpopLead() {
   if (!el) return;
   const rec = (typeof ACH_US_KPOP_LEAD !== 'undefined') ? ACH_US_KPOP_LEAD : null;
   if (!rec || !rec.days || !rec.streams) { el.hidden = true; el.replaceChildren(); return; }
-  const asof = longDate(liveAsOfDate());
+  const asof = longDate(typeof ACH_CHART_ASOF!=='undefined'&&ACH_CHART_ASOF?ACH_CHART_ASOF:UPDATED);
   let text = `WHO is the longest-charting K-pop song on Spotify's USA Daily chart and has the most Daily chart streams of any K-pop song (${format(rec.days)} days, ${format(rec.streams)} streams`;
   if (rec.weeks && rec.weeklyStreams) text += `; Weekly also: ${format(rec.weeks)} weeks, ${format(rec.weeklyStreams)}`;
   text += `), as of ${asof}. Source: `;

@@ -83,7 +83,7 @@ function monthlyRecapRender(r,box,opts){
     chartWrap.append(svg);
   }
   const src=document.createElement('p');src.className='caption recap-src';
-  src.textContent='Source: Spotify. Daily gains use KST dates and the same daily snapshots as the rest of the site.';
+  src.textContent='Source: Spotify. Daily gains use UTC dates and the same daily snapshots as the rest of the site.';
   const kids=[grid,chartWrap];
   if(!r.full){const note=document.createElement('p');note.className='caption recap-src recap-partial';note.textContent='Partial month: the snapshots cover only '+r.days.length+' of '+r.length+' days so totals and the chart include only those days.';kids.push(note);}
   kids.push(src);

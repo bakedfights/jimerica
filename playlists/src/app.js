@@ -120,7 +120,7 @@ import {
   loadSiteData,
   milestoneLabel,
   milestonePicks
-} from "./milestone-picks.js?v=20261221-0821";
+} from "./milestone-picks.js?v=20261231spotifyday";
 import {
   QUICK_PACKS,
   addMissingSongs,
@@ -3871,7 +3871,7 @@ function renderMilestonePicks() {
   }
   const picks = milestonePicks(milestoneData.songs, { limit: 6 });
   if (sub && milestoneData.liveAsOf) {
-    sub.textContent = "Jimin songs closest to their next Spotify stream milestone. Streams as of " + liveAsOfLabel(milestoneData.liveAsOf) + ". Days are estimated from the latest daily gain.";
+    sub.textContent = "Jimin songs closest to their next Spotify stream milestone. Streams as of " + liveAsOfLabel(milestoneData.updated || milestoneData.liveAsOf) + ". Days are estimated from the latest daily gain.";
   }
   list.innerHTML = picks.map((p, idx) => {
     const pct = Math.round(p.progress * 100);

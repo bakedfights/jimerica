@@ -68,10 +68,12 @@ export function parseSiteData(text) {
   if (!rows.length) return null;
   const liveAsOf = readConst(text, "LIVE_AS_OF");
   const refreshed = readConst(text, "REFRESHED");
+  const updated = readConst(text, "UPDATED");
   return {
     songs: rows,
     liveAsOf: typeof liveAsOf === "string" ? liveAsOf : "",
-    refreshed: typeof refreshed === "string" ? refreshed : ""
+    refreshed: typeof refreshed === "string" ? refreshed : "",
+    updated: typeof updated === "string" ? updated : ""
   };
 }
 

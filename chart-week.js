@@ -261,7 +261,7 @@
       totalLine = '<p class="cw-total">All versions together: <b>' + fmtNum(total) + '</b> Spotify streams' + (haveAll ? "" : " (only versions tracked on this site)") + '</p>';
     }
     var asOf = "";
-    try { if (typeof LIVE_AS_OF !== "undefined") asOf = " Spotify counts as of " + esc(LIVE_AS_OF) + "."; } catch (e) {}
+    try { if (typeof UPDATED !== "undefined") asOf = " Spotify counts as of " + esc(UPDATED) + "."; } catch (e) {}
     var count = info.versions.length;
     panel.setAttribute("aria-labelledby", "tab-" + info.id);
     panel.innerHTML = '<h3>' + esc(info.title) + '</h3>' +

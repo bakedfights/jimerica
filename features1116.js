@@ -60,7 +60,7 @@ function sparkle(){
   if(!crossed.length) return;
   const by=new Map(crossed.map(c=>[c.song,c]));
   const decorate=(host,c,withStar)=>{
-    host.classList.add('sparkle'); host.title=`Passed ${short(c.mark)} on ${longDate(typeof liveAsOfDate==='function'?liveAsOfDate():UPDATED)}`;
+    host.classList.add('sparkle'); host.title=`Passed ${short(c.mark)} on ${longDate(UPDATED)}`;
     if(withStar) for(let i=0;i<3;i++) host.append(mk('span','sp-star sp-'+i,'✦'));
   };
   const g=document.querySelectorAll('#glance .g-item')[1], r=typeof msRows==='function'&&msRows()[0];
@@ -187,7 +187,7 @@ function wire(btn,getEls,key,dateIso,titleFn){
     if(btn.dataset.busy) return; btn.dataset.busy='1'; btn.setAttribute('aria-busy','true'); label.textContent='Preparing…';
     try{
       const {blob}=await renderPNG(getEls(),typeof dateIso==='function'?dateIso():dateIso);
-      const r=await deliver(blob,`jimerica-${key}-${typeof liveAsOfDate==='function'?liveAsOfDate():UPDATED}.png`,titleFn?titleFn():document.title);
+      const r=await deliver(blob,`jimerica-${key}-${UPDATED}.png`,titleFn?titleFn():document.title);
       label.textContent=r==='cancelled'?idle:'Image ready ✓';
     }catch(e){ console.warn('share image failed',e); label.textContent='Could not create the image'; }
     btn.removeAttribute('aria-busy'); delete btn.dataset.busy; setTimeout(()=>{label.textContent=idle;},2200);
@@ -196,7 +196,7 @@ function wire(btn,getEls,key,dateIso,titleFn){
 const ICON='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 2v7.2M4.8 6.4 8 9.6l3.2-3.2M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function btn(extraCls){const b=mk('button','share-btn'+(extraCls?' '+extraCls:'')); b.type='button'; b.innerHTML=ICON; b.append(mk('span','share-label','Save image')); b.setAttribute('aria-label','Save an image of this section'); b.title='Save a branded image of this section'; return b;}
 function shareBars(){
-  const asof=()=>typeof liveAsOfDate==='function'?liveAsOfDate():UPDATED; const whoDate=()=>typeof whoAsOfDate==='function'?whoAsOfDate():asof();
+  const asof=()=>UPDATED; const whoDate=()=>typeof whoAsOfDate==='function'?whoAsOfDate():asof();
   const defs=[['glance-wrap','glance',asof],['top-daily','top10-daily-gains',asof],['milestones','next-milestones',asof],['leaderboard','weekly-leaderboard',asof],['world','who-charts',whoDate]];
   for(const [id,key,date] of defs){
     const sec=$1(id); if(!sec||sec.previousElementSibling&&sec.previousElementSibling.classList.contains('share-bar')) continue;

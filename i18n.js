@@ -17,7 +17,8 @@ window.addEventListener('load',()=>{
 // Shared polish: last-updated badge, back-to-top button.
 window.addEventListener('load',()=>{
   const h=document.querySelector('.site-header');
-  const refreshed=(typeof REFRESHED==='undefined'?UPDATED:REFRESHED);
+  const votingPage=/(?:^|[/])voting[.]html$/.test(location.pathname);
+  const refreshed=votingPage&&typeof REFRESHED!=='undefined'?REFRESHED:(typeof UPDATED!=='undefined'?UPDATED:(typeof REFRESHED!=='undefined'?REFRESHED:undefined));
     const archived=document.querySelector('#wrapped[data-archive="2026"]');
   if(h&&archived&&!document.querySelector('.upd-badge')){
     const footer=archived.querySelector('.wr-src');
