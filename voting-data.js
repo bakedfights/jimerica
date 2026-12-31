@@ -1,9 +1,9 @@
 /* Verified voting data for jimerica.net/voting.html.
- * Updated December 30, 2026 (KST). Never invent standings, deadlines or group voting times.
+ * Updated December 31, 2026 (KST). Never invent standings, deadlines or group voting times.
  */
 window.VOTING_DATA = {
-  "checkedAt": "2026-12-30",
-  "checkedLabel": "December 30, 2026 (KST)",
+  "checkedAt": "2026-12-31",
+  "checkedLabel": "December 31, 2026 (KST)",
   "polls": [
     {
       "id": "podoal-member-dec-w5",
@@ -20,12 +20,12 @@ window.VOTING_DATA = {
       "linkLabel": "Open PODOAL chart",
       "standing": {
         "rank": 1,
-        "votes": 200698,
-        "gap": 188560,
+        "votes": 320072,
+        "gap": 300350,
         "gapType": "lead",
-        "comparedTo": "KANG HYUNGHO",
-        "checkedLabel": "December 30, 2026 (KST)",
-        "checkedAt": "2026-12-30T12:40:00+09:00",
+        "comparedTo": "V",
+        "checkedLabel": "December 31, 2026 (KST)",
+        "checkedAt": "2026-12-31T12:37:00+09:00",
         "sourceUrl": "https://podoal.io/en/chart/member/live/2026-12-w5",
         "sourceLabel": "PODOAL"
       }
@@ -45,13 +45,13 @@ window.VOTING_DATA = {
       "linkLabel": "Open KingChoice poll",
       "standing": {
         "rank": 1,
-        "votes": 60383,
-        "gap": 36242,
+        "votes": 62373,
+        "gap": 37623,
         "gapType": "lead",
         "comparedTo": "Like Crazy",
         "note": "WHO is #1, Like Crazy is #2 and Set Me Free Pt.2 is #3.",
-        "checkedLabel": "December 30, 2026 (KST)",
-        "checkedAt": "2026-12-30T12:40:00+09:00",
+        "checkedLabel": "December 31, 2026 (KST)",
+        "checkedAt": "2026-12-31T12:37:00+09:00",
         "sourceUrl": "https://kingchoice.me/hot-50-world-songs-december-2026/",
         "sourceLabel": "KingChoice"
       }
@@ -86,11 +86,11 @@ window.VOTING_DATA = {
       "linkLabel": "Open FanPlus vote",
       "standing": {
         "rank": 1,
-        "gap": 3985652,
+        "gap": 4491771,
         "gapType": "lead",
         "comparedTo": "V",
-        "checkedLabel": "December 30, 2026 (KST)",
-        "checkedAt": "2026-12-30T12:40:00+09:00",
+        "checkedLabel": "December 31, 2026 (KST)",
+        "checkedAt": "2026-12-31T12:37:00+09:00",
         "sourceUrl": "https://fanplus.co.kr/en/votes/635",
         "sourceLabel": "FanPlus"
       }
