@@ -1,9 +1,9 @@
 /* Verified voting data for jimerica.net/voting.html.
- * Updated December 31, 2026 (KST). Never invent standings, deadlines or group voting times.
+ * Updated January 1, 2027 (KST). Never invent standings, deadlines or group voting times.
  */
 window.VOTING_DATA = {
-  "checkedAt": "2026-12-31",
-  "checkedLabel": "December 31, 2026 (KST)",
+  "checkedAt": "2027-01-01",
+  "checkedLabel": "January 1, 2027 (KST)",
   "polls": [
     {
       "id": "podoal-member-dec-w5",
@@ -20,40 +20,14 @@ window.VOTING_DATA = {
       "linkLabel": "Open PODOAL chart",
       "standing": {
         "rank": 1,
-        "votes": 320072,
-        "gap": 300350,
+        "votes": 441482,
+        "gap": 310821,
         "gapType": "lead",
-        "comparedTo": "V",
-        "checkedLabel": "December 31, 2026 (KST)",
-        "checkedAt": "2026-12-31T12:37:00+09:00",
+        "comparedTo": "WONBIN",
+        "checkedLabel": "January 1, 2027 (KST)",
+        "checkedAt": "2027-01-01T12:40:00+09:00",
         "sourceUrl": "https://podoal.io/en/chart/member/live/2026-12-w5",
         "sourceLabel": "PODOAL"
-      }
-    },
-    {
-      "id": "kingchoice-hot50-dec-2026",
-      "voteOn": "web",
-      "free": true,
-      "title": "KingChoice Hot 50 World Songs, December 2026",
-      "app": "KingChoice",
-      "status": "Open",
-      "detail": "Monthly fan poll of 50 songs. WHO, Like Crazy, Set Me Free Pt.2, Smeraldo Garden Marching Band and Closer Than This were all on the ballot.",
-      "where": "Vote on the KingChoice website. Free votes refill every hour.",
-      "endsAt": "2027-01-01T00:00:00+09:00",
-      "endsLabel": "December 31, 2026, 11:59 PM KST",
-      "url": "https://kingchoice.me/hot-50-world-songs-december-2026/",
-      "linkLabel": "Open KingChoice poll",
-      "standing": {
-        "rank": 1,
-        "votes": 62373,
-        "gap": 37623,
-        "gapType": "lead",
-        "comparedTo": "Like Crazy",
-        "note": "WHO is #1, Like Crazy is #2 and Set Me Free Pt.2 is #3.",
-        "checkedLabel": "December 31, 2026 (KST)",
-        "checkedAt": "2026-12-31T12:37:00+09:00",
-        "sourceUrl": "https://kingchoice.me/hot-50-world-songs-december-2026/",
-        "sourceLabel": "KingChoice"
       }
     },
     {
@@ -86,11 +60,11 @@ window.VOTING_DATA = {
       "linkLabel": "Open FanPlus vote",
       "standing": {
         "rank": 1,
-        "gap": 4491771,
+        "gap": 4985430,
         "gapType": "lead",
         "comparedTo": "V",
-        "checkedLabel": "December 31, 2026 (KST)",
-        "checkedAt": "2026-12-31T12:37:00+09:00",
+        "checkedLabel": "January 1, 2027 (KST)",
+        "checkedAt": "2027-01-01T12:40:00+09:00",
         "sourceUrl": "https://fanplus.co.kr/en/votes/635",
         "sourceLabel": "FanPlus"
       }
@@ -147,6 +121,19 @@ window.VOTING_DATA = {
         "sourceUrl": "https://x.com/itJIMINvote/status/2137907534451134723",
         "sourceLabel": "@itJIMINvote"
       }
+    },
+    {
+      "id": "idoki-male-individual-jan-2027",
+      "voteOn": "app",
+      "title": "iDOKI Male Individual Ranking, January",
+      "app": "iDOKI",
+      "status": "Open",
+      "detail": "Monthly male individual ranking vote in the iDOKI app.",
+      "where": "App vote only. Open iDOKI and find the Male Individual Ranking.",
+      "endsLabel": "January 31, 2027",
+      "endsNote": "Closing time was not listed.",
+      "url": "https://play.google.com/store/apps/details?id=app.idoki.client&hl=en_US",
+      "linkLabel": "Get iDOKI"
     }
   ],
   "appDirectory": [
@@ -270,6 +257,16 @@ window.VOTING_DATA = {
     }
   ],
   "endedPolls": [
+    {
+      "id": "kingchoice-hot50-dec-2026",
+      "title": "KingChoice Hot 50 World Songs, December 2026",
+      "app": "KingChoice",
+      "endedLabel": "December 31, 2026",
+      "jiminWon": true,
+      "sourceUrl": "https://x.com/itJIMINvote/status/2138653558656409914",
+      "sourceLabel": "See the result from @itJIMINvote",
+      "endedYear": 2026
+    },
     {
       "id": "kooky-aoty-2026-final",
       "title": "Kooky Artist of the Year 2026",
