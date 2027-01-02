@@ -1,9 +1,9 @@
 /* Verified voting data for jimerica.net/voting.html.
- * Updated January 1, 2027 (KST). Never invent standings, deadlines or group voting times.
+ * Updated January 2, 2027 (KST). Never invent standings, deadlines or group voting times.
  */
 window.VOTING_DATA = {
-  "checkedAt": "2027-01-01",
-  "checkedLabel": "January 1, 2027 (KST)",
+  "checkedAt": "2027-01-02",
+  "checkedLabel": "January 2, 2027 (KST)",
   "polls": [
     {
       "id": "podoal-member-dec-w5",
@@ -20,12 +20,12 @@ window.VOTING_DATA = {
       "linkLabel": "Open PODOAL chart",
       "standing": {
         "rank": 1,
-        "votes": 441482,
-        "gap": 310821,
+        "votes": 446560,
+        "gap": 315880,
         "gapType": "lead",
         "comparedTo": "WONBIN",
-        "checkedLabel": "January 1, 2027 (KST)",
-        "checkedAt": "2027-01-01T12:40:00+09:00",
+        "checkedLabel": "January 2, 2027 (KST)",
+        "checkedAt": "2027-01-02T12:46:00+09:00",
         "sourceUrl": "https://podoal.io/en/chart/member/live/2026-12-w5",
         "sourceLabel": "PODOAL"
       }
@@ -60,11 +60,11 @@ window.VOTING_DATA = {
       "linkLabel": "Open FanPlus vote",
       "standing": {
         "rank": 1,
-        "gap": 4985430,
+        "gap": 5473005,
         "gapType": "lead",
         "comparedTo": "V",
-        "checkedLabel": "January 1, 2027 (KST)",
-        "checkedAt": "2027-01-01T12:40:00+09:00",
+        "checkedLabel": "January 2, 2027 (KST)",
+        "checkedAt": "2027-01-02T12:46:00+09:00",
         "sourceUrl": "https://fanplus.co.kr/en/votes/635",
         "sourceLabel": "FanPlus"
       }
